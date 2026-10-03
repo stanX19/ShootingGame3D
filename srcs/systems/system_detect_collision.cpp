@@ -187,6 +187,24 @@ namespace {
 		{
 			meshEntity = AUsesMesh ? &A : &B;
 			sphereEntity = AUsesMesh ? &B : &A;
+
+			const float t0 = std::max(interval.collisionStartDt, 0.0f);
+			const float t1 = std::min(interval.collisionEndDt, 1.0f);
+			const float midTime = (t0 + t1) * 0.5f;
+			const float halfDt = (t1 - t0) * 0.5f;
+
+			const OBB obbMesh = getEntityOBB(context, *meshEntity, midTime);
+			const Vector3 sphereCenter = sphereEntity->pos + sphereEntity->vel * midTime;
+			const Vector3 extents = {
+				sphereEntity->rad + std::fabs(sphereEntity->vel.x) * halfDt,
+				sphereEntity->rad + std::fabs(sphereEntity->vel.y) * halfDt,
+				sphereEntity->rad + std::fabs(sphereEntity->vel.z) * halfDt
+			};
+			const OBB obbSphere{sphereCenter, {Vector3{1,0,0}, Vector3{0,1,0}, Vector3{0,0,1}}, extents};
+			if (!testOBBOverlap(obbMesh, obbSphere))
+			{
+				return MeshCollisionResult{true, std::nullopt};
+			}
 		}
 		const CollisionModel &collisionModel = context.collisionBodyManager.getCollisionModel(
 			meshEntity->collisionBodyModel->modelID
@@ -280,6 +298,18 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 	});
 
 	auto testPair = [&](const EntityData &A, const EntityData &B) {
+		COLLISION_DIAG_INC(testPairCalls);
+
+		const float dx = A.pos.x - B.pos.x;
+		const float dy = A.pos.y - B.pos.y;
+		const float dz = A.pos.z - B.pos.z;
+		const float maxDist = A.maxReach + B.maxReach;
+		if (dx * dx + dy * dy + dz * dz > maxDist * maxDist)
+		{
+			COLLISION_DIAG_INC(distanceRejects);
+			return;
+		}
+
 		if (A.assemblyRoot != entt::null && A.assemblyRoot == B.assemblyRoot)
 			return;
 		if (A.ownerRoot != entt::null && (A.ownerRoot == B.id || A.ownerRoot == B.assemblyRoot))
@@ -287,13 +317,6 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 		if (B.ownerRoot != entt::null && (B.ownerRoot == A.id || B.ownerRoot == A.assemblyRoot))
 			return;
 		if (A.ownerRoot != entt::null && A.ownerRoot == B.ownerRoot)
-			return;
-
-		const float dx = A.pos.x - B.pos.x;
-		const float dy = A.pos.y - B.pos.y;
-		const float dz = A.pos.z - B.pos.z;
-		const float maxDist = A.maxReach + B.maxReach;
-		if (dx * dx + dy * dy + dz * dz > maxDist * maxDist)
 			return;
 
 		const float combinedRadius = A.rad + B.rad;
@@ -306,6 +329,8 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 		);
 		if (!willCollide(interval, 1.0f))
 			return;
+
+		COLLISION_DIAG_INC(broadphaseIntervalPasses);
 
 		const MeshCollisionResult meshCollision = processMeshCollision(context, A, B, *interval);
 		if (meshCollision.usesMeshNarrowPhase && !meshCollision.hit)
@@ -365,6 +390,8 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 		}
 
 		for (const auto &large : largeTargets) {
+			if (proj.maxZ < large.minZ || proj.minZ > large.maxZ)
+				continue;
 			testPair(proj, large);
 		}
 	}

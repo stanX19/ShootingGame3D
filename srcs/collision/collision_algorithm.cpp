@@ -4,6 +4,9 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <chrono>
+
+CollisionDiagnosticStats g_collisionDiagnosticStats;
 
 namespace
 {
@@ -264,19 +267,27 @@ namespace
 
 	bool isPointInsideMesh(const SweepContext &context)
 	{
+		COLLISION_DIAG_INC(pointInsideMeshCalls);
 		const Matrix invTransform = MatrixInvert(context.baseTransform);
 		const Vector3 localPoint = Vector3Transform(context.sphereStart, invTransform);
 
 		if (localPoint.x < context.mesh.bounds.min.x || localPoint.x > context.mesh.bounds.max.x ||
 			localPoint.y < context.mesh.bounds.min.y || localPoint.y > context.mesh.bounds.max.y ||
 			localPoint.z < context.mesh.bounds.min.z || localPoint.z > context.mesh.bounds.max.z)
+		{
+			COLLISION_DIAG_INC(pointInsideMeshAabbRejects);
 			return false;
+		}
 
+		COLLISION_DIAG_INC(pointInsideMeshLoops);
+		COLLISION_DIAG_TIME_START(tStart);
 		float solidAngle = 0.0f;
 		for (const CollisionTriangle &localTriangle : context.mesh.triangles)
 		{
 			solidAngle += getTriangleSolidAngle(localPoint, localTriangle);
 		}
+		COLLISION_DIAG_ADD(pointInsideMeshTrianglesEvaluated, context.mesh.triangles.size());
+		COLLISION_DIAG_TIME_RECORD(pointInsideMeshTotalNanos, tStart);
 
 		return std::fabs(solidAngle) > twoPi;
 	}
@@ -529,6 +540,7 @@ namespace
 
 	void visitBvhNode(SweepContext &context, int nodeIndex)
 	{
+		COLLISION_DIAG_INC(bvhNodesVisited);
 		if (nodeIndex < 0)
 			return;
 
@@ -580,6 +592,8 @@ std::optional<CollisionHit> sweepSphereAgainstMesh(
 	if (startDt > endDt)
 		return std::nullopt;
 
+	COLLISION_DIAG_INC(sweepSphereCalls);
+	COLLISION_DIAG_TIME_START(sweepStart);
 	const Vector3 meshStart = getMeshStart(meshInstance);
 	const Vector3 meshDisplacement = subtractVector(
 		meshInstance.currentPosition,
@@ -601,7 +615,11 @@ std::optional<CollisionHit> sweepSphereAgainstMesh(
 	// 1. Traverse BVH first (O(log N))
 	visitBvhNode(context, 0);
 	if (context.earliestHit && context.earliestHit->collisionDt <= context.startDt)
+	{
+		COLLISION_DIAG_INC(bvhSurfaceHits);
+		COLLISION_DIAG_TIME_RECORD(sweepSphereTotalNanos, sweepStart);
 		return context.earliestHit;
+	}
 
 	// 2. Fallback containment check only if no surface contact was made
 	if (!context.earliestHit && isPointInsideMesh(context))
@@ -612,8 +630,13 @@ std::optional<CollisionHit> sweepSphereAgainstMesh(
 			context.sphereStart,
 			Vector3{0.0f, 1.0f, 0.0f}
 		);
+		COLLISION_DIAG_TIME_RECORD(sweepSphereTotalNanos, sweepStart);
 		return context.earliestHit;
 	}
 
+	if (context.earliestHit) {
+		COLLISION_DIAG_INC(bvhSurfaceHits);
+	}
+	COLLISION_DIAG_TIME_RECORD(sweepSphereTotalNanos, sweepStart);
 	return context.earliestHit;
 }

@@ -1,6 +1,8 @@
 #include "shoot_3d.hpp"
 #include "renderer.hpp"
 #include "battlefield_hud_renderer.hpp"
+#include "collision_algorithm.hpp"
+#include "entities/spaceship_factory.hpp"
 #include <chrono>
 #include <vector>
 #include <string>
@@ -200,6 +202,16 @@ int main() {
 	context.soundManager.init(context.config);
 	weapon::utils::setUpRegistry(context);
 	event::utils::hookAllListeners(context);
+
+	// Preload ship models, collision proxies, and alert sounds
+	for (const auto &unitId : context.config.units().ids()) {
+		const auto &def = context.config.units().get(unitId);
+		spaceship::factory::getModelAndMounts(context.config, context.modelManager, context.collisionBodyManager, def.spaceshipReference, 1.0f);
+	}
+	context.soundManager.loadSound(context.config, "sounds.collisionAlert", sound::NONE);
+	context.soundManager.loadSound(context.config, "sounds.missileAlert", sound::NONE);
+	context.soundManager.loadSound(context.config, "sounds.warning", sound::NONE);
+
 	spawnPlayer(context);
 	spawnSunAndStars(context);
 
@@ -275,6 +287,7 @@ int main() {
 				benchmarkTimer = 0.0;
 				resetMetrics(metrics);
 				samples.clear();
+				g_collisionDiagnosticStats.reset();
 				std::cout << "\n=================================================================================" << std::endl;
 				std::cout << ">>> BENCHMARK TRIGGERED (FPS: " << smoothedFps << ", Time: " << GetTime() << "s)! Profiling for 10 seconds... <<<" << std::endl;
 				std::cout << "=================================================================================\n" << std::endl;
@@ -468,6 +481,24 @@ int main() {
 			std::cout << "tag::Bullet:      Avg = " << std::setw(5) << avgBul << " | Max = " << maxBul << std::endl;
 			std::cout << "CollisionBody:    Avg = " << std::setw(5) << avgCol << " | Max = " << maxCol << std::endl;
 			std::cout << "RenderBody:       Avg = " << std::setw(5) << avgRen << " | Max = " << maxRen << std::endl;
+
+			const size_t numFrames = samples.size() > 0 ? samples.size() : 1;
+			std::cout << "\n--- COLLISION SUB-SYSTEM EMPIRICAL BREAKDOWN (PER FRAME) ---" << std::endl;
+			std::cout << "testPair Invocations:          " << (g_collisionDiagnosticStats.testPairCalls / numFrames) << std::endl;
+			std::cout << "  - Distance Rejects:          " << (g_collisionDiagnosticStats.distanceRejects / numFrames) << " (" 
+			          << (g_collisionDiagnosticStats.testPairCalls > 0 ? (g_collisionDiagnosticStats.distanceRejects * 100.0 / g_collisionDiagnosticStats.testPairCalls) : 0.0) << "%)" << std::endl;
+			std::cout << "  - Interval Overlaps:         " << (g_collisionDiagnosticStats.broadphaseIntervalPasses / numFrames) << std::endl;
+			std::cout << "sweepSphereAgainstMesh Calls:  " << (g_collisionDiagnosticStats.sweepSphereCalls / numFrames) << std::endl;
+			std::cout << "  - BVH Nodes Visited:         " << (g_collisionDiagnosticStats.bvhNodesVisited / numFrames) << std::endl;
+			std::cout << "  - BVH Surface Hits:          " << (g_collisionDiagnosticStats.bvhSurfaceHits / numFrames) << std::endl;
+			std::cout << "isPointInsideMesh Calls:       " << (g_collisionDiagnosticStats.pointInsideMeshCalls / numFrames) << std::endl;
+			std::cout << "  - Local AABB Rejects:        " << (g_collisionDiagnosticStats.pointInsideMeshAabbRejects / numFrames) << std::endl;
+			std::cout << "  - Full Triangle Loops Run:   " << (g_collisionDiagnosticStats.pointInsideMeshLoops / numFrames) << std::endl;
+			std::cout << "  - Triangles Evaluated:       " << (g_collisionDiagnosticStats.pointInsideMeshTrianglesEvaluated / numFrames) << std::endl;
+			const double pInsideMs = (static_cast<double>(g_collisionDiagnosticStats.pointInsideMeshTotalNanos) / numFrames) / 1.0e6;
+			const double sweepMs = (static_cast<double>(g_collisionDiagnosticStats.sweepSphereTotalNanos) / numFrames) / 1.0e6;
+			std::cout << "Avg Time in isPointInsideMesh: " << std::fixed << std::setprecision(3) << pInsideMs << " ms / frame" << std::endl;
+			std::cout << "Avg Time in sweepSphere (all): " << std::fixed << std::setprecision(3) << sweepMs << " ms / frame" << std::endl;
 			std::cout << "=================================================================================\n" << std::endl;
 
 			samples.clear();
