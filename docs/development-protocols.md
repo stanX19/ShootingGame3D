@@ -82,6 +82,12 @@ For new or requested code, consider the measured or obvious cost of:
 
 Prefer the simplest design that meets the requirement. Do not introduce speculative caching, abstractions, parallelism, or micro-optimizations without evidence. Finding an opportunity in existing code is a reportable observation, not implementation authorization.
 
+### Zero-Overhead Telemetry in Hot Paths
+
+Never introduce runtime boolean flags or `if (debugEnabled)` branches inside high-frequency simulation, rendering, or collision loops. Even with high branch-prediction accuracy, runtime branching pollutes the branch target buffer (BTB) and prevents compiler loop unrolling and auto-vectorization.
+
+Always implement diagnostics as **zero-overhead compile-time macros** backed by **C++20 `inline` storage** in a dedicated header under `headers/debug/`. See [`headers/debug/collision_debug.hpp`](../headers/debug/collision_debug.hpp) for the canonical implementation.
+
 ## 6. Implementation Rules
 
 - Use guard clauses and early returns instead of nested `if/else` blocks.

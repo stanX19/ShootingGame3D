@@ -2,6 +2,7 @@
 #include "game_context.hpp"
 #include "events.hpp"
 #include "collision_algorithm.hpp"
+#include "debug/collision_debug.hpp"
 #include "components/physics.hpp"
 #include "components/collision.hpp"
 #include "components/anchor.hpp"

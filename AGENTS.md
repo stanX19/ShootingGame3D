@@ -98,6 +98,9 @@ For ECS component domains, contracts, and tag conventions, read [docs/components
     `const auto *strech = registry.try_get<render::ModelStrech>(entity); if (strech) { const auto *prev = registry.try_get<physics::PrevPosition>(entity); ... }`
   * good:
     `const auto [strech, prev] = registry.try_get<render::ModelStrech, physics::PrevPosition>(entity); if (strech != nullptr && prev != nullptr) { ... }`
+- **Zero-Overhead Diagnostics in Hot Paths:** Never use runtime `if` conditions to gate telemetry or counters in inner simulation, rendering, or collision loops. Always use compile-time macros (`#define DIAG_INC(x)`) with automatic `NDEBUG` release-elision (`((void)0)`) and header-only `inline` variables placed in `headers/debug/`.
+  * bad: `if (enableDiagnostics) { stats.rejects++; }`
+  * good: `COLLISION_DIAG_INC(distanceRejects);` (see canonical implementation in `headers/debug/collision_debug.hpp`).
 
 ### Control Flow & Simulation
 - Use guard clauses and early returns instead of nested `if/else` blocks.

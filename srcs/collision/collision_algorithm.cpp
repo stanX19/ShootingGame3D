@@ -1,12 +1,10 @@
 #include "collision_algorithm.hpp"
+#include "debug/collision_debug.hpp"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
-#include <chrono>
-
-CollisionDiagnosticStats g_collisionDiagnosticStats;
 
 namespace
 {

@@ -2,6 +2,7 @@
 #include "renderer.hpp"
 #include "battlefield_hud_renderer.hpp"
 #include "collision_algorithm.hpp"
+#include "debug/collision_debug.hpp"
 #include "entities/spaceship_factory.hpp"
 #include <chrono>
 #include <vector>
