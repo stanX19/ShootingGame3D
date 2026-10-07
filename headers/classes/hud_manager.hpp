@@ -29,16 +29,24 @@ enum class ToastPriority {
 	CRITICAL
 };
 
+struct ToastHandle {
+	uint32_t id = 0;
+	bool isValid() const { return id != 0; }
+	void reset() { id = 0; }
+};
+
 enum class ToastSlot {
 	FREEFORM = 0,
 	LEFT_LOG,
 	TOP_NOTIF,
+	CENTER,
 	WARNING_TOP,
 	WARNING_LEFT,
 	WARNING_RIGHT
 };
 
 struct ToastConfig {
+	uint32_t id = 0;
 	std::string text;
 	Vector2 screenPos{0.0f, 0.0f};
 	int fontSize = 20;
@@ -69,7 +77,9 @@ public:
 	void reportDamage(entt::entity attacker, entt::entity target, float amount, Vector3 hitPos, Vector3 targetOffset, HitType hitType = HitType::NORMAL);
 	void reportImpact(entt::entity target, float damage, bool isEnergy = false);
 	void reportImpact(entt::entity target, float damage, Vector3 impactDir, bool isEnergy = false);
-	void addToast(const ToastConfig &config);
+	ToastHandle addToast(const ToastConfig &config);
+	void updateToastText(ToastHandle handle, const std::string &newText);
+	void dismissToast(ToastHandle handle);
 	void addToastLeftLog(const std::string &message, Color color = WHITE);
 	void addToastTopNotif(const std::string &message, ToastPriority priority = ToastPriority::HIGH, Color color = YELLOW);
 	struct WarningAlert {
@@ -108,6 +118,7 @@ public:
 	};
 
 	struct ActiveToast {
+		uint32_t id = 0;
 		std::string text;
 		Vector2 screenPos{0.0f, 0.0f};
 		int fontSize = 20;

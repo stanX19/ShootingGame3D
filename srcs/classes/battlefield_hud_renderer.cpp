@@ -56,59 +56,48 @@ void BattlefieldHUDRenderer::drawTexts()
 {
     DrawFPS(10, 10);
 
-    if (m_context.registry.valid(m_context.currentPlayer))
+    if (!m_context.registry.valid(m_context.currentPlayer))
+        return;
+
+    Color textColor = SKYBLUE;
+    int totalEntities = 0;
+    auto hittableView = m_context.registry.view<CollisionBody, Position, HP>();
+    for (auto entity : hittableView)
     {
-        Color textColor = SKYBLUE;
-        int totalEntities = 0;
-        auto hittableView = m_context.registry.view<CollisionBody, Position, HP>();
-        for (auto entity : hittableView)
+        if (hittableView.get<HP>(entity).value > 0)
         {
-            if (hittableView.get<HP>(entity).value > 0)
-            {
-                totalEntities++;
-            }
+            totalEntities++;
         }
-        DrawText(TextFormat("Entities: %d", totalEntities), 10, 30, 20, textColor);
-		if (IsKeyDown(KEY_H)) {
-			DrawText("Move: W S or Right click", 10, 50, 20, textColor);
-			DrawText("Turn: Arrows or Mouse cursor", 10, 70, 20, textColor);
-			DrawText("Fire: Space or Left click", 10, 90, 20, textColor);
-		}
-
-		auto playerFacPtr = m_context.registry.try_get<faction::Faction>(m_context.currentPlayer);
-
-		if (playerFacPtr) {
-			int allyKill = std::accumulate(m_context.factions.begin(), m_context.factions.end(), 0, [&](int acc, const std::pair<const faction::FacVal, FactionData> &pair) {
-				if (pair.first != playerFacPtr->value)
-					return acc + pair.second.deaths;
-				return acc;
-			});
-			int enemyKill = m_context.factions[playerFacPtr->value].deaths;
-			char buf[40];
-			float screenCenterX = GetScreenWidth() / 2.0f;
-			int spacing = 20;
-			int textSize = 24;
-			// int textSpacing = 50;
-			int textWidth = MeasureText("Kills", textSize);
-			DrawText("Kills", screenCenterX - textWidth / 2, 10, textSize, GRAY);
-			// DrawText("Allied", screenCenterX - MeasureText("Allied", textSize) - spacing - textSpacing, 10, textSize, SKYBLUE);
-			sprintf(buf, "%i", allyKill);
-			DrawText(buf, screenCenterX - MeasureText(buf, textSize) - spacing - textWidth / 2, 10, textSize, SKYBLUE);
-			// DrawText("Enemy", screenCenterX + spacing + textSpacing, 10, textSize, ORANGE);
-			sprintf(buf, "%i", enemyKill);
-			DrawText(buf, screenCenterX + spacing + textWidth / 2, 10, textSize, ORANGE);
-		}
     }
-    else
-    {
-        const char *msg = "GAME OVER - PRESS R TO RESTART";
-        int w = MeasureText(msg, 40);
-        DrawText(msg, GetScreenWidth() / 2 - w / 2, GetScreenHeight() / 2 + 50, 40, RED);
+    DrawText(TextFormat("Entities: %d", totalEntities), 10, 30, 20, textColor);
+    if (IsKeyDown(KEY_H)) {
+        DrawText("Move: W S or Right click", 10, 50, 20, textColor);
+        DrawText("Turn: Arrows or Mouse cursor", 10, 70, 20, textColor);
+        DrawText("Fire: Space or Left click", 10, 90, 20, textColor);
+    }
 
+    auto playerFacPtr = m_context.registry.try_get<faction::Faction>(m_context.currentPlayer);
+
+    if (playerFacPtr) {
+        int allyKill = std::accumulate(m_context.factions.begin(), m_context.factions.end(), 0, [&](int acc, const std::pair<const faction::FacVal, FactionData> &pair) {
+            if (pair.first != playerFacPtr->value)
+                return acc + pair.second.deaths;
+            return acc;
+        });
+        int enemyKill = m_context.factions[playerFacPtr->value].deaths;
         char buf[40];
-        sprintf(buf, "Final Score: %i", m_score);
-        w = MeasureText(buf, 50);
-        DrawText(buf, GetScreenWidth() / 2 - w / 2, GetScreenHeight() / 2, 50, ORANGE);
+        float screenCenterX = GetScreenWidth() / 2.0f;
+        int spacing = 20;
+        int textSize = 24;
+        // int textSpacing = 50;
+        int textWidth = MeasureText("Kills", textSize);
+        DrawText("Kills", screenCenterX - textWidth / 2, 10, textSize, GRAY);
+        // DrawText("Allied", screenCenterX - MeasureText("Allied", textSize) - spacing - textSpacing, 10, textSize, SKYBLUE);
+        sprintf(buf, "%i", allyKill);
+        DrawText(buf, screenCenterX - MeasureText(buf, textSize) - spacing - textWidth / 2, 10, textSize, SKYBLUE);
+        // DrawText("Enemy", screenCenterX + spacing + textSpacing, 10, textSize, ORANGE);
+        sprintf(buf, "%i", enemyKill);
+        DrawText(buf, screenCenterX + spacing + textWidth / 2, 10, textSize, ORANGE);
     }
 }
 
@@ -811,6 +800,15 @@ void BattlefieldHUDRenderer::drawToasts()
             float yPos = 80.0f;
             DrawRectangle(static_cast<int>(xPos - 16), static_cast<int>(yPos - 4), w + 32, t.fontSize + 8, ColorAlpha(BLACK, 0.6f * alpha));
             DrawRectangleLines(static_cast<int>(xPos - 16), static_cast<int>(yPos - 4), w + 32, t.fontSize + 8, ColorAlpha(t.color, 0.8f * alpha));
+            DrawText(t.text.c_str(), static_cast<int>(xPos), static_cast<int>(yPos), t.fontSize, col);
+        } else if (t.slot == ToastSlot::CENTER) {
+            if (!m_context.config.settings.showToasts)
+                continue;
+            int w = MeasureText(t.text.c_str(), t.fontSize);
+            float xPos = (GetScreenWidth() - w) * 0.5f;
+            float yPos = (GetScreenHeight() - t.fontSize) * 0.5f;
+            DrawRectangle(static_cast<int>(xPos - 16), static_cast<int>(yPos - 6), w + 32, t.fontSize + 12, ColorAlpha(BLACK, 0.6f * alpha));
+            DrawRectangleLines(static_cast<int>(xPos - 16), static_cast<int>(yPos - 6), w + 32, t.fontSize + 12, ColorAlpha(t.color, 0.8f * alpha));
             DrawText(t.text.c_str(), static_cast<int>(xPos), static_cast<int>(yPos), t.fontSize, col);
         } else if (t.slot >= ToastSlot::WARNING_TOP) {
             if (!m_context.config.settings.showToasts)

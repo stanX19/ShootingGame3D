@@ -115,7 +115,6 @@ void Game::inputControls([[maybe_unused]] float dt, EngineState &nextState) {
     }
     if (IsKeyPressed(KEY_DELETE) && m_context.registry.valid(m_context.currentPlayer)) {
         m_context.registry.emplace<combat::DelayedDamage>(m_context.currentPlayer, combat::DelayedDamage{0.0f, 100000000.0f});
-        spawnPlayer(m_context);
     }
     if (IsKeyPressed(KEY_C)) {
         SetMousePosition(GetScreenWidth() / 2, GetScreenHeight() / 2);

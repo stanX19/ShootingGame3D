@@ -10,6 +10,7 @@
 #include "components/effect.hpp"
 #include "weapon_registry.hpp"
 
+#include <array>
 #include <cctype>
 #include <iostream>
 #include <stdexcept>
@@ -370,5 +371,25 @@ entt::entity spawnHeavyQuadUnit(
 		turret::TurretControlMode::FollowParent,
 		std::move(loadout)
 	);
+}
+
+entt::entity spawnRandomUnit(
+	GameContext& context,
+	const Vector3& pos,
+	faction::Faction faction
+) {
+	using SpawnFn = entt::entity(*)(GameContext&, const Vector3&, faction::Faction);
+	static const std::array<SpawnFn, 8> kSpawners = {
+		spawnUnit,
+		spawnFighterUnit,
+		spawnEliteUnit,
+		spawnFastEliteUnit,
+		spawnTerminatorUnit,
+		spawnMothershipUnit,
+		spawnInterceptorQuadUnit,
+		spawnHeavyQuadUnit
+	};
+	const int spawnerIdx = GetRandomValue(0, static_cast<int>(kSpawners.size()) - 1);
+	return kSpawners[spawnerIdx](context, pos, faction);
 }
 

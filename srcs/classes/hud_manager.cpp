@@ -132,8 +132,41 @@ void HudManager::reportImpact(entt::entity target, float damage, Vector3 impactD
 	}
 }
 
-void HudManager::addToast(const ToastConfig &config) {
-	m_toastRequests.push_back(config);
+ToastHandle HudManager::addToast(const ToastConfig &config) {
+	static uint32_t s_nextToastId = 1;
+	ToastConfig cfg = config;
+	if (cfg.id == 0) {
+		cfg.id = s_nextToastId++;
+	}
+	m_toastRequests.push_back(cfg);
+	return ToastHandle{cfg.id};
+}
+
+void HudManager::updateToastText(ToastHandle handle, const std::string &newText) {
+	if (!handle.isValid())
+		return;
+	for (auto &req : m_toastRequests) {
+		if (req.id == handle.id) {
+			req.text = newText;
+		}
+	}
+	for (auto &t : m_toasts) {
+		if (t.id == handle.id) {
+			t.text = newText;
+			return;
+		}
+	}
+}
+
+void HudManager::dismissToast(ToastHandle handle) {
+	if (!handle.isValid())
+		return;
+	std::erase_if(m_toastRequests, [id = handle.id](const ToastConfig &req) {
+		return req.id == id;
+	});
+	std::erase_if(m_toasts, [id = handle.id](const ActiveToast &t) {
+		return t.id == id;
+	});
 }
 
 void HudManager::addToastLeftLog(const std::string &message, Color color) {
@@ -327,6 +360,7 @@ void HudManager::processToastRequests() {
 		}
 
 		ActiveToast newToast;
+		newToast.id = req.id;
 		newToast.text = req.text;
 		newToast.screenPos = req.screenPos;
 		newToast.fontSize = req.fontSize;

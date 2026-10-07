@@ -2,9 +2,9 @@
     "shipId": "heavy_quad",
     "specialWeapon": "missileBasic",
     "turretWeapons": [
-        "torpedo",
-        "torpedo",
-        "torpedo",
-        "torpedo"
+        "burstSniper",
+        "burstSniper",
+        "burstSniper",
+        "burstSniper"
     ]
 }

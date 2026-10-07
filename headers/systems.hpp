@@ -1,6 +1,7 @@
 #pragma once
 
 #include "systems/base_system.hpp"
+#include "classes/hud_manager.hpp"
 #include "components/weapon.hpp"
 #include "components/camera.hpp"
 #include <random>
@@ -30,7 +31,13 @@ namespace systems
 	};
 
 	class PlayerShootControl : public BaseSystem { public: void update(GameContext &context, float dt) override; };
-	class PlayerRespawn : public BaseSystem { public: void update(GameContext &context, float dt) override; };
+	class PlayerRespawn : public BaseSystem {
+	public:
+		void update(GameContext &context, float dt) override;
+	private:
+		float m_deathTimer = 0.0f;
+		ToastHandle m_redeployToast{};
+	};
 	class AiMoveControl : public BaseSystem { public: void update(GameContext &context, float dt) override; };
 	class AiShootControl : public BaseSystem { public: void update(GameContext &context, float dt) override; };
 	class AiFindTarget : public BaseSystem { public: void update(GameContext &context, float dt) override; };

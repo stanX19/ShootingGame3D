@@ -1,34 +1,76 @@
 #include "systems.hpp"
 #include "game_context.hpp"
 #include "entities.hpp"
+#include "game_utils.hpp"
 #include "components/physics.hpp"
 #include "components/identity.hpp"
 #include "components/spaceship.hpp"
 #include "components/weapon.hpp"
 #include "components/faction.hpp"
 #include "components/camera.hpp"
-#include "utils/math_utils.hpp"
 
-void systems::PlayerRespawn::update(GameContext &context, [[maybe_unused]] float dt) {
-	if (context.registry.valid(context.currentPlayer))
-		return;
-	entt::entity closest = entt::null;
-	float closestDistSq = MAXFLOAT;
+namespace {
 
-	for (auto [entity, pos, faction]: context.registry.view<Position, tag::Spaceship, faction::Faction>().each()) {
-		if (faction.value != faction::FAC_BLUE)
-			continue ;
-		float distSq = Vector3LengthSqr(Vector3Subtract(pos.value, context.mainCamera.target));
-		if (distSq < closestDistSq) {
-			closestDistSq = distSq;
-			closest = entity;
-		}
+void setupPlayerControlledUnit(GameContext &context, entt::entity unit) {
+	if (context.registry.all_of<spaceship::tag::AIMoveControl>(unit)) {
+		context.registry.remove<spaceship::tag::AIMoveControl>(unit);
 	}
-	if (closest != entt::null) {
-		context.currentPlayer = closest;
-		context.registry.emplace_or_replace<camera::UnitCamera>(closest);
-		context.registry.emplace_or_replace<tag::weapon::PlayerControlledFire>(closest);
-		context.registry.remove<tag::AIMoveControl>(closest);
-		context.registry.remove<tag::weapon::AIControlledFire>(closest);
+	if (context.registry.all_of<weapon::tag::AIControlledFire>(unit)) {
+		context.registry.remove<weapon::tag::AIControlledFire>(unit);
+	}
+	context.registry.emplace_or_replace<weapon::AimTarget>(unit);
+	context.registry.emplace_or_replace<weapon::tag::AIControlledAim>(unit);
+	context.registry.emplace_or_replace<weapon::tag::PlayerControlledFire>(unit);
+	context.registry.emplace_or_replace<camera::UnitCamera>(unit);
+	context.currentPlayer = unit;
+}
+
+} // namespace
+
+void systems::PlayerRespawn::update(GameContext &context, float dt) {
+	if (context.registry.valid(context.currentPlayer)) {
+		if (m_redeployToast.isValid()) {
+			context.hudManager.dismissToast(m_redeployToast);
+			m_redeployToast.reset();
+		}
+		m_deathTimer = 0.0f;
+		return;
+	}
+
+	const float respawnDelay = context.config.getFloat("game.playerRespawnDelay", 1.5f);
+	const float remaining = std::max(0.0f, respawnDelay - m_deathTimer);
+	const std::string redeployMsg = TextFormat("Redeploying in %.1fs...", remaining);
+
+	if (!m_redeployToast.isValid()) {
+		ToastConfig config;
+		config.text = redeployMsg;
+		config.slot = ToastSlot::CENTER;
+		config.fontSize = 32;
+		config.color = YELLOW;
+		config.duration = 0.0f;
+		config.priority = ToastPriority::HIGH;
+		m_redeployToast = context.hudManager.addToast(config);
+	} else {
+		context.hudManager.updateToastText(m_redeployToast, redeployMsg);
+	}
+
+	m_deathTimer += dt;
+	if (m_deathTimer < respawnDelay) {
+		return;
+	}
+
+	m_deathTimer = 0.0f;
+	if (m_redeployToast.isValid()) {
+		context.hudManager.dismissToast(m_redeployToast);
+		m_redeployToast.reset();
+	}
+	const faction::Faction playerFaction{faction::FAC_BLUE};
+	const Vector3 spawnPos = game_utils::getFactionSpawnPoint(context, playerFaction);
+
+	if (context.config.settings.spawnRandomUnitOnRespawn) {
+		const entt::entity unit = spawnRandomUnit(context, spawnPos, playerFaction);
+		setupPlayerControlledUnit(context, unit);
+	} else {
+		spawnPlayer(context, spawnPos);
 	}
 }

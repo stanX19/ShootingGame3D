@@ -120,6 +120,9 @@ For ECS component domains, contracts, and tag conventions, read [docs/components
   - **Red (`RED`):** Hostiles, damage indicators, danger alerts, and player death.
 - Avoid ad-hoc colors (e.g. green) in UI, HUD logs, and telemetry unless explicitly approved.
 
+## Building
+- Never manually do `make -j` overriding number of cores unless explicitly needed. Single core builds will significantly slow things down. Follow the default command, preferrably `make all` instead of `make all -jN`.
+
 ## Testing
 
 - Catch2 v3.15.0 is the repository's installed test framework.
