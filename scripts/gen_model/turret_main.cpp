@@ -1,5 +1,6 @@
 #include "asset_writer.hpp"
 #include "turret_generator.hpp"
+#include "spaceship_topology.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -16,6 +17,19 @@ namespace {
 			case gen_model::turret::Archetype::HeavyMgRifle: return "heavy_mg_rifle";
 			case gen_model::turret::Archetype::LazerDeletor: return "lazer_deletor";
 			case gen_model::turret::Archetype::LazerShotgun: return "lazer_shotgun";
+			case gen_model::turret::Archetype::Sniper: return "sniper";
+			case gen_model::turret::Archetype::BurstSniper: return "burstSniper";
+			case gen_model::turret::Archetype::MachineGun: return "machineGun";
+			case gen_model::turret::Archetype::Shotgun: return "shotgun";
+			case gen_model::turret::Archetype::BigBall: return "bigBall";
+			case gen_model::turret::Archetype::LazerBasic: return "lazerBasic";
+			case gen_model::turret::Archetype::LazerMachineGun: return "lazerMachineGun";
+			case gen_model::turret::Archetype::MissileBasic: return "missileBasic";
+			case gen_model::turret::Archetype::Swarm: return "swarm";
+			case gen_model::turret::Archetype::Torpedo: return "torpedo";
+			case gen_model::turret::Archetype::Nuke: return "nuke";
+			case gen_model::turret::Archetype::MissileSniper: return "missileSniper";
+			case gen_model::turret::Archetype::Flares: return "flares";
 		}
 		return "basic_shooter";
 	}
@@ -53,10 +67,26 @@ int main(int argc, char* argv[]) {
 
 		std::vector<gen_model::turret::Settings> catalog = {
 			gen_model::turret::defaultBasicShooter(),
-			gen_model::turret::defaultHeavyMgRifle(),
+			gen_model::turret::defaultSniper(),
+			gen_model::turret::defaultBurstSniper(),
+			gen_model::turret::defaultMachineGun(),
+			gen_model::turret::defaultShotgun(),
+			gen_model::turret::defaultBigBall(),
+			gen_model::turret::defaultLazerBasic(),
+			gen_model::turret::defaultLazerMachineGun(),
 			gen_model::turret::defaultLazerDeletor(),
-			gen_model::turret::defaultLazerShotgun()
+			gen_model::turret::defaultLazerShotgun(),
+			gen_model::turret::defaultMissileBasic(),
+			gen_model::turret::defaultSwarm(),
+			gen_model::turret::defaultTorpedo(),
+			gen_model::turret::defaultNuke(),
+			gen_model::turret::defaultMissileSniper(),
+			gen_model::turret::defaultFlares()
 		};
+
+		auto basicAlias = gen_model::turret::defaultBasicShooter();
+		basicAlias.id = "basic";
+		catalog.push_back(basicAlias);
 
 		for (const auto& settings : catalog) {
 			const auto generated = gen_model::turret::generate(settings);

@@ -1,10 +1,10 @@
 {
   "id": "lazer_shotgun",
   "archetype": "lazer_shotgun",
-  "vertexCount": 1000,
-  "triangleCount": 1188,
-  "boundingRadius": 6.46226,
-  "boundingHeight": 1.05782,
-  "muzzlePosition": {"x": 0, "y": 0, "z": 6.375},
+  "vertexCount": 668,
+  "triangleCount": 832,
+  "boundingRadius": 4.34884,
+  "boundingHeight": 1.2,
+  "muzzlePosition": {"x": 0, "y": 0, "z": 4.18},
   "pivotPosition": {"x": 0, "y": 0, "z": 0}
 }

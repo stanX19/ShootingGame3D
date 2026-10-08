@@ -1,0 +1,10 @@
+{
+  "id": "torpedo",
+  "archetype": "torpedo",
+  "vertexCount": 1295,
+  "triangleCount": 1416,
+  "boundingRadius": 4.19982,
+  "boundingHeight": 1,
+  "muzzlePosition": {"x": 0, "y": 0, "z": 4.15},
+  "pivotPosition": {"x": 0, "y": 0, "z": 0}
+}

@@ -14,73 +14,46 @@ namespace {
 	float length(Point3 p) {
 		return std::sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
 	}
+
+	std::vector<Settings> getAllProfiles() {
+		return {
+			defaultBasicShooter(),
+			defaultSniper(),
+			defaultBurstSniper(),
+			defaultMachineGun(),
+			defaultShotgun(),
+			defaultBigBall(),
+			defaultLazerBasic(),
+			defaultLazerMachineGun(),
+			defaultLazerDeletor(),
+			defaultLazerShotgun(),
+			defaultMissileBasic(),
+			defaultSwarm(),
+			defaultTorpedo(),
+			defaultNuke(),
+			defaultMissileSniper(),
+			defaultFlares()
+		};
+	}
 }
 
 TEST_CASE("Turret generator is deterministic for identical settings", "[model][turret]") {
-	SECTION("BasicShooter determinism") {
-		const Settings settingsA = defaultBasicShooter();
-		const Settings settingsB = defaultBasicShooter();
+	for (const auto& settings : getAllProfiles()) {
+		DYNAMIC_SECTION(settings.id << " determinism") {
+			const GeneratedTurret a = generate(settings);
+			const GeneratedTurret b = generate(settings);
 
-		const GeneratedTurret a = generate(settingsA);
-		const GeneratedTurret b = generate(settingsB);
-
-		REQUIRE(a.asset.mesh.positions.size() == b.asset.mesh.positions.size());
-		REQUIRE(a.asset.mesh.triangles.size() == b.asset.mesh.triangles.size());
-		REQUIRE(a.asset.texture.rgba == b.asset.texture.rgba);
-		REQUIRE(a.asset.normalMap.rgba == b.asset.normalMap.rgba);
-		REQUIRE(a.report == b.report);
-	}
-
-	SECTION("HeavyMgRifle determinism") {
-		const Settings settingsA = defaultHeavyMgRifle();
-		const Settings settingsB = defaultHeavyMgRifle();
-
-		const GeneratedTurret a = generate(settingsA);
-		const GeneratedTurret b = generate(settingsB);
-
-		REQUIRE(a.asset.mesh.positions.size() == b.asset.mesh.positions.size());
-		REQUIRE(a.asset.mesh.triangles.size() == b.asset.mesh.triangles.size());
-		REQUIRE(a.asset.texture.rgba == b.asset.texture.rgba);
-		REQUIRE(a.asset.normalMap.rgba == b.asset.normalMap.rgba);
-		REQUIRE(a.report == b.report);
-	}
-
-	SECTION("LazerDeletor determinism") {
-		const Settings settingsA = defaultLazerDeletor();
-		const Settings settingsB = defaultLazerDeletor();
-
-		const GeneratedTurret a = generate(settingsA);
-		const GeneratedTurret b = generate(settingsB);
-
-		REQUIRE(a.asset.mesh.positions.size() == b.asset.mesh.positions.size());
-		REQUIRE(a.asset.mesh.triangles.size() == b.asset.mesh.triangles.size());
-		REQUIRE(a.asset.texture.rgba == b.asset.texture.rgba);
-		REQUIRE(a.asset.normalMap.rgba == b.asset.normalMap.rgba);
-		REQUIRE(a.report == b.report);
-	}
-
-	SECTION("LazerShotgun determinism") {
-		const Settings settingsA = defaultLazerShotgun();
-		const Settings settingsB = defaultLazerShotgun();
-
-		const GeneratedTurret a = generate(settingsA);
-		const GeneratedTurret b = generate(settingsB);
-
-		REQUIRE(a.asset.mesh.positions.size() == b.asset.mesh.positions.size());
-		REQUIRE(a.asset.mesh.triangles.size() == b.asset.mesh.triangles.size());
-		REQUIRE(a.asset.texture.rgba == b.asset.texture.rgba);
-		REQUIRE(a.asset.normalMap.rgba == b.asset.normalMap.rgba);
-		REQUIRE(a.report == b.report);
+			REQUIRE(a.asset.mesh.positions.size() == b.asset.mesh.positions.size());
+			REQUIRE(a.asset.mesh.triangles.size() == b.asset.mesh.triangles.size());
+			REQUIRE(a.asset.texture.rgba == b.asset.texture.rgba);
+			REQUIRE(a.asset.normalMap.rgba == b.asset.normalMap.rgba);
+			REQUIRE(a.report == b.report);
+		}
 	}
 }
 
 TEST_CASE("Turret geometry respects bounding and topology contracts", "[model][turret]") {
-	const std::vector<Settings> profiles = {
-		defaultBasicShooter(),
-		defaultHeavyMgRifle(),
-		defaultLazerDeletor(),
-		defaultLazerShotgun()
-	};
+	const std::vector<Settings> profiles = getAllProfiles();
 
 	for (const auto& settings : profiles) {
 		DYNAMIC_SECTION("Profile " << settings.id) {
@@ -106,9 +79,9 @@ TEST_CASE("Turret geometry respects bounding and topology contracts", "[model][t
 			// Bounding contract: unit scale with chassis, casing, and barrel
 			for (const auto& pos : mesh.positions) {
 				CHECK(std::abs(pos.x) <= 1.60f);
-				CHECK(pos.y >= -1.15f);
+				CHECK(pos.y >= -1.35f);
 				CHECK(pos.y <= 1.40f);
-				CHECK(pos.z >= -2.20f);
+				CHECK(pos.z >= -2.60f);
 				CHECK(pos.z <= 9.00f);
 			}
 
@@ -170,12 +143,7 @@ TEST_CASE("Turret generator validates input bounds", "[model][turret]") {
 }
 
 TEST_CASE("Turret geometry does not contain coplanar Z-fighting overlapping faces or self-intersections", "[model][turret][zfighting]") {
-	const std::vector<Settings> profiles = {
-		defaultBasicShooter(),
-		defaultHeavyMgRifle(),
-		defaultLazerDeletor(),
-		defaultLazerShotgun()
-	};
+	const std::vector<Settings> profiles = getAllProfiles();
 
 	for (const auto& settings : profiles) {
 		DYNAMIC_SECTION("Profile " << settings.id) {

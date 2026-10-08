@@ -1,10 +1,10 @@
 {
   "id": "lazer_deletor",
   "archetype": "lazer_deletor",
-  "vertexCount": 848,
-  "triangleCount": 802,
-  "boundingRadius": 8.98762,
+  "vertexCount": 840,
+  "triangleCount": 770,
+  "boundingRadius": 6.4814,
   "boundingHeight": 1,
-  "muzzlePosition": {"x": 0, "y": 0, "z": 8.97},
+  "muzzlePosition": {"x": 0, "y": 0, "z": 6.42},
   "pivotPosition": {"x": 0, "y": 0, "z": 0}
 }

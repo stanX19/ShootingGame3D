@@ -1,0 +1,10 @@
+{
+  "id": "shotgun",
+  "archetype": "shotgun",
+  "vertexCount": 652,
+  "triangleCount": 716,
+  "boundingRadius": 4.58955,
+  "boundingHeight": 1,
+  "muzzlePosition": {"x": 0, "y": 0, "z": 4.56},
+  "pivotPosition": {"x": 0, "y": 0, "z": 0}
+}

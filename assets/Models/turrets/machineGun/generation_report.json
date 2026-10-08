@@ -1,0 +1,10 @@
+{
+  "id": "machineGun",
+  "archetype": "machineGun",
+  "vertexCount": 1183,
+  "triangleCount": 1300,
+  "boundingRadius": 7.22001,
+  "boundingHeight": 1,
+  "muzzlePosition": {"x": 0, "y": 0, "z": 7.21},
+  "pivotPosition": {"x": 0, "y": 0, "z": 0}
+}

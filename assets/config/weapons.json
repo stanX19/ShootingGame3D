@@ -95,7 +95,7 @@
 		"sniper": {
 			"name": "Sniper",
 			"template": "bullet",
-			"turretRef": "heavy_mg_rifle",
+			"turretRef": "sniper",
 			"ammo": 0,
 			"bulletCount": 1,
 			"cooldown": 1.5,
@@ -111,7 +111,7 @@
 		"burstSniper": {
 			"name": "Burst Sniper",
 			"template": "bullet",
-			"turretRef": "heavy_mg_rifle",
+			"turretRef": "burstSniper",
 			"ammo": 10,
 			"bulletCount": 1,
 			"cooldown": 0.35,
@@ -128,7 +128,7 @@
 		"machineGun": {
 			"name": "Machine Gun",
 			"template": "bullet",
-			"turretRef": "heavy_mg_rifle",
+			"turretRef": "machineGun",
 			"ammo": 80,
 			"bulletCount": 1,
 			"cooldown": 0.1,
@@ -144,7 +144,7 @@
 		"shotgun": {
 			"name": "Shotgun",
 			"template": "bullet",
-			"turretRef": "basic_shooter",
+			"turretRef": "shotgun",
 			"ammo": 5,
 			"bulletCount": 10,
 			"cooldown": 0.1,
@@ -162,7 +162,7 @@
 		"bigBall": {
 			"name": "Asteroid Cannon",
 			"template": "bullet",
-			"turretRef": "basic_shooter",
+			"turretRef": "bigBall",
 			"ammo": 1,
 			"bulletCount": 1,
 			"damageMultiplier": 10,
@@ -189,7 +189,7 @@
 		"lazerBasic": {
 			"name": "Lazer Shooter",
 			"template": "lazer",
-			"turretRef": "basic_shooter",
+			"turretRef": "lazerBasic",
 			"bulletCount": 1,
 			"cooldown": 0.3,
 			"damageMultiplier": 2,
@@ -200,7 +200,7 @@
 		"lazerMachineGun": {
 			"name": "Lazer Machine Gun",
 			"template": "lazer",
-			"turretRef": "heavy_mg_rifle",
+			"turretRef": "lazerMachineGun",
 			"ammo": 120,
 			"ammoRegen": 8,
 			"bulletCount": 1,
@@ -243,7 +243,7 @@
 		"missileBasic": {
 			"name": "Missile Classic",
 			"template": "missile",
-			"turretRef": "basic_shooter",
+			"turretRef": "missileBasic",
 			"acceleration": -1e-7,
 			"ammo": 2,
 			"ammoRegen": 0.05,
@@ -263,7 +263,7 @@
 		"flares": {
 			"name": "Flares",
 			"template": "tinyMissile",
-			"turretRef": "basic_shooter",
+			"turretRef": "flares",
 			"trailColor": [255, 161, 0, 255],
 			"ammo": 4,
 			"reloadTime": 8,
@@ -283,7 +283,7 @@
 		"nuke": {
 			"name": "Nuke",
 			"template": "missile",
-			"turretRef": "basic_shooter",
+			"turretRef": "nuke",
 			"ammo": 1,
 			"delayedDamage": 1000000,
 			"delayedDamageTime": 40,
@@ -306,7 +306,7 @@
 		"missileSniper": {
 			"name": "Missile Sniper",
 			"template": "tinyMissile",
-			"turretRef": "basic_shooter",
+			"turretRef": "missileSniper",
 			"ammo": 0,
 			"instantDamage": 250,
 			"instantRadius": 1.0,
@@ -325,7 +325,7 @@
 		"swarm": {
 			"name": "Missile Swarm",
 			"template": "tinyMissile",
-			"turretRef": "basic_shooter",
+			"turretRef": "swarm",
 			"ammo": 3,
 			"bulletCount": 4,
 			"cooldown": 0.25,
@@ -348,7 +348,7 @@
 		"torpedo": {
 			"name": "Torpedo",
 			"template": "tinyMissile",
-			"turretRef": "basic_shooter",
+			"turretRef": "torpedo",
 			"ammo": 40,
 			"ammoRegen": 1.0,
 			"cooldown": 0.1,

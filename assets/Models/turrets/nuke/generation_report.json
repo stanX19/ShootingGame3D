@@ -1,0 +1,10 @@
+{
+  "id": "nuke",
+  "archetype": "nuke",
+  "vertexCount": 628,
+  "triangleCount": 704,
+  "boundingRadius": 5.14018,
+  "boundingHeight": 1,
+  "muzzlePosition": {"x": 0, "y": 0, "z": 5.095},
+  "pivotPosition": {"x": 0, "y": 0, "z": 0}
+}

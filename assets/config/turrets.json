@@ -4,14 +4,56 @@
     "basic_shooter": {
       "modelPath": "assets/Models/turrets/basic_shooter/turret_basic_shooter.obj"
     },
-    "heavy_mg_rifle": {
-      "modelPath": "assets/Models/turrets/heavy_mg_rifle/turret_heavy_mg_rifle.obj"
+    "sniper": {
+      "modelPath": "assets/Models/turrets/sniper/turret_sniper.obj"
+    },
+    "burstSniper": {
+      "modelPath": "assets/Models/turrets/burstSniper/turret_burstSniper.obj"
+    },
+    "machineGun": {
+      "modelPath": "assets/Models/turrets/machineGun/turret_machineGun.obj"
+    },
+    "shotgun": {
+      "modelPath": "assets/Models/turrets/shotgun/turret_shotgun.obj"
+    },
+    "bigBall": {
+      "modelPath": "assets/Models/turrets/bigBall/turret_bigBall.obj"
+    },
+    "lazerBasic": {
+      "modelPath": "assets/Models/turrets/lazerBasic/turret_lazerBasic.obj"
+    },
+    "lazerMachineGun": {
+      "modelPath": "assets/Models/turrets/lazerMachineGun/turret_lazerMachineGun.obj"
     },
     "lazer_deletor": {
       "modelPath": "assets/Models/turrets/lazer_deletor/turret_lazer_deletor.obj"
     },
     "lazer_shotgun": {
       "modelPath": "assets/Models/turrets/lazer_shotgun/turret_lazer_shotgun.obj"
+    },
+    "missileBasic": {
+      "modelPath": "assets/Models/turrets/missileBasic/turret_missileBasic.obj"
+    },
+    "swarm": {
+      "modelPath": "assets/Models/turrets/swarm/turret_swarm.obj"
+    },
+    "torpedo": {
+      "modelPath": "assets/Models/turrets/torpedo/turret_torpedo.obj"
+    },
+    "nuke": {
+      "modelPath": "assets/Models/turrets/nuke/turret_nuke.obj"
+    },
+    "missileSniper": {
+      "modelPath": "assets/Models/turrets/missileSniper/turret_missileSniper.obj"
+    },
+    "flares": {
+      "modelPath": "assets/Models/turrets/flares/turret_flares.obj"
+    },
+    "basic": {
+      "modelPath": "assets/Models/turrets/basic/turret_basic.obj"
+    },
+    "heavy_mg_rifle": {
+      "modelPath": "assets/Models/turrets/heavy_mg_rifle/turret_heavy_mg_rifle.obj"
     }
   }
 }

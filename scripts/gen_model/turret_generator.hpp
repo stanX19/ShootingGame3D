@@ -12,7 +12,20 @@ namespace gen_model::turret {
 		BasicShooter,
 		HeavyMgRifle,
 		LazerDeletor,
-		LazerShotgun
+		LazerShotgun,
+		Sniper,
+		BurstSniper,
+		MachineGun,
+		Shotgun,
+		BigBall,
+		LazerBasic,
+		LazerMachineGun,
+		MissileBasic,
+		Swarm,
+		Torpedo,
+		Nuke,
+		MissileSniper,
+		Flares
 	};
 
 	struct Settings {
@@ -50,5 +63,19 @@ namespace gen_model::turret {
 	Settings defaultHeavyMgRifle();
 	Settings defaultLazerDeletor();
 	Settings defaultLazerShotgun();
+
+	Settings defaultSniper();
+	Settings defaultBurstSniper();
+	Settings defaultMachineGun();
+	Settings defaultShotgun();
+	Settings defaultBigBall();
+	Settings defaultLazerBasic();
+	Settings defaultLazerMachineGun();
+	Settings defaultMissileBasic();
+	Settings defaultSwarm();
+	Settings defaultTorpedo();
+	Settings defaultNuke();
+	Settings defaultMissileSniper();
+	Settings defaultFlares();
 
 } // namespace gen_model::turret

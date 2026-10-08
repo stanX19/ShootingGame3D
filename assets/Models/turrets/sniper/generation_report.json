@@ -1,0 +1,10 @@
+{
+  "id": "sniper",
+  "archetype": "sniper",
+  "vertexCount": 729,
+  "triangleCount": 756,
+  "boundingRadius": 8.77006,
+  "boundingHeight": 1,
+  "muzzlePosition": {"x": 0, "y": 0, "z": 8.76},
+  "pivotPosition": {"x": 0, "y": 0, "z": 0}
+}

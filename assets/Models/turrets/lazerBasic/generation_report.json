@@ -1,0 +1,10 @@
+{
+  "id": "lazerBasic",
+  "archetype": "lazerBasic",
+  "vertexCount": 636,
+  "triangleCount": 660,
+  "boundingRadius": 4.28299,
+  "boundingHeight": 1,
+  "muzzlePosition": {"x": 0, "y": 0, "z": 4.28},
+  "pivotPosition": {"x": 0, "y": 0, "z": 0}
+}

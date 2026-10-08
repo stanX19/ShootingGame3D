@@ -1,8 +1,10 @@
 {
-    "shipId": "elite",
+    "shipId": "interceptor_quad",
     "specialWeapon": "missileBasic",
     "turretWeapons": [
-        "basic",
-        "basic"
+        "torpedo",
+        "torpedo",
+        "torpedo",
+        "torpedo"
     ]
 }
