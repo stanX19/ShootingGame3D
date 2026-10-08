@@ -1,10 +1,8 @@
 {
-    "shipId": "heavy_quad",
+    "shipId": "elite",
     "specialWeapon": "missileBasic",
     "turretWeapons": [
-        "burstSniper",
-        "burstSniper",
-        "burstSniper",
-        "burstSniper"
+        "basic",
+        "basic"
     ]
 }

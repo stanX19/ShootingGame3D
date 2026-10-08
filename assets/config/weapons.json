@@ -181,6 +181,7 @@
 			"modelCenterOffset": [0.5, 0.75, 0.5],
 			"modelRotationAxis": [0, 0, 1],
 			"modelScale": [0.36, 0.36, 0.38],
+			"modelStretch": 0,
 			"trailWidth": 1.25,
 			"trailMaxAge": 0.25,
 			"trailMaxNodes": 8

@@ -3,7 +3,7 @@
 	"combatDist": 1750,
 	"unitCount": 4,
 	"deathBodyLifespan": 0.35,
-	"playerRespawnDelay": 3.5,
+	"playerRespawnDelay": 5.0,
 	"killAttr": {
 		"assistThresholdPct": 0.10,
 		"assistWindowSeconds": 10.0,
