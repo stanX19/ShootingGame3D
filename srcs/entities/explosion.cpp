@@ -35,38 +35,26 @@ namespace
 		if (startRadius < 0.0f || finalRadius <= startRadius || lifespan <= 0.0f)
 			return;
 
-		t_model_id explosionModel = context.modelManager.createSphere(10, 10);
-		const int fragmentCount = std::clamp(static_cast<int>(2.0f * finalRadius), 4, 32);
-		const float startRatio = startRadius / finalRadius;
+		t_model_id explosionModel = context.modelManager.createExplosion();
+		const float expansion = (finalRadius - startRadius) / lifespan;
+		const float renderStartRadius = std::min(finalRadius, std::max(startRadius, MIN_RENDER_RADIUS));
 
-		for (int i = 0; i < fragmentCount; i++)
-		{
-			const bool isCore = i == 0;
-			Vector3 displaceDir = isCore ? Vector3Zeros : randomUnitVector3();
-			float subRad = isCore ? finalRadius : finalRadius / GetRandomValue(2, 5);
-			Vector3 subPos = isCore ? pos : pos + displaceDir * startRadius;
-			float subLifespan = isCore ? lifespan : lifespan * GetRandomValue(95, 99) / 100.0f;
-			float subStartRadius = isCore ? startRadius : subRad * startRatio;
-			float expansion = (subRad - subStartRadius) / subLifespan;
-			float renderStartRadius = std::min(subRad, std::max(subStartRadius, MIN_RENDER_RADIUS));
+		entt::entity explosion = context.registry.create();
+		context.registry.emplace<physics::Position>(explosion, pos);
+		context.registry.emplace<physics::Velocity>(explosion, velocity);
+		context.registry.emplace<render::RenderBody>(explosion,
+			render::RenderBody{explosionModel, ColorAlpha(color, 0.85f), renderStartRadius}
+		);
+		context.registry.emplace<render::RadiusExpand>(explosion, expansion);
+		context.registry.emplace<lifetime::Lifespan>(explosion, lifespan);
 
-			entt::entity explosion = context.registry.create();
-			context.registry.emplace<physics::Position>(explosion, subPos);
-			context.registry.emplace<physics::Velocity>(explosion, velocity + displaceDir * finalRadius / lifespan);
-			context.registry.emplace<render::RenderBody>(explosion,
-				render::RenderBody{explosionModel, ColorAlpha(color, GetRandomValue(1, 3) * 0.25f), renderStartRadius}
-			);
-			context.registry.emplace<render::RadiusExpand>(explosion, expansion);
-			context.registry.emplace<lifetime::Lifespan>(explosion, subLifespan);
+		if (damage <= 0.0f)
+			return;
 
-			if (!isCore || damage <= 0.0f)
-				continue;
-
-			context.registry.emplace<collision::CollisionBody>(explosion, subStartRadius);
-			context.registry.emplace<combat::Damage>(explosion, damage);
-			context.registry.emplace<weapon::tag::Energy>(explosion);
-			inheritExplosionParent(context, explosion, parent);
-		}
+		context.registry.emplace<collision::CollisionBody>(explosion, startRadius);
+		context.registry.emplace<combat::Damage>(explosion, damage);
+		context.registry.emplace<weapon::tag::Energy>(explosion);
+		inheritExplosionParent(context, explosion, parent);
 	}
 }
 

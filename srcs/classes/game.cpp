@@ -45,6 +45,9 @@ void Game::reset() {
     // Preload shield model
     m_context.modelManager.loadModel("assets/Models/shield/spherical_hex_force_field.glb", 0.01f);
 
+    // Preload explosion model
+    m_context.modelManager.createExplosion();
+
     spawnPlayer(m_context);
     spawnSunAndStars(m_context);
     SetMousePosition(GetScreenWidth() / 2, GetScreenHeight() / 2);

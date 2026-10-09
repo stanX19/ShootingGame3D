@@ -233,6 +233,9 @@ int main() {
 	// Preload shield model
 	context.modelManager.loadModel("assets/Models/shield/spherical_hex_force_field.glb", 0.01f);
 
+	// Preload explosion model
+	context.modelManager.createExplosion();
+
 	spawnPlayer(context);
 	spawnSunAndStars(context);
 
