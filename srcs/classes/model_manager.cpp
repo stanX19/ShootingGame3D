@@ -231,87 +231,9 @@ t_model_id ModelManager::createTriangle(float rad, float angle1, float angle2, f
 	return createTriangle(p1, p2, p3);
 }
 
-t_model_id ModelManager::createExplosion(int rings, int slices, float radius)
+t_model_id ModelManager::createExplosion()
 {
-	return createAndAddModel("explosion", [=]()
-	{
-		const int clampedRings = std::max(6, rings);
-		const int clampedSlices = std::max(6, slices);
-		const int vertexCount = (clampedRings + 1) * (clampedSlices + 1);
-		const int triangleCount = clampedRings * clampedSlices * 2;
-
-		Mesh mesh{};
-		mesh.vertexCount = vertexCount;
-		mesh.triangleCount = triangleCount;
-		mesh.vertices = static_cast<float *>(MemAlloc(vertexCount * 3 * sizeof(float)));
-		mesh.normals = static_cast<float *>(MemAlloc(vertexCount * 3 * sizeof(float)));
-		mesh.texcoords = static_cast<float *>(MemAlloc(vertexCount * 2 * sizeof(float)));
-		mesh.indices = static_cast<unsigned short *>(MemAlloc(triangleCount * 3 * sizeof(unsigned short)));
-
-		int vIndex = 0;
-		for (int i = 0; i <= clampedRings; ++i)
-		{
-			const float v = static_cast<float>(i) / static_cast<float>(clampedRings);
-			const float phi = v * PI;
-			const float sinPhi = sinf(phi);
-			const float cosPhi = cosf(phi);
-
-			for (int j = 0; j <= clampedSlices; ++j)
-			{
-				const float u = static_cast<float>(j) / static_cast<float>(clampedSlices);
-				const float theta = u * 2.0f * PI;
-				const float sinTheta = sinf(theta);
-				const float cosTheta = cosf(theta);
-
-				const float nx = sinPhi * cosTheta;
-				const float ny = cosPhi;
-				const float nz = sinPhi * sinTheta;
-
-				const float lobe = 0.20f * sinf(5.0f * theta) * cosf(4.0f * phi);
-				const float spikePattern = sinf(6.0f * nx) * cosf(6.0f * ny) * sinf(6.0f * nz);
-				const float spike = (spikePattern > 0.0f) ? (spikePattern * spikePattern) * 0.45f : 0.0f;
-				const float r = radius * (0.85f + lobe + spike);
-
-				mesh.vertices[vIndex * 3 + 0] = nx * r;
-				mesh.vertices[vIndex * 3 + 1] = ny * r;
-				mesh.vertices[vIndex * 3 + 2] = nz * r;
-
-				mesh.normals[vIndex * 3 + 0] = nx;
-				mesh.normals[vIndex * 3 + 1] = ny;
-				mesh.normals[vIndex * 3 + 2] = nz;
-
-				mesh.texcoords[vIndex * 2 + 0] = u;
-				mesh.texcoords[vIndex * 2 + 1] = v;
-				++vIndex;
-			}
-		}
-
-		int iIndex = 0;
-		for (int i = 0; i < clampedRings; ++i)
-		{
-			for (int j = 0; j < clampedSlices; ++j)
-			{
-				const unsigned short row1 = static_cast<unsigned short>(i * (clampedSlices + 1));
-				const unsigned short row2 = static_cast<unsigned short>((i + 1) * (clampedSlices + 1));
-				const unsigned short p0 = static_cast<unsigned short>(row1 + j);
-				const unsigned short p1 = static_cast<unsigned short>(row2 + j);
-				const unsigned short p2 = static_cast<unsigned short>(row1 + (j + 1));
-				const unsigned short p3 = static_cast<unsigned short>(row2 + (j + 1));
-
-				mesh.indices[iIndex++] = p0;
-				mesh.indices[iIndex++] = p1;
-				mesh.indices[iIndex++] = p2;
-
-				mesh.indices[iIndex++] = p2;
-				mesh.indices[iIndex++] = p1;
-				mesh.indices[iIndex++] = p3;
-			}
-		}
-
-		if (IsWindowReady())
-			UploadMesh(&mesh, false);
-		return LoadModelFromMesh(mesh);
-	}, rings, slices, radius);
+	return loadModel("assets/Models/explosion/explosion.obj");
 }
 
 Model &ModelManager::getModel(t_model_id id)

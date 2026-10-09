@@ -28,7 +28,6 @@ namespace {
 		float maxY;
 		float minZ;
 		float maxZ;
-		int faction;
 		entt::entity assemblyRoot;
 		entt::entity ownerRoot;
 		const CollisionBodyModel *collisionBodyModel;
@@ -40,7 +39,8 @@ namespace {
 	constexpr uint32_t HASH_TABLE_SIZE = 2048;
 	constexpr uint32_t HASH_TABLE_MASK = HASH_TABLE_SIZE - 1;
 
-	inline uint32_t hashGridCell(int cx, int cy, int cz) {
+	inline uint32_t hashGridCell(int cx, int cy, int cz)
+	{
 		constexpr uint32_t p1 = 73856093u;
 		constexpr uint32_t p2 = 19349663u;
 		constexpr uint32_t p3 = 83492791u;
@@ -51,6 +51,103 @@ namespace {
 		uint32_t cellHash;
 		uint32_t targetIndex;
 		int32_t next;
+	};
+
+	struct CellRange {
+		int minCx;
+		int maxCx;
+		int minCy;
+		int maxCy;
+		int minCz;
+		int maxCz;
+	};
+
+	inline CellRange getCellRange(const EntityData &ed)
+	{
+		return CellRange{
+			static_cast<int>(std::floor(ed.minX * INV_CELL_SIZE)),
+			static_cast<int>(std::floor(ed.maxX * INV_CELL_SIZE)),
+			static_cast<int>(std::floor(ed.minY * INV_CELL_SIZE)),
+			static_cast<int>(std::floor(ed.maxY * INV_CELL_SIZE)),
+			static_cast<int>(std::floor(ed.minZ * INV_CELL_SIZE)),
+			static_cast<int>(std::floor(ed.maxZ * INV_CELL_SIZE))
+		};
+	}
+
+	template <typename F>
+	inline void iterateZCells(int cx, int cy, int minCz, int maxCz, F &&callback)
+	{
+		for (int cz = minCz; cz <= maxCz; ++cz)
+		{
+			callback(cx, cy, cz);
+		}
+	}
+
+	template <typename F>
+	inline void forEachCellInAABB(const CellRange &range, F &&callback)
+	{
+		for (int cx = range.minCx; cx <= range.maxCx; ++cx)
+		{
+			for (int cy = range.minCy; cy <= range.maxCy; ++cy)
+			{
+				iterateZCells(cx, cy, range.minCz, range.maxCz, callback);
+			}
+		}
+	}
+
+	struct SpatialHashGrid {
+		int32_t head[HASH_TABLE_SIZE];
+		std::vector<GridEntry> entries;
+		std::vector<uint32_t> queryStamp;
+		uint32_t currentQueryId = 0;
+
+		void reset(std::size_t targetCount)
+		{
+			std::fill_n(head, HASH_TABLE_SIZE, -1);
+			entries.clear();
+			entries.reserve(targetCount * 4);
+			if (queryStamp.size() < targetCount)
+			{
+				queryStamp.resize(targetCount, 0);
+			}
+			if (currentQueryId >= 0xFFFFFFF0u)
+			{
+				std::fill(queryStamp.begin(), queryStamp.end(), 0);
+				currentQueryId = 0;
+			}
+		}
+
+		void insert(uint32_t targetIndex, const CellRange &range)
+		{
+			forEachCellInAABB(range, [&](int cx, int cy, int cz) {
+				const uint32_t h = hashGridCell(cx, cy, cz);
+				const uint32_t bucket = h & HASH_TABLE_MASK;
+				entries.push_back(GridEntry{h, targetIndex, head[bucket]});
+				head[bucket] = static_cast<int32_t>(entries.size() - 1);
+			});
+		}
+
+		template <typename Filter, typename F>
+		void queryFiltered(const CellRange &range, Filter &&filter, F &&callback)
+		{
+			currentQueryId++;
+			forEachCellInAABB(range, [&](int cx, int cy, int cz) {
+				const uint32_t h = hashGridCell(cx, cy, cz);
+				const uint32_t bucket = h & HASH_TABLE_MASK;
+				for (int32_t e = head[bucket]; e != -1; e = entries[e].next)
+				{
+					if (entries[e].cellHash != h)
+						continue;
+					const uint32_t j = entries[e].targetIndex;
+					if (!filter(j))
+						continue;
+					if (queryStamp[j] == currentQueryId)
+						continue;
+					queryStamp[j] = currentQueryId;
+					callback(j);
+				}
+			});
+		}
 	};
 
 	struct MeshCollisionResult {
@@ -249,24 +346,17 @@ namespace {
 		);
 		return MeshCollisionResult{true, hit};
 	}
-}
-
-void systems::DetectEntityCollision::update(GameContext& context, float dt) {
-	constexpr float LARGE_TARGET_RADIUS = 50.0f;
-	std::vector<EntityData> targets;
-	std::vector<EntityData> largeTargets;
-	std::vector<EntityData> projectiles;
-	targets.reserve(128);
-	largeTargets.reserve(8);
-	projectiles.reserve(1024);
-
-	for (auto [entity, position, body] : context.registry.view<Position, CollisionBody>().each()) {
+	EntityData createEntityData(
+		GameContext &context,
+		entt::entity entity,
+		const Position &position,
+		const CollisionBody &body
+	)
+	{
 		const auto [collisionBodyModel, renderBody, assembly, owner] =
 			context.registry.try_get<CollisionBodyModel, RenderBody, collision::Assembly, identity::Owner>(entity);
 
 		const Vector3 velocity = position.value - position.prevValue;
-		const bool isBullet = context.registry.any_of<tag::Bullet>(entity);
-		const int faction = isBullet ? 1 : 0;
 		float effectiveRadius = body.radius;
 		if (collisionBodyModel != nullptr && renderBody != nullptr)
 		{
@@ -279,81 +369,69 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 			effectiveRadius = std::max(effectiveRadius, proxyRadius);
 		}
 
-		const entt::entity assemblyRoot = assembly ? assembly->root : entt::null;
-		const entt::entity ownerRoot = owner ? owner->root : entt::null;
-
 		const float velLen = Vector3Length(velocity);
 		const float x0 = position.prevValue.x;
 		const float x1 = position.prevValue.x + velocity.x;
-		const float minX = std::min(x0, x1) - effectiveRadius;
-		const float maxX = std::max(x0, x1) + effectiveRadius;
-
 		const float y0 = position.prevValue.y;
 		const float y1 = position.prevValue.y + velocity.y;
-		const float minY = std::min(y0, y1) - effectiveRadius;
-		const float maxY = std::max(y0, y1) + effectiveRadius;
-
 		const float z0 = position.prevValue.z;
 		const float z1 = position.prevValue.z + velocity.z;
-		const float minZ = std::min(z0, z1) - effectiveRadius;
-		const float maxZ = std::max(z0, z1) + effectiveRadius;
-		EntityData ed{
+
+		return EntityData{
 			entity,
 			position.prevValue,
 			velocity,
 			effectiveRadius,
 			effectiveRadius + velLen,
-			minX,
-			maxX,
-			minY,
-			maxY,
-			minZ,
-			maxZ,
-			faction,
-			assemblyRoot,
-			ownerRoot,
+			std::min(x0, x1) - effectiveRadius,
+			std::max(x0, x1) + effectiveRadius,
+			std::min(y0, y1) - effectiveRadius,
+			std::max(y0, y1) + effectiveRadius,
+			std::min(z0, z1) - effectiveRadius,
+			std::max(z0, z1) + effectiveRadius,
+			assembly ? assembly->root : entt::null,
+			owner ? owner->root : entt::null,
 			collisionBodyModel,
 			renderBody
 		};
+	}
 
-		if (isBullet) {
-			projectiles.emplace_back(std::move(ed));
-		} else if (effectiveRadius > LARGE_TARGET_RADIUS) {
-			largeTargets.emplace_back(std::move(ed));
-		} else {
+	void classifyEntities(
+		GameContext &context,
+		std::vector<EntityData> &targets,
+		std::vector<EntityData> &largeTargets,
+		std::vector<EntityData> &projectiles
+	)
+	{
+		constexpr float LARGE_TARGET_RADIUS = 50.0f;
+		targets.clear();
+		largeTargets.clear();
+		projectiles.clear();
+
+		for (auto [entity, position, body] : context.registry.view<Position, CollisionBody>().each())
+		{
+			EntityData ed = createEntityData(context, entity, position, body);
+			if (context.registry.any_of<tag::Bullet>(entity))
+			{
+				projectiles.emplace_back(std::move(ed));
+				continue;
+			}
+			if (ed.rad > LARGE_TARGET_RADIUS)
+			{
+				largeTargets.emplace_back(std::move(ed));
+				continue;
+			}
 			targets.emplace_back(std::move(ed));
 		}
 	}
 
-	int32_t head[HASH_TABLE_SIZE];
-	std::fill_n(head, HASH_TABLE_SIZE, -1);
-	std::vector<GridEntry> entries;
-	entries.reserve(targets.size() * 4);
-
-	for (std::size_t i = 0; i < targets.size(); ++i) {
-		const auto &tgt = targets[i];
-		const int minCx = static_cast<int>(std::floor(tgt.minX * INV_CELL_SIZE));
-		const int maxCx = static_cast<int>(std::floor(tgt.maxX * INV_CELL_SIZE));
-		const int minCy = static_cast<int>(std::floor(tgt.minY * INV_CELL_SIZE));
-		const int maxCy = static_cast<int>(std::floor(tgt.maxY * INV_CELL_SIZE));
-		const int minCz = static_cast<int>(std::floor(tgt.minZ * INV_CELL_SIZE));
-		const int maxCz = static_cast<int>(std::floor(tgt.maxZ * INV_CELL_SIZE));
-		for (int cx = minCx; cx <= maxCx; ++cx) {
-			for (int cy = minCy; cy <= maxCy; ++cy) {
-				for (int cz = minCz; cz <= maxCz; ++cz) {
-					const uint32_t h = hashGridCell(cx, cy, cz);
-					const uint32_t bucket = h & HASH_TABLE_MASK;
-					entries.push_back(GridEntry{h, static_cast<uint32_t>(i), head[bucket]});
-					head[bucket] = static_cast<int32_t>(entries.size() - 1);
-				}
-			}
-		}
-	}
-
-	std::vector<uint32_t> targetQueryStamp(targets.size(), 0);
-	uint32_t currentQueryId = 0;
-
-	auto testPair = [&](const EntityData &A, const EntityData &B) {
+	void dispatchCollisionPair(
+		GameContext &context,
+		const EntityData &A,
+		const EntityData &B,
+		float dt
+	)
+	{
 		COLLISION_DIAG_INC(testPairCalls);
 
 		const float dx = A.pos.x - B.pos.x;
@@ -376,7 +454,7 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 			return;
 
 		const float combinedRadius = A.rad + B.rad;
-		std::optional<CollisionInterval> interval = calculateCollisionInterval(
+		const std::optional<CollisionInterval> interval = calculateCollisionInterval(
 			A.pos,
 			A.vel,
 			B.pos,
@@ -395,95 +473,92 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 		const float collisionDt = meshCollision.hit
 			? meshCollision.hit->collisionDt
 			: std::max(interval->collisionStartDt, 0.0f);
+
 		context.dispatcher.enqueue<event::CollisionEvent>(event::CollisionEvent{
 			&context,
 			event::CollisionParty{A.id, A.pos + A.vel * collisionDt, A.vel / dt},
 			event::CollisionParty{B.id, B.pos + B.vel * collisionDt, B.vel / dt},
 			dt,
-			collisionDt}
-		);
-	};
+			collisionDt
+		});
+	}
 
-	// 1a. Targets vs Targets (Regular via 3D Spatial Grid)
-	for (std::size_t i = 0; i < targets.size(); ++i) {
-		currentQueryId++;
+	inline bool testAABBOverlap(const EntityData &a, const EntityData &b)
+	{
+		if (a.maxZ < b.minZ || a.minZ > b.maxZ)
+			return false;
+		if (a.maxX < b.minX || a.minX > b.maxX)
+			return false;
+		if (a.maxY < b.minY || a.minY > b.maxY)
+			return false;
+		return true;
+	}
+
+	void testLargeTargetPairs(
+		GameContext &context,
+		const std::vector<EntityData> &largeTargets,
+		const std::vector<EntityData> &targets,
+		float dt
+	)
+	{
+		for (const auto &large : largeTargets)
+		{
+			for (const auto &tgt : targets)
+			{
+				if (testAABBOverlap(large, tgt))
+					dispatchCollisionPair(context, large, tgt, dt);
+			}
+		}
+
+		for (std::size_t i = 0; i < largeTargets.size(); ++i)
+		{
+			for (std::size_t j = i + 1; j < largeTargets.size(); ++j)
+			{
+				dispatchCollisionPair(context, largeTargets[i], largeTargets[j], dt);
+			}
+		}
+	}
+}
+
+void systems::DetectEntityCollision::update(GameContext& context, float dt)
+{
+	thread_local std::vector<EntityData> targets;
+	thread_local std::vector<EntityData> largeTargets;
+	thread_local std::vector<EntityData> projectiles;
+	thread_local SpatialHashGrid grid;
+
+	classifyEntities(context, targets, largeTargets, projectiles);
+
+	grid.reset(targets.size());
+	for (std::size_t i = 0; i < targets.size(); ++i)
+	{
+		grid.insert(static_cast<uint32_t>(i), getCellRange(targets[i]));
+	}
+
+	for (std::size_t i = 0; i < targets.size(); ++i)
+	{
 		const auto &tgtA = targets[i];
-		const int minCx = static_cast<int>(std::floor(tgtA.minX * INV_CELL_SIZE));
-		const int maxCx = static_cast<int>(std::floor(tgtA.maxX * INV_CELL_SIZE));
-		const int minCy = static_cast<int>(std::floor(tgtA.minY * INV_CELL_SIZE));
-		const int maxCy = static_cast<int>(std::floor(tgtA.maxY * INV_CELL_SIZE));
-		const int minCz = static_cast<int>(std::floor(tgtA.minZ * INV_CELL_SIZE));
-		const int maxCz = static_cast<int>(std::floor(tgtA.maxZ * INV_CELL_SIZE));
-
-		for (int cx = minCx; cx <= maxCx; ++cx) {
-			for (int cy = minCy; cy <= maxCy; ++cy) {
-				for (int cz = minCz; cz <= maxCz; ++cz) {
-					const uint32_t h = hashGridCell(cx, cy, cz);
-					const uint32_t bucket = h & HASH_TABLE_MASK;
-					for (int32_t e = head[bucket]; e != -1; e = entries[e].next) {
-						if (entries[e].cellHash != h) continue;
-						const uint32_t j = entries[e].targetIndex;
-						if (j <= static_cast<uint32_t>(i)) continue;
-						if (targetQueryStamp[j] == currentQueryId) continue;
-						targetQueryStamp[j] = currentQueryId;
-						testPair(tgtA, targets[j]);
-					}
-				}
-			}
-		}
+		grid.queryFiltered(
+			getCellRange(tgtA),
+			[i](uint32_t j) { return j > static_cast<uint32_t>(i); },
+			[&](uint32_t j) { dispatchCollisionPair(context, tgtA, targets[j], dt); }
+		);
 	}
 
-	// 1b. Regular Targets vs Large Targets
-	for (const auto &large : largeTargets) {
-		for (const auto &tgt : targets) {
-			if (tgt.maxZ < large.minZ || tgt.minZ > large.maxZ) continue;
-			if (tgt.maxX < large.minX || tgt.minX > large.maxX) continue;
-			if (tgt.maxY < large.minY || tgt.minY > large.maxY) continue;
-			testPair(large, tgt);
-		}
-	}
+	testLargeTargetPairs(context, largeTargets, targets, dt);
 
-	// 1c. Large Targets vs Large Targets
-	for (std::size_t i = 0; i < largeTargets.size(); ++i) {
-		for (std::size_t j = i + 1; j < largeTargets.size(); ++j) {
-			testPair(largeTargets[i], largeTargets[j]);
-		}
-	}
+	for (const auto &proj : projectiles)
+	{
+		grid.queryFiltered(
+			getCellRange(proj),
+			[](uint32_t) { return true; },
+			[&](uint32_t j) { dispatchCollisionPair(context, proj, targets[j], dt); }
+		);
 
-	// 2. Projectiles vs Targets (zero bullet-bullet checks!)
-	for (const auto &proj : projectiles) {
-		currentQueryId++;
-		const int minCx = static_cast<int>(std::floor(proj.minX * INV_CELL_SIZE));
-		const int maxCx = static_cast<int>(std::floor(proj.maxX * INV_CELL_SIZE));
-		const int minCy = static_cast<int>(std::floor(proj.minY * INV_CELL_SIZE));
-		const int maxCy = static_cast<int>(std::floor(proj.maxY * INV_CELL_SIZE));
-		const int minCz = static_cast<int>(std::floor(proj.minZ * INV_CELL_SIZE));
-		const int maxCz = static_cast<int>(std::floor(proj.maxZ * INV_CELL_SIZE));
-
-		for (int cx = minCx; cx <= maxCx; ++cx) {
-			for (int cy = minCy; cy <= maxCy; ++cy) {
-				for (int cz = minCz; cz <= maxCz; ++cz) {
-					const uint32_t h = hashGridCell(cx, cy, cz);
-					const uint32_t bucket = h & HASH_TABLE_MASK;
-					for (int32_t e = head[bucket]; e != -1; e = entries[e].next) {
-						if (entries[e].cellHash != h) continue;
-						const uint32_t j = entries[e].targetIndex;
-						if (targetQueryStamp[j] == currentQueryId) continue;
-						targetQueryStamp[j] = currentQueryId;
-						testPair(proj, targets[j]);
-					}
-				}
-			}
-		}
-
-		for (const auto &large : largeTargets) {
-			if (proj.maxZ < large.minZ || proj.minZ > large.maxZ)
-				continue;
-			if (proj.maxX < large.minX || proj.minX > large.maxX)
-				continue;
-			if (proj.maxY < large.minY || proj.minY > large.maxY)
-				continue;
-			testPair(proj, large);
+		for (const auto &large : largeTargets)
+		{
+			if (testAABBOverlap(proj, large))
+				dispatchCollisionPair(context, proj, large, dt);
 		}
 	}
 }

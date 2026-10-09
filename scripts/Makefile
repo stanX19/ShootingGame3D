@@ -36,6 +36,7 @@ GEN_MODEL_CORE_SRCS := \
 	$(GEN_MODEL_DIR)/spaceship_generator.cpp \
 	$(GEN_MODEL_DIR)/spaceship_config.cpp \
 	$(GEN_MODEL_DIR)/turret_generator.cpp \
+	$(GEN_MODEL_DIR)/explosion_generator.cpp \
 	$(GEN_MODEL_DIR)/asset_writer.cpp
 GEN_MODEL_CORE_OBJS := $(patsubst $(GEN_MODEL_DIR)/%.cpp,$(GEN_MODEL_OBJDIR)/%.o,$(GEN_MODEL_CORE_SRCS))
 GEN_MODEL_MAIN_OBJ := $(GEN_MODEL_OBJDIR)/main.o
@@ -45,6 +46,8 @@ SPACESHIP_MAIN_OBJ := $(GEN_MODEL_OBJDIR)/spaceship_main.o
 SPACESHIP_BIN := $(GEN_MODEL_OBJDIR)/gen_spaceships
 TURRET_MAIN_OBJ := $(GEN_MODEL_OBJDIR)/turret_main.o
 TURRET_BIN := $(GEN_MODEL_OBJDIR)/gen_turrets
+EXPLOSION_MAIN_OBJ := $(GEN_MODEL_OBJDIR)/explosion_main.o
+EXPLOSION_BIN := $(GEN_MODEL_OBJDIR)/gen_explosion
 
 COLLISION_CORE_SRCS := \
 	$(COLLISION_DIR)/model_importer.cpp \
@@ -54,7 +57,7 @@ COLLISION_MAIN_OBJ := $(COLLISION_OBJDIR)/main.o
 COLLISION_LIB := $(BUILD_DIR)/libgen_collision.a
 COLLISION_BIN := $(COLLISION_OBJDIR)/gen_collision
 
-.PHONY: all gen_model gen_model_lib gen_spaceships gen_turrets gen_collision gen_collision_lib clean
+.PHONY: all gen_model gen_model_lib gen_spaceships gen_turrets gen_explosion gen_collision gen_collision_lib clean
 
 all: gen_model
 
@@ -67,6 +70,9 @@ gen_spaceships: $(SPACESHIP_BIN)
 
 gen_turrets: $(TURRET_BIN)
 	@cd "$(ROOT_DIR)" && "$(TURRET_BIN)"
+
+gen_explosion: $(EXPLOSION_BIN)
+	@cd "$(ROOT_DIR)" && "$(EXPLOSION_BIN)"
 
 gen_model_lib: $(GEN_MODEL_LIB)
 
@@ -93,6 +99,9 @@ $(SPACESHIP_BIN): $(SPACESHIP_MAIN_OBJ) $(GEN_MODEL_LIB) | $(GEN_MODEL_OBJDIR)
 
 $(TURRET_BIN): $(TURRET_MAIN_OBJ) $(GEN_MODEL_LIB) | $(GEN_MODEL_OBJDIR)
 	$(CC) $(CFLAGS) $(TURRET_MAIN_OBJ) $(GEN_MODEL_LIB) $(LFLAGS) -o $@
+
+$(EXPLOSION_BIN): $(EXPLOSION_MAIN_OBJ) $(GEN_MODEL_LIB) | $(GEN_MODEL_OBJDIR)
+	$(CC) $(CFLAGS) $(EXPLOSION_MAIN_OBJ) $(GEN_MODEL_LIB) $(LFLAGS) -o $@
 
 $(COLLISION_BIN): $(COLLISION_MAIN_OBJ) $(COLLISION_LIB) | $(COLLISION_OBJDIR)
 	$(CC) $(CFLAGS) $(COLLISION_MAIN_OBJ) $(COLLISION_LIB) -o $@

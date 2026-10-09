@@ -43,7 +43,7 @@ namespace
 		context.registry.emplace<physics::Position>(explosion, pos);
 		context.registry.emplace<physics::Velocity>(explosion, velocity);
 		context.registry.emplace<render::RenderBody>(explosion,
-			render::RenderBody{explosionModel, ColorAlpha(color, 0.85f), renderStartRadius}
+			render::RenderBody{explosionModel, ColorAlpha(color, 0.35f), renderStartRadius}
 		);
 		context.registry.emplace<render::RadiusExpand>(explosion, expansion);
 		context.registry.emplace<lifetime::Lifespan>(explosion, lifespan);

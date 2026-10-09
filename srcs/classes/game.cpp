@@ -1,7 +1,7 @@
 #include "game.hpp"
 #include "engine.hpp" // For EngineState
 #include "shoot_3d.hpp"
-#include "entities/spaceship_factory.hpp"
+#include "utils/preload_utils.hpp"
 
 Game::Game(GameContext &context) 
     : m_context(context), 
@@ -16,37 +16,7 @@ void Game::reset() {
     weapon::utils::setUpRegistry(m_context);
     event::utils::hookAllListeners(m_context);
 
-    // Preload spaceship archetypes and collision models
-    for (const auto &unitId : m_context.config.units().ids()) {
-        const auto &def = m_context.config.units().get(unitId);
-        spaceship::factory::getModelAndMounts(m_context.config, m_context.modelManager, m_context.collisionBodyManager, def.spaceshipReference, 1.0f);
-    }
-    m_context.soundManager.loadSound(m_context.config, "sounds.collisionAlert", sound::NONE);
-    m_context.soundManager.loadSound(m_context.config, "sounds.missileAlert", sound::NONE);
-    m_context.soundManager.loadSound(m_context.config, "sounds.warning", sound::NONE);
-
-    // Preload asteroid model and collision mesh
-    const std::string asteroidPath = m_context.config.getString("units.asteroid.modelPath", "assets/Models/asteroid/asteroid_big.obj");
-    const t_model_id asteroidModel = m_context.modelManager.loadModel(asteroidPath);
-    m_context.collisionBodyManager.loadCollisionModel(m_context, asteroidModel);
-
-    // Preload all turret models
-    const std::string defaultTurret = m_context.config.getString("turrets.default", "assets/Models/turrets/basic_shooter/turret_basic_shooter.obj");
-    m_context.modelManager.loadModel(defaultTurret);
-    const auto turretSection = m_context.config.getSection("turrets.turrets");
-    if (turretSection.is_object()) {
-        for (const auto &[id, turretDef] : turretSection.items()) {
-            if (turretDef.contains("modelPath") && turretDef["modelPath"].is_string()) {
-                m_context.modelManager.loadModel(turretDef["modelPath"].get<std::string>());
-            }
-        }
-    }
-
-    // Preload shield model
-    m_context.modelManager.loadModel("assets/Models/shield/spherical_hex_force_field.glb", 0.01f);
-
-    // Preload explosion model
-    m_context.modelManager.createExplosion();
+    preload_utils::preloadAllGameAssets(m_context);
 
     spawnPlayer(m_context);
     spawnSunAndStars(m_context);

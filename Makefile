@@ -109,6 +109,9 @@ gen_spaceships:
 gen_turrets:
 	$(MAKE) -C $(SCRIPT_DIR) gen_turrets
 
+gen_explosion:
+	$(MAKE) -C $(SCRIPT_DIR) gen_explosion
+
 gen_collision:
 	$(MAKE) -C $(SCRIPT_DIR) gen_collision INPUT="$(INPUT)"
 
