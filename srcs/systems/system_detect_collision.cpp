@@ -22,6 +22,10 @@ namespace {
 		Vector3 vel;
 		float rad;
 		float maxReach;
+		float minX;
+		float maxX;
+		float minY;
+		float maxY;
 		float minZ;
 		float maxZ;
 		int faction;
@@ -29,6 +33,24 @@ namespace {
 		entt::entity ownerRoot;
 		const CollisionBodyModel *collisionBodyModel;
 		const RenderBody *renderBody;
+	};
+
+	constexpr float CELL_SIZE = 120.0f;
+	constexpr float INV_CELL_SIZE = 1.0f / CELL_SIZE;
+	constexpr uint32_t HASH_TABLE_SIZE = 2048;
+	constexpr uint32_t HASH_TABLE_MASK = HASH_TABLE_SIZE - 1;
+
+	inline uint32_t hashGridCell(int cx, int cy, int cz) {
+		constexpr uint32_t p1 = 73856093u;
+		constexpr uint32_t p2 = 19349663u;
+		constexpr uint32_t p3 = 83492791u;
+		return (static_cast<uint32_t>(cx) * p1) ^ (static_cast<uint32_t>(cy) * p2) ^ (static_cast<uint32_t>(cz) * p3);
+	}
+
+	struct GridEntry {
+		uint32_t cellHash;
+		uint32_t targetIndex;
+		int32_t next;
 	};
 
 	struct MeshCollisionResult {
@@ -237,7 +259,6 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 	targets.reserve(128);
 	largeTargets.reserve(8);
 	projectiles.reserve(1024);
-	float maxRegularTargetDiameter = 0.0f;
 
 	for (auto [entity, position, body] : context.registry.view<Position, CollisionBody>().each()) {
 		const auto [collisionBodyModel, renderBody, assembly, owner] =
@@ -262,6 +283,16 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 		const entt::entity ownerRoot = owner ? owner->root : entt::null;
 
 		const float velLen = Vector3Length(velocity);
+		const float x0 = position.prevValue.x;
+		const float x1 = position.prevValue.x + velocity.x;
+		const float minX = std::min(x0, x1) - effectiveRadius;
+		const float maxX = std::max(x0, x1) + effectiveRadius;
+
+		const float y0 = position.prevValue.y;
+		const float y1 = position.prevValue.y + velocity.y;
+		const float minY = std::min(y0, y1) - effectiveRadius;
+		const float maxY = std::max(y0, y1) + effectiveRadius;
+
 		const float z0 = position.prevValue.z;
 		const float z1 = position.prevValue.z + velocity.z;
 		const float minZ = std::min(z0, z1) - effectiveRadius;
@@ -272,6 +303,10 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 			velocity,
 			effectiveRadius,
 			effectiveRadius + velLen,
+			minX,
+			maxX,
+			minY,
+			maxY,
 			minZ,
 			maxZ,
 			faction,
@@ -286,17 +321,37 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 		} else if (effectiveRadius > LARGE_TARGET_RADIUS) {
 			largeTargets.emplace_back(std::move(ed));
 		} else {
-			const float diameter = maxZ - minZ;
-			if (diameter > maxRegularTargetDiameter) {
-				maxRegularTargetDiameter = diameter;
-			}
 			targets.emplace_back(std::move(ed));
 		}
 	}
 
-	std::sort(targets.begin(), targets.end(), [](const EntityData &a, const EntityData &b) {
-		return a.minZ < b.minZ;
-	});
+	int32_t head[HASH_TABLE_SIZE];
+	std::fill_n(head, HASH_TABLE_SIZE, -1);
+	std::vector<GridEntry> entries;
+	entries.reserve(targets.size() * 4);
+
+	for (std::size_t i = 0; i < targets.size(); ++i) {
+		const auto &tgt = targets[i];
+		const int minCx = static_cast<int>(std::floor(tgt.minX * INV_CELL_SIZE));
+		const int maxCx = static_cast<int>(std::floor(tgt.maxX * INV_CELL_SIZE));
+		const int minCy = static_cast<int>(std::floor(tgt.minY * INV_CELL_SIZE));
+		const int maxCy = static_cast<int>(std::floor(tgt.maxY * INV_CELL_SIZE));
+		const int minCz = static_cast<int>(std::floor(tgt.minZ * INV_CELL_SIZE));
+		const int maxCz = static_cast<int>(std::floor(tgt.maxZ * INV_CELL_SIZE));
+		for (int cx = minCx; cx <= maxCx; ++cx) {
+			for (int cy = minCy; cy <= maxCy; ++cy) {
+				for (int cz = minCz; cz <= maxCz; ++cz) {
+					const uint32_t h = hashGridCell(cx, cy, cz);
+					const uint32_t bucket = h & HASH_TABLE_MASK;
+					entries.push_back(GridEntry{h, static_cast<uint32_t>(i), head[bucket]});
+					head[bucket] = static_cast<int32_t>(entries.size() - 1);
+				}
+			}
+		}
+	}
+
+	std::vector<uint32_t> targetQueryStamp(targets.size(), 0);
+	uint32_t currentQueryId = 0;
 
 	auto testPair = [&](const EntityData &A, const EntityData &B) {
 		COLLISION_DIAG_INC(testPairCalls);
@@ -349,20 +404,41 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 		);
 	};
 
-	// 1a. Targets vs Targets (Regular)
+	// 1a. Targets vs Targets (Regular via 3D Spatial Grid)
 	for (std::size_t i = 0; i < targets.size(); ++i) {
-		const float limitZ = targets[i].maxZ;
-		for (std::size_t j = i + 1; j < targets.size(); ++j) {
-			if (targets[j].minZ > limitZ) {
-				break;
+		currentQueryId++;
+		const auto &tgtA = targets[i];
+		const int minCx = static_cast<int>(std::floor(tgtA.minX * INV_CELL_SIZE));
+		const int maxCx = static_cast<int>(std::floor(tgtA.maxX * INV_CELL_SIZE));
+		const int minCy = static_cast<int>(std::floor(tgtA.minY * INV_CELL_SIZE));
+		const int maxCy = static_cast<int>(std::floor(tgtA.maxY * INV_CELL_SIZE));
+		const int minCz = static_cast<int>(std::floor(tgtA.minZ * INV_CELL_SIZE));
+		const int maxCz = static_cast<int>(std::floor(tgtA.maxZ * INV_CELL_SIZE));
+
+		for (int cx = minCx; cx <= maxCx; ++cx) {
+			for (int cy = minCy; cy <= maxCy; ++cy) {
+				for (int cz = minCz; cz <= maxCz; ++cz) {
+					const uint32_t h = hashGridCell(cx, cy, cz);
+					const uint32_t bucket = h & HASH_TABLE_MASK;
+					for (int32_t e = head[bucket]; e != -1; e = entries[e].next) {
+						if (entries[e].cellHash != h) continue;
+						const uint32_t j = entries[e].targetIndex;
+						if (j <= static_cast<uint32_t>(i)) continue;
+						if (targetQueryStamp[j] == currentQueryId) continue;
+						targetQueryStamp[j] = currentQueryId;
+						testPair(tgtA, targets[j]);
+					}
+				}
 			}
-			testPair(targets[i], targets[j]);
 		}
 	}
 
 	// 1b. Regular Targets vs Large Targets
 	for (const auto &large : largeTargets) {
 		for (const auto &tgt : targets) {
+			if (tgt.maxZ < large.minZ || tgt.minZ > large.maxZ) continue;
+			if (tgt.maxX < large.minX || tgt.minX > large.maxX) continue;
+			if (tgt.maxY < large.minY || tgt.minY > large.maxY) continue;
 			testPair(large, tgt);
 		}
 	}
@@ -376,22 +452,36 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt) {
 
 	// 2. Projectiles vs Targets (zero bullet-bullet checks!)
 	for (const auto &proj : projectiles) {
-		auto it = std::lower_bound(targets.begin(), targets.end(), proj.minZ - maxRegularTargetDiameter,
-			[](const EntityData &tgt, float val) {
-				return tgt.minZ < val;
-			});
-		for (; it != targets.end(); ++it) {
-			if (it->minZ > proj.maxZ) {
-				break;
+		currentQueryId++;
+		const int minCx = static_cast<int>(std::floor(proj.minX * INV_CELL_SIZE));
+		const int maxCx = static_cast<int>(std::floor(proj.maxX * INV_CELL_SIZE));
+		const int minCy = static_cast<int>(std::floor(proj.minY * INV_CELL_SIZE));
+		const int maxCy = static_cast<int>(std::floor(proj.maxY * INV_CELL_SIZE));
+		const int minCz = static_cast<int>(std::floor(proj.minZ * INV_CELL_SIZE));
+		const int maxCz = static_cast<int>(std::floor(proj.maxZ * INV_CELL_SIZE));
+
+		for (int cx = minCx; cx <= maxCx; ++cx) {
+			for (int cy = minCy; cy <= maxCy; ++cy) {
+				for (int cz = minCz; cz <= maxCz; ++cz) {
+					const uint32_t h = hashGridCell(cx, cy, cz);
+					const uint32_t bucket = h & HASH_TABLE_MASK;
+					for (int32_t e = head[bucket]; e != -1; e = entries[e].next) {
+						if (entries[e].cellHash != h) continue;
+						const uint32_t j = entries[e].targetIndex;
+						if (targetQueryStamp[j] == currentQueryId) continue;
+						targetQueryStamp[j] = currentQueryId;
+						testPair(proj, targets[j]);
+					}
+				}
 			}
-			if (it->maxZ < proj.minZ) {
-				continue;
-			}
-			testPair(proj, *it);
 		}
 
 		for (const auto &large : largeTargets) {
 			if (proj.maxZ < large.minZ || proj.minZ > large.maxZ)
+				continue;
+			if (proj.maxX < large.minX || proj.minX > large.maxX)
+				continue;
+			if (proj.maxY < large.minY || proj.minY > large.maxY)
 				continue;
 			testPair(proj, large);
 		}
