@@ -213,6 +213,26 @@ int main() {
 	context.soundManager.loadSound(context.config, "sounds.missileAlert", sound::NONE);
 	context.soundManager.loadSound(context.config, "sounds.warning", sound::NONE);
 
+	// Preload asteroid model and collision mesh
+	const std::string asteroidPath = context.config.getString("units.asteroid.modelPath", "assets/Models/asteroid/asteroid_big.obj");
+	const t_model_id asteroidModel = context.modelManager.loadModel(asteroidPath);
+	context.collisionBodyManager.loadCollisionModel(context, asteroidModel);
+
+	// Preload all turret models
+	const std::string defaultTurret = context.config.getString("turrets.default", "assets/Models/turrets/basic_shooter/turret_basic_shooter.obj");
+	context.modelManager.loadModel(defaultTurret);
+	const auto turretSection = context.config.getSection("turrets.turrets");
+	if (turretSection.is_object()) {
+		for (const auto &[id, turretDef] : turretSection.items()) {
+			if (turretDef.contains("modelPath") && turretDef["modelPath"].is_string()) {
+				context.modelManager.loadModel(turretDef["modelPath"].get<std::string>());
+			}
+		}
+	}
+
+	// Preload shield model
+	context.modelManager.loadModel("assets/Models/shield/spherical_hex_force_field.glb", 0.01f);
+
 	spawnPlayer(context);
 	spawnSunAndStars(context);
 
@@ -273,24 +293,28 @@ int main() {
 	const double BENCHMARK_DURATION = getenv("BENCHMARK_DURATION_SECONDS") ? std::atof(getenv("BENCHMARK_DURATION_SECONDS")) : 10.0;
 	float smoothedFps = 60.0f;
 	size_t currentFrame = 0;
+	const double gameLoopStartTime = GetTime();
 
 	while (!WindowShouldClose()) {
-		float dt = GetFrameTime();
+		float rawDt = GetFrameTime();
+		float dt = (currentFrame == 0 || rawDt > 0.1f) ? (1.0f / 60.0f) : rawDt;
 		currentFrame++;
 		float instantaneousFps = dt > 0.0001f ? (1.0f / dt) : 60.0f;
 		smoothedFps = smoothedFps * 0.92f + instantaneousFps * 0.08f;
 
+		const double elapsedSinceStart = GetTime() - gameLoopStartTime;
+
 		// State transitions
 		if (state == BenchmarkState::WARMUP) {
 			const double warmupLimit = getenv("BENCHMARK_WARMUP_SECONDS") ? std::atof(getenv("BENCHMARK_WARMUP_SECONDS")) : 15.0;
-			if ((smoothedFps < 30.0f && currentFrame > 180) || GetTime() >= warmupLimit || IsKeyPressed(KEY_B) || IsKeyPressed(KEY_SPACE)) {
+			if ((smoothedFps < 30.0f && currentFrame > 180) || elapsedSinceStart >= warmupLimit || IsKeyPressed(KEY_B) || IsKeyPressed(KEY_SPACE)) {
 				state = BenchmarkState::BENCHMARKING;
 				benchmarkTimer = 0.0;
 				resetMetrics(metrics);
 				samples.clear();
 				g_collisionDiagnosticStats.reset();
 				std::cout << "\n=================================================================================" << std::endl;
-				std::cout << ">>> BENCHMARK TRIGGERED (FPS: " << smoothedFps << ", Time: " << GetTime() << "s)! Profiling for 10 seconds... <<<" << std::endl;
+				std::cout << ">>> BENCHMARK TRIGGERED (FPS: " << smoothedFps << ", Time: " << elapsedSinceStart << "s)! Profiling for " << BENCHMARK_DURATION << " seconds... <<<" << std::endl;
 				std::cout << "=================================================================================\n" << std::endl;
 			}
 		} else if (state == BenchmarkState::BENCHMARKING) {

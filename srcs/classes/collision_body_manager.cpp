@@ -229,18 +229,32 @@ t_collision_mesh_id CollisionBodyManager::loadCollisionModel(
 	const Matrix &staticTransform
 )
 {
+	const std::string pathStr = path.string();
+	const std::pair<std::string, Matrix> rawKey{pathStr, staticTransform};
+	const auto rawIt = m_loadedFromFile.find(rawKey);
+	if (rawIt != m_loadedFromFile.end())
+		return rawIt->second;
+
 	const std::filesystem::path canonicalPath = std::filesystem::weakly_canonical(path);
-	const std::pair<std::string, Matrix> key{canonicalPath.string(), staticTransform};
+	const std::string canonicalStr = canonicalPath.string();
+	const std::pair<std::string, Matrix> key{canonicalStr, staticTransform};
 	const std::map<std::pair<std::string, Matrix>, t_collision_mesh_id>::const_iterator iterator =
 		m_loadedFromFile.find(key);
 	if (iterator != m_loadedFromFile.end())
+	{
+		m_loadedFromFile[rawKey] = iterator->second;
 		return iterator->second;
+	}
 
 	const t_collision_mesh_id id = addCollisionModel(
 		loadCollisionMesh(canonicalPath),
 		staticTransform
 	);
 	m_loadedFromFile[key] = id;
+	if (pathStr != canonicalStr)
+	{
+		m_loadedFromFile[rawKey] = id;
+	}
 	return id;
 }
 
