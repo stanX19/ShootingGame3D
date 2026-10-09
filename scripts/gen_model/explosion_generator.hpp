@@ -8,9 +8,13 @@ namespace gen_model::explosion {
 	struct Settings {
 		int rings = 8;
 		int slices = 10;
-		float coreRadius = 0.65f;
-		float satelliteRadius = 0.38f;
-		float satelliteOffset = 0.35f;
+		uint32_t seed = 42u;
+		int subSphereCount = 12;
+		float coreRadius = 0.70f;
+		float minSubRadius = 0.22f;
+		float maxSubRadius = 0.48f;
+		float minScatterOffset = 0.25f;
+		float maxScatterOffset = 0.55f;
 	};
 
 	gen_types::AssetData generate(const Settings &settings = Settings{});

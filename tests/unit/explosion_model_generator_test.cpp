@@ -52,4 +52,12 @@ TEST_CASE("explosion generator rejects invalid parameters", "[unit][gen_model]")
 	badSettings.rings = 6;
 	badSettings.coreRadius = -1.0f;
 	CHECK_THROWS_AS(gen_model::explosion::generate(badSettings), std::invalid_argument);
+
+	badSettings.coreRadius = 0.7f;
+	badSettings.minSubRadius = -0.5f;
+	CHECK_THROWS_AS(gen_model::explosion::generate(badSettings), std::invalid_argument);
+
+	badSettings.minSubRadius = 0.5f;
+	badSettings.maxSubRadius = 0.2f;
+	CHECK_THROWS_AS(gen_model::explosion::generate(badSettings), std::invalid_argument);
 }

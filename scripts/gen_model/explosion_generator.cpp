@@ -9,7 +9,47 @@ namespace {
 struct SphereInstance {
 	gen_model::gen_types::Point3 center;
 	float radius;
+	float yaw = 0.0f;
+	float pitch = 0.0f;
+	float roll = 0.0f;
 };
+
+struct DeterministicRng {
+	uint32_t state;
+	explicit DeterministicRng(uint32_t seed) : state(seed ? seed : 123456789u) {}
+	uint32_t next() {
+		state = state * 1664525u + 1013904223u;
+		return state;
+	}
+	float nextFloat(float minVal, float maxVal) {
+		const float norm = static_cast<float>(next() & 0x00FFFFFFu) / static_cast<float>(0x01000000);
+		return minVal + norm * (maxVal - minVal);
+	}
+};
+
+gen_model::gen_types::Point3 randomUnitSphere(DeterministicRng &rng) {
+	constexpr float pi = std::numbers::pi_v<float>;
+	const float z = rng.nextFloat(-1.0f, 1.0f);
+	const float phi = rng.nextFloat(0.0f, 2.0f * pi);
+	const float r = std::sqrt(std::max(0.0f, 1.0f - z * z));
+	return gen_model::gen_types::Point3{r * std::cos(phi), r * std::sin(phi), z};
+}
+
+inline gen_model::gen_types::Point3 rotatePoint(
+	const gen_model::gen_types::Point3 &p,
+	float yaw,
+	float pitch,
+	float roll
+) {
+	const float cy = std::cos(yaw), sy = std::sin(yaw);
+	const float cp = std::cos(pitch), sp = std::sin(pitch);
+	const float cr = std::cos(roll), sr = std::sin(roll);
+
+	const float x1 = p.x, y1 = cp * p.y - sp * p.z, z1 = sp * p.y + cp * p.z;
+	const float x2 = cy * x1 + sy * z1, y2 = y1, z2 = -sy * x1 + cy * z1;
+	const float x3 = cr * x2 - sr * y2, y3 = sr * x2 + cr * y2, z3 = z2;
+	return gen_model::gen_types::Point3{x3, y3, z3};
+}
 
 void appendSphereVertices(
 	gen_model::gen_types::MeshData &mesh,
@@ -31,11 +71,14 @@ void appendSphereVertices(
 			const float sinTheta = std::sin(theta);
 			const float cosTheta = std::cos(theta);
 
-			const gen_model::gen_types::Point3 normal{
+			const gen_model::gen_types::Point3 unrotatedNormal{
 				sinPhi * cosTheta,
 				cosPhi,
 				sinPhi * sinTheta
 			};
+			const gen_model::gen_types::Point3 normal = rotatePoint(
+				unrotatedNormal, sphere.yaw, sphere.pitch, sphere.roll
+			);
 			const gen_model::gen_types::Point3 pos{
 				sphere.center.x + normal.x * sphere.radius,
 				sphere.center.y + normal.y * sphere.radius,
@@ -87,19 +130,41 @@ void appendSphere(
 
 std::vector<SphereInstance> buildSphereCluster(const gen_model::explosion::Settings &settings) {
 	std::vector<SphereInstance> spheres;
-	spheres.reserve(9);
-	spheres.push_back(SphereInstance{gen_model::gen_types::Point3{0.0f, 0.0f, 0.0f}, settings.coreRadius});
+	spheres.reserve(static_cast<size_t>(settings.subSphereCount + 1));
+	spheres.push_back(SphereInstance{
+		gen_model::gen_types::Point3{0.0f, 0.0f, 0.0f},
+		settings.coreRadius,
+		0.0f, 0.0f, 0.0f
+	});
 
-	const float d = settings.satelliteOffset / std::sqrt(3.0f);
-	for (float sx : {-1.0f, 1.0f}) {
-		for (float sy : {-1.0f, 1.0f}) {
-			for (float sz : {-1.0f, 1.0f}) {
-				spheres.push_back(SphereInstance{
-					gen_model::gen_types::Point3{sx * d, sy * d, sz * d},
-					settings.satelliteRadius
-				});
+	DeterministicRng rng(settings.seed);
+	int attempts = 0;
+	while (static_cast<int>(spheres.size()) <= settings.subSphereCount && attempts < 1000) {
+		attempts++;
+		const gen_model::gen_types::Point3 dir = randomUnitSphere(rng);
+		const float offset = rng.nextFloat(settings.minScatterOffset, settings.maxScatterOffset);
+		const float subRad = rng.nextFloat(settings.minSubRadius, settings.maxSubRadius);
+		const gen_model::gen_types::Point3 candidatePos{dir.x * offset, dir.y * offset, dir.z * offset};
+
+		bool tooClose = false;
+		for (size_t s = 1; s < spheres.size(); ++s) {
+			const float dx = candidatePos.x - spheres[s].center.x;
+			const float dy = candidatePos.y - spheres[s].center.y;
+			const float dz = candidatePos.z - spheres[s].center.z;
+			if (dx * dx + dy * dy + dz * dz < 0.04f) {
+				tooClose = true;
+				break;
 			}
 		}
+		if (tooClose) {
+			continue;
+		}
+
+		const float yaw = rng.nextFloat(0.1f, 3.1f);
+		const float pitch = rng.nextFloat(0.1f, 3.1f);
+		const float roll = rng.nextFloat(0.1f, 3.1f);
+
+		spheres.push_back(SphereInstance{candidatePos, subRad, yaw, pitch, roll});
 	}
 	return spheres;
 }
@@ -122,8 +187,8 @@ gen_model::gen_types::AssetData gen_model::explosion::generate(const Settings &s
 	if (settings.rings < 3 || settings.slices < 3) {
 		throw std::invalid_argument("Explosion rings and slices must be at least 3");
 	}
-	if (settings.coreRadius <= 0.0f || settings.satelliteRadius <= 0.0f) {
-		throw std::invalid_argument("Explosion radii must be positive");
+	if (settings.coreRadius <= 0.0f || settings.minSubRadius <= 0.0f || settings.maxSubRadius < settings.minSubRadius) {
+		throw std::invalid_argument("Explosion radii must be positive and maxSubRadius >= minSubRadius");
 	}
 
 	gen_types::AssetData asset;
