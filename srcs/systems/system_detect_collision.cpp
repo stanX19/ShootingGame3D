@@ -72,15 +72,12 @@ namespace {
 		{
 			return CellRange{1, 0, 1, 0, 1, 0};
 		}
-		int minCx = static_cast<int>(std::floor(ed.minX * INV_CELL_SIZE));
-		int maxCx = static_cast<int>(std::floor(ed.maxX * INV_CELL_SIZE));
-		int minCy = static_cast<int>(std::floor(ed.minY * INV_CELL_SIZE));
-		int maxCy = static_cast<int>(std::floor(ed.maxY * INV_CELL_SIZE));
-		int minCz = static_cast<int>(std::floor(ed.minZ * INV_CELL_SIZE));
-		int maxCz = static_cast<int>(std::floor(ed.maxZ * INV_CELL_SIZE));
-		if (maxCx - minCx > MAX_CELL_SPAN) maxCx = minCx + MAX_CELL_SPAN;
-		if (maxCy - minCy > MAX_CELL_SPAN) maxCy = minCy + MAX_CELL_SPAN;
-		if (maxCz - minCz > MAX_CELL_SPAN) maxCz = minCz + MAX_CELL_SPAN;
+		const int minCx = static_cast<int>(std::floor(ed.minX * INV_CELL_SIZE));
+		const int maxCx = std::min(static_cast<int>(std::floor(ed.maxX * INV_CELL_SIZE)), minCx + MAX_CELL_SPAN);
+		const int minCy = static_cast<int>(std::floor(ed.minY * INV_CELL_SIZE));
+		const int maxCy = std::min(static_cast<int>(std::floor(ed.maxY * INV_CELL_SIZE)), minCy + MAX_CELL_SPAN);
+		const int minCz = static_cast<int>(std::floor(ed.minZ * INV_CELL_SIZE));
+		const int maxCz = std::min(static_cast<int>(std::floor(ed.maxZ * INV_CELL_SIZE)), minCz + MAX_CELL_SPAN);
 		return CellRange{
 			minCx, maxCx, minCy, maxCy, minCz, maxCz
 		};
@@ -96,6 +93,15 @@ namespace {
 	}
 
 	template <typename F>
+	inline void iterateYZCells(int cx, int minCy, int maxCy, int minCz, int maxCz, F &&callback)
+	{
+		for (int cy = minCy; cy <= maxCy; ++cy)
+		{
+			iterateZCells(cx, cy, minCz, maxCz, callback);
+		}
+	}
+
+	template <typename F>
 	inline void forEachCellInAABB(const CellRange &range, F &&callback)
 	{
 		if (range.minCx > range.maxCx || range.minCy > range.maxCy || range.minCz > range.maxCz)
@@ -107,10 +113,7 @@ namespace {
 			return;
 		for (int cx = range.minCx; cx <= range.maxCx; ++cx)
 		{
-			for (int cy = range.minCy; cy <= range.maxCy; ++cy)
-			{
-				iterateZCells(cx, cy, range.minCz, range.maxCz, callback);
-			}
+			iterateYZCells(cx, range.minCy, range.maxCy, range.minCz, range.maxCz, callback);
 		}
 	}
 
@@ -541,6 +544,20 @@ namespace {
 			}
 		}
 	}
+
+	void testWideProjectileTargets(
+		GameContext &context,
+		const EntityData &proj,
+		const std::vector<EntityData> &targets,
+		float dt
+	)
+	{
+		for (const auto &tgt : targets)
+		{
+			if (testAABBOverlap(proj, tgt))
+				dispatchCollisionPair(context, proj, tgt, dt);
+		}
+	}
 }
 
 void systems::DetectEntityCollision::update(GameContext& context, float dt)
@@ -578,11 +595,7 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt)
 		constexpr float MAX_PROJ_GRID_SPAN = MAX_CELL_SPAN * CELL_SIZE;
 		if (pSpanX > MAX_PROJ_GRID_SPAN || pSpanY > MAX_PROJ_GRID_SPAN || pSpanZ > MAX_PROJ_GRID_SPAN)
 		{
-			for (const auto &tgt : targets)
-			{
-				if (testAABBOverlap(proj, tgt))
-					dispatchCollisionPair(context, proj, tgt, dt);
-			}
+			testWideProjectileTargets(context, proj, targets, dt);
 		}
 		else
 		{
