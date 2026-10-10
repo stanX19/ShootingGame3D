@@ -25,14 +25,20 @@ TEST_CASE("explosion generator produces deterministic composite sphere cluster",
 	REQUIRE(asset1.mesh.normals == asset2.mesh.normals);
 	REQUIRE(asset1.mesh.triangles == asset2.mesh.triangles);
 
-	// Invariant: Nominal unit radius must not exceed 1.0f
-	float maxRadius = 0.0f;
-	for (const auto &p : asset1.mesh.positions) {
-		const float r = pointRadius(p);
-		maxRadius = std::max(maxRadius, r);
+	// Invariant: Base core sphere has radius exactly coreRadius (1.0f)
+	const int coreVertexCount = (settings.rings + 1) * (settings.slices + 1);
+	for (int i = 0; i < coreVertexCount; ++i) {
+		const float r = pointRadius(asset1.mesh.positions[i]);
+		CHECK(r >= settings.coreRadius - 0.0001f);
+		CHECK(r <= settings.coreRadius + 0.0001f);
 	}
-	REQUIRE(maxRadius <= 1.0001f);
-	REQUIRE(maxRadius >= 0.9990f);
+
+	// Invariant: Sub-spheres scatter around and extend beyond the base radius 1.0f
+	float maxClusterRadius = 0.0f;
+	for (const auto &p : asset1.mesh.positions) {
+		maxClusterRadius = std::max(maxClusterRadius, pointRadius(p));
+	}
+	CHECK(maxClusterRadius > 1.0f);
 
 	// Invariant: Indices must all be valid
 	const int posCount = static_cast<int>(asset1.mesh.positions.size());

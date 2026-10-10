@@ -10,11 +10,11 @@ namespace gen_model::explosion {
 		int slices = 10;
 		uint32_t seed = 42u;
 		int subSphereCount = 12;
-		float coreRadius = 0.70f;
-		float minSubRadius = 0.22f;
-		float maxSubRadius = 0.48f;
-		float minScatterOffset = 0.25f;
-		float maxScatterOffset = 0.55f;
+		float coreRadius = 1.0f;
+		float minSubRadius = 0.25f;
+		float maxSubRadius = 0.50f;
+		float minScatterOffset = 0.40f;
+		float maxScatterOffset = 0.75f;
 	};
 
 	gen_types::AssetData generate(const Settings &settings = Settings{});

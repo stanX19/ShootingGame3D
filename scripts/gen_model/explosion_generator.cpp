@@ -169,18 +169,6 @@ std::vector<SphereInstance> buildSphereCluster(const gen_model::explosion::Setti
 	return spheres;
 }
 
-void normalizeMeshRadius(gen_model::gen_types::MeshData &mesh) {
-	float maxDistSq = 0.000001f;
-	for (const auto &p : mesh.positions) {
-		const float distSq = p.x * p.x + p.y * p.y + p.z * p.z;
-		if (distSq > maxDistSq) maxDistSq = distSq;
-	}
-	const float scale = 1.0f / std::sqrt(maxDistSq);
-	for (auto &p : mesh.positions) {
-		p = p * scale;
-	}
-}
-
 } // namespace
 
 gen_model::gen_types::AssetData gen_model::explosion::generate(const Settings &settings) {
@@ -196,8 +184,6 @@ gen_model::gen_types::AssetData gen_model::explosion::generate(const Settings &s
 	for (const auto &s : spheres) {
 		appendSphere(asset.mesh, s, settings.rings, settings.slices);
 	}
-
-	normalizeMeshRadius(asset.mesh);
 
 	asset.texture.width = 1;
 	asset.texture.height = 1;
