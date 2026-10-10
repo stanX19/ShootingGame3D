@@ -71,6 +71,10 @@ namespace {
 		if (aIsDead || bIsDead)
 			return;
 				
+		const float distSqr = Vector3DistanceSqr(b.pos, a.pos);
+		if (distSqr < 0.0001f)
+			return;
+
 		Vector3 normal = Vector3Normalize(b.pos - a.pos);
 		Vector3 relativeVelocity = b.vel - a.vel;
 		float velAlongNormal = Vector3DotProduct(relativeVelocity, normal);
@@ -84,6 +88,9 @@ namespace {
 		float impulseScalar = -(1.0f + collisionElasticity) * velAlongNormal;
 		impulseScalar /= (invMassA + invMassB);
 		Vector3 impulse = normal * impulseScalar;
+		constexpr float MAX_IMPULSE_MAGNITUDE = 100000.0f;
+		if (Vector3LengthSqr(impulse) > MAX_IMPULSE_MAGNITUDE * MAX_IMPULSE_MAGNITUDE)
+			impulse = Vector3Normalize(impulse) * MAX_IMPULSE_MAGNITUDE;
 		
 		if (!aIsDead) aVel->value -= impulse * invMassA;
 		if (!bIsDead) bVel->value += impulse * invMassB;

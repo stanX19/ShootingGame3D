@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <vector>
 #include <iostream>
+#include <cmath>
 
 namespace {
 	struct EntityData {
@@ -36,6 +37,7 @@ namespace {
 
 	constexpr float CELL_SIZE = 120.0f;
 	constexpr float INV_CELL_SIZE = 1.0f / CELL_SIZE;
+	constexpr int MAX_CELL_SPAN = 6;
 	constexpr uint32_t HASH_TABLE_SIZE = 2048;
 	constexpr uint32_t HASH_TABLE_MASK = HASH_TABLE_SIZE - 1;
 
@@ -64,13 +66,23 @@ namespace {
 
 	inline CellRange getCellRange(const EntityData &ed)
 	{
+		if (!std::isfinite(ed.minX) || !std::isfinite(ed.maxX) ||
+		    !std::isfinite(ed.minY) || !std::isfinite(ed.maxY) ||
+		    !std::isfinite(ed.minZ) || !std::isfinite(ed.maxZ))
+		{
+			return CellRange{1, 0, 1, 0, 1, 0};
+		}
+		int minCx = static_cast<int>(std::floor(ed.minX * INV_CELL_SIZE));
+		int maxCx = static_cast<int>(std::floor(ed.maxX * INV_CELL_SIZE));
+		int minCy = static_cast<int>(std::floor(ed.minY * INV_CELL_SIZE));
+		int maxCy = static_cast<int>(std::floor(ed.maxY * INV_CELL_SIZE));
+		int minCz = static_cast<int>(std::floor(ed.minZ * INV_CELL_SIZE));
+		int maxCz = static_cast<int>(std::floor(ed.maxZ * INV_CELL_SIZE));
+		if (maxCx - minCx > MAX_CELL_SPAN) maxCx = minCx + MAX_CELL_SPAN;
+		if (maxCy - minCy > MAX_CELL_SPAN) maxCy = minCy + MAX_CELL_SPAN;
+		if (maxCz - minCz > MAX_CELL_SPAN) maxCz = minCz + MAX_CELL_SPAN;
 		return CellRange{
-			static_cast<int>(std::floor(ed.minX * INV_CELL_SIZE)),
-			static_cast<int>(std::floor(ed.maxX * INV_CELL_SIZE)),
-			static_cast<int>(std::floor(ed.minY * INV_CELL_SIZE)),
-			static_cast<int>(std::floor(ed.maxY * INV_CELL_SIZE)),
-			static_cast<int>(std::floor(ed.minZ * INV_CELL_SIZE)),
-			static_cast<int>(std::floor(ed.maxZ * INV_CELL_SIZE))
+			minCx, maxCx, minCy, maxCy, minCz, maxCz
 		};
 	}
 
@@ -86,6 +98,13 @@ namespace {
 	template <typename F>
 	inline void forEachCellInAABB(const CellRange &range, F &&callback)
 	{
+		if (range.minCx > range.maxCx || range.minCy > range.maxCy || range.minCz > range.maxCz)
+			return;
+		const int64_t totalCells = static_cast<int64_t>(range.maxCx - range.minCx + 1) *
+		                           static_cast<int64_t>(range.maxCy - range.minCy + 1) *
+		                           static_cast<int64_t>(range.maxCz - range.minCz + 1);
+		if (totalCells <= 0 || totalCells > 512)
+			return;
 		for (int cx = range.minCx; cx <= range.maxCx; ++cx)
 		{
 			for (int cy = range.minCy; cy <= range.maxCy; ++cy)
@@ -416,7 +435,11 @@ namespace {
 				projectiles.emplace_back(std::move(ed));
 				continue;
 			}
-			if (ed.rad > LARGE_TARGET_RADIUS)
+			const float spanX = ed.maxX - ed.minX;
+			const float spanY = ed.maxY - ed.minY;
+			const float spanZ = ed.maxZ - ed.minZ;
+			if (ed.rad > LARGE_TARGET_RADIUS || spanX > LARGE_TARGET_RADIUS * 2.0f ||
+			    spanY > LARGE_TARGET_RADIUS * 2.0f || spanZ > LARGE_TARGET_RADIUS * 2.0f)
 			{
 				largeTargets.emplace_back(std::move(ed));
 				continue;
@@ -549,11 +572,26 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt)
 
 	for (const auto &proj : projectiles)
 	{
-		grid.queryFiltered(
-			getCellRange(proj),
-			[](uint32_t) { return true; },
-			[&](uint32_t j) { dispatchCollisionPair(context, proj, targets[j], dt); }
-		);
+		const float pSpanX = proj.maxX - proj.minX;
+		const float pSpanY = proj.maxY - proj.minY;
+		const float pSpanZ = proj.maxZ - proj.minZ;
+		constexpr float MAX_PROJ_GRID_SPAN = MAX_CELL_SPAN * CELL_SIZE;
+		if (pSpanX > MAX_PROJ_GRID_SPAN || pSpanY > MAX_PROJ_GRID_SPAN || pSpanZ > MAX_PROJ_GRID_SPAN)
+		{
+			for (const auto &tgt : targets)
+			{
+				if (testAABBOverlap(proj, tgt))
+					dispatchCollisionPair(context, proj, tgt, dt);
+			}
+		}
+		else
+		{
+			grid.queryFiltered(
+				getCellRange(proj),
+				[](uint32_t) { return true; },
+				[&](uint32_t j) { dispatchCollisionPair(context, proj, targets[j], dt); }
+			);
+		}
 
 		for (const auto &large : largeTargets)
 		{
