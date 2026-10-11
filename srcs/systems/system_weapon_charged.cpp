@@ -20,16 +20,16 @@ namespace {
 
 		const float chargeRadius = 0.5f * (1.0f - chargeRatio); // linear scale for now
 
-		context.registry.emplace<RenderBody>(chargeEffectEntity, RenderBody{
+		context.registry.emplace<render::RenderBody>(chargeEffectEntity, render::RenderBody{
 			context.modelManager.createSphere(),
 			color,
 			chargeRadius
 		});
-		context.registry.emplace<Lifespan>(chargeEffectEntity, Lifespan{remainingTime});
-		context.registry.emplace<RadiusExpand>(chargeEffectEntity, RadiusExpand{-chargeRadius / remainingTime});
-		context.registry.emplace<Position>(chargeEffectEntity, position);
-		context.registry.emplace<PositionAnchor>(chargeEffectEntity, weaponEntity, Vector3{0.0f, 0.0f, 0.0f});
-		context.registry.emplace<DeathAnchor>(chargeEffectEntity, weaponEntity, 0.25f);
+		context.registry.emplace<lifetime::Lifespan>(chargeEffectEntity, lifetime::Lifespan{remainingTime});
+		context.registry.emplace<render::RadiusExpand>(chargeEffectEntity, render::RadiusExpand{-chargeRadius / remainingTime});
+		context.registry.emplace<physics::Position>(chargeEffectEntity, position);
+		context.registry.emplace<anchor::PositionAnchor>(chargeEffectEntity, weaponEntity, Vector3{0.0f, 0.0f, 0.0f});
+		context.registry.emplace<anchor::DeathAnchor>(chargeEffectEntity, weaponEntity, 0.25f);
 
 		return chargeEffectEntity;
 	}
@@ -37,7 +37,7 @@ namespace {
 
 void systems::WeaponUpdateCharged::update(GameContext &context, [[maybe_unused]] float dt)
 {
-	auto view = context.registry.view<const Weapon, const Position, ChargedWeapon>();
+	auto view = context.registry.view<const weapon::Weapon, const physics::Position, weapon::ChargedWeapon>();
 
 	for (auto [entity, weapon, position, chargedWeapon] : view.each())
 	{

@@ -14,7 +14,7 @@ struct GameContext;
 
 namespace weapon {
 
-using WeaponEmplaceFunc = std::function<void(GameContext&, entt::entity, const GameConfig&)>;
+typedef std::function<void(GameContext&, entt::entity, const GameConfig&)> WeaponEmplaceFunc;
 
 struct WeaponData {
     std::string id;

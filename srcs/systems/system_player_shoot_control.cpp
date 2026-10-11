@@ -7,7 +7,7 @@
 namespace {
 	void setFireRequestStatus(entt::registry &registry, entt::entity entity, bool isFiring) {
 		if (isFiring)
-			registry.emplace_or_replace<tag::weapon::FireRequest>(entity);
+			registry.emplace_or_replace<weapon::tag::FireRequest>(entity);
 	}
 
 	static constexpr std::array<KeyboardKey, 10> numberKeys = {
@@ -18,8 +18,8 @@ namespace {
 }
 
 void systems::PlayerShootControl::update(GameContext &context, [[maybe_unused]] float dt) {
-	auto playerView = context.registry.view<tag::weapon::PlayerControlledFire>();
-	auto weaponView = context.registry.view<WeaponParent, tag::weapon::IsWeapon>();
+	auto playerView = context.registry.view<weapon::tag::PlayerControlledFire>();
+	auto weaponView = context.registry.view<weapon::WeaponParent, weapon::tag::IsWeapon>();
 
 	for (auto player : playerView)
 	{
@@ -27,7 +27,7 @@ void systems::PlayerShootControl::update(GameContext &context, [[maybe_unused]] 
 
 		bool globalFire = IsKeyDown(KEY_SPACE) || IsMouseButtonDown(MOUSE_LEFT_BUTTON);
 
-		if (context.registry.valid(player) && context.registry.all_of<tag::weapon::IsWeapon>(player)) {
+		if (context.registry.valid(player) && context.registry.all_of<weapon::tag::IsWeapon>(player)) {
 			weaponEntities.push_back(player);
 		}
 		for (auto [weaponEntity, weaponParent] : weaponView.each())
@@ -39,7 +39,7 @@ void systems::PlayerShootControl::update(GameContext &context, [[maybe_unused]] 
 			bool shouldFire = globalFire;
 			bool numberKeyPressed = (i < numberKeys.size() && IsKeyDown(numberKeys[i]));
 
-			if (context.registry.all_of<tag::weapon::IsSpecialWeapon>(weaponEntities[i]))
+			if (context.registry.all_of<weapon::tag::IsSpecialWeapon>(weaponEntities[i]))
 				shouldFire = IsKeyDown(KEY_E);
 			setFireRequestStatus(context.registry, weaponEntities[i], shouldFire || numberKeyPressed);
 		}

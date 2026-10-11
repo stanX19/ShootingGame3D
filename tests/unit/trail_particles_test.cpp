@@ -2,8 +2,8 @@
 #include "components/effect.hpp"
 
 TEST_CASE("trail emitters keep counted local spawn locations", "[unit][trail]") {
-	SpawnsTrailParticles trail{};
-	CHECK(SpawnsTrailParticles::maxSpawnLocations == 8);
+	effect::SpawnsTrailParticles trail{};
+	CHECK(effect::SpawnsTrailParticles::maxSpawnLocations == 8);
 	trail.spawnCount = 2;
 	trail.spawnLocations[0] = Vector3{1.0f, 0.0f, -2.0f};
 	trail.spawnLocations[1] = Vector3{-1.0f, 0.0f, -2.0f};

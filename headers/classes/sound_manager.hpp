@@ -11,7 +11,7 @@
 
 namespace sound {
 	// Sound ID type - simple int for cache efficiency in ECS
-	using Id = int;
+	typedef int Id;
 	constexpr Id NONE = 0;
 
 	// Virtual IDs for randomized sounds (negative to avoid collision with loaded sounds)

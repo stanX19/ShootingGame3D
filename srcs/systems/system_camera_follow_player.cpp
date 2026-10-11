@@ -11,20 +11,20 @@
 
 namespace {
 	camera::CameraPOV getAimModePOV(GameContext &context, entt::entity entity, camera::CameraPOV defaultPOV) {
-		if (!context.registry.valid(entity) && !context.registry.all_of<Position, Rotation>(entity))
+		if (!context.registry.valid(entity) && !context.registry.all_of<physics::Position, physics::Rotation>(entity))
 			return defaultPOV;
 		// closest entity in front of the player
-		const Vector3 playerPos = context.registry.get<Position>(entity).value;
-		const Quaternion playerRot = context.registry.get<Rotation>(entity).value;
+		const Vector3 playerPos = context.registry.get<physics::Position>(entity).value;
+		const Quaternion playerRot = context.registry.get<physics::Rotation>(entity).value;
 		const Vector3 playerForward = getForwardVector(playerRot);
 		
 		float closestDist = context.config.ARENA_SIZE * 2;
 		float closestAngle = std::cos(1.0f * DEG2RAD);  // minimum 1.0 degrees
 		entt::entity closestEntity = entt::null;
-		for (auto otherEntity : context.registry.view<Position, tag::Targetable>()) {
+		for (auto otherEntity : context.registry.view<physics::Position, combat::tag::Targetable>()) {
 			if (otherEntity == entity)
 				continue;
-			const Position& otherPosComp = context.registry.get<Position>(otherEntity);
+			const physics::Position& otherPosComp = context.registry.get<physics::Position>(otherEntity);
 			const Vector3 toOther = Vector3Subtract(otherPosComp.value, playerPos);
 
 			const Vector3 toOtherDir = Vector3Normalize(toOther);
@@ -51,14 +51,14 @@ void systems::CameraFollowPlayer::update(GameContext &context, float dt) {
 	if (!context.registry.valid(context.currentPlayer))
 		return;
 
-	auto [posPtr, rotPtr, colBodyPtr] = context.registry.try_get<Position, Rotation, CollisionBody>(context.currentPlayer);
+	auto [posPtr, rotPtr, colBodyPtr] = context.registry.try_get<physics::Position, physics::Rotation, collision::CollisionBody>(context.currentPlayer);
 	if (!posPtr || !rotPtr)
 		return;
 	camera::UnitCamera *unitCamera = &m_defaultCamera;
 	if (auto cameraComp = context.registry.try_get<camera::UnitCamera>(context.currentPlayer))
 		unitCamera = cameraComp;
-	const Position& pos = *posPtr;
-	const Rotation& rot = *rotPtr;
+	const physics::Position& pos = *posPtr;
+	const physics::Rotation& rot = *rotPtr;
 	Camera3D& camera = context.mainCamera;
 	
 	float scroll = GetMouseWheelMove();

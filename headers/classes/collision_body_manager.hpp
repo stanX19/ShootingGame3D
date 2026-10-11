@@ -9,7 +9,7 @@
 #include <optional>
 #include <vector>
 
-using t_collision_mesh_id = std::size_t;
+typedef std::size_t t_collision_mesh_id;
 
 struct GameContext;
 

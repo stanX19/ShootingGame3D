@@ -1,8 +1,10 @@
 {
-    "shipId": "basic",
+    "shipId": "interceptor_quad",
     "specialWeapon": "missileBasic",
     "turretWeapons": [
-        "deletor",
-        "deletor"
+        "burstSniper",
+        "burstSniper",
+        "burstSniper",
+        "burstSniper"
     ]
 }

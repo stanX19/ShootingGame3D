@@ -15,7 +15,7 @@
 
 class GameConfig {
 public:
-	using RootSource = std::pair<std::string, std::string>;
+	typedef std::pair<std::string, std::string> RootSource;
 
 	GameConfig() = default;
 	~GameConfig() = default;

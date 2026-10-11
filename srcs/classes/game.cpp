@@ -20,6 +20,7 @@ void Game::reset() {
 
     spawnPlayer(m_context);
     spawnSunAndStars(m_context);
+    spawnMapAsteroids(m_context);
     SetMousePosition(GetScreenWidth() / 2, GetScreenHeight() / 2);
     m_context.factions.clear();
     m_context.hudManager.reset();

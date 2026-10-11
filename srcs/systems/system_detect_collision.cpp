@@ -31,8 +31,8 @@ namespace {
 		float maxZ;
 		entt::entity assemblyRoot;
 		entt::entity ownerRoot;
-		const CollisionBodyModel *collisionBodyModel;
-		const RenderBody *renderBody;
+		const collision::CollisionBodyModel *collisionBodyModel;
+		const render::RenderBody *renderBody;
 	};
 
 	constexpr float CELL_SIZE = 120.0f;
@@ -371,12 +371,12 @@ namespace {
 	EntityData createEntityData(
 		GameContext &context,
 		entt::entity entity,
-		const Position &position,
-		const CollisionBody &body
+		const physics::Position &position,
+		const collision::CollisionBody &body
 	)
 	{
 		const auto [collisionBodyModel, renderBody, assembly, owner] =
-			context.registry.try_get<CollisionBodyModel, RenderBody, collision::Assembly, identity::Owner>(entity);
+			context.registry.try_get<collision::CollisionBodyModel, render::RenderBody, collision::Assembly, identity::Owner>(entity);
 
 		const Vector3 velocity = position.value - position.prevValue;
 		float effectiveRadius = body.radius;
@@ -430,10 +430,10 @@ namespace {
 		largeTargets.clear();
 		projectiles.clear();
 
-		for (auto [entity, position, body] : context.registry.view<Position, CollisionBody>().each())
+		for (auto [entity, position, body] : context.registry.view<physics::Position, collision::CollisionBody>().each())
 		{
 			EntityData ed = createEntityData(context, entity, position, body);
-			if (context.registry.any_of<tag::Bullet>(entity))
+			if (context.registry.any_of<weapon::tag::Bullet>(entity))
 			{
 				projectiles.emplace_back(std::move(ed));
 				continue;

@@ -70,7 +70,7 @@ namespace {
 		};
 	}
 
-	void applySoftBoundary(Position &position, Velocity &velocity, [[maybe_unused]] float dt, GameContext &context) {
+	void applySoftBoundary(physics::Position &position, physics::Velocity &velocity, [[maybe_unused]] float dt, GameContext &context) {
 		const float softBoundaryStart = context.config.ARENA_SIZE * 0.99f;
 		const float hardBoundary = context.config.ARENA_SIZE * 1.00f;
 		
@@ -111,7 +111,7 @@ namespace {
 		position.value.z = Clamp(position.value.z, -hardBoundary, hardBoundary);
 	}
 
-	float calculateTurnSpeed(GameContext &context, float speed, TurnSpeed &turnSpeed, float dt) {
+	float calculateTurnSpeed(GameContext &context, float speed, spaceship::TurnSpeed &turnSpeed, float dt) {
 		float turnSpeedDt = turnSpeed.value / (1.0f + speed / 100.0f) * dt;
 		camera::UnitCamera *unitCamera = context.registry.try_get<camera::UnitCamera>(context.currentPlayer);
 		if (unitCamera && unitCamera->isAiming) {
@@ -199,14 +199,14 @@ namespace {
 
 void systems::PlayerMoveControl::update(GameContext &context, float dt)
 {
-	if (!context.registry.all_of<Position, Rotation, Velocity, MaxSpeed, TurnSpeed>(context.currentPlayer))
+	if (!context.registry.all_of<physics::Position, physics::Rotation, physics::Velocity, spaceship::MaxSpeed, spaceship::TurnSpeed>(context.currentPlayer))
 		return ;
 
-	Position &position = context.registry.get<Position>(context.currentPlayer);
-	Rotation &rotation = context.registry.get<Rotation>(context.currentPlayer);
-	Velocity &velocity = context.registry.get<Velocity>(context.currentPlayer);
-	MaxSpeed &maxSpeed = context.registry.get<MaxSpeed>(context.currentPlayer);
-	TurnSpeed &turnSpeed = context.registry.get<TurnSpeed>(context.currentPlayer);
+	physics::Position &position = context.registry.get<physics::Position>(context.currentPlayer);
+	physics::Rotation &rotation = context.registry.get<physics::Rotation>(context.currentPlayer);
+	physics::Velocity &velocity = context.registry.get<physics::Velocity>(context.currentPlayer);
+	spaceship::MaxSpeed &maxSpeed = context.registry.get<spaceship::MaxSpeed>(context.currentPlayer);
+	spaceship::TurnSpeed &turnSpeed = context.registry.get<spaceship::TurnSpeed>(context.currentPlayer);
 
 	Vector3 vel = velocity.value;
 	float speed = Vector3Length(vel);  // current speed
@@ -273,8 +273,8 @@ void systems::PlayerMoveControl::update(GameContext &context, float dt)
 	// speed = Clamp(speed, 0, maxSpeed.value);
 
 	// Ensure Target components exist
-	auto& tVel = context.registry.get_or_emplace<TargetVelocity>(context.currentPlayer);
-	auto& tRot = context.registry.get_or_emplace<TargetRotation>(context.currentPlayer);
+	auto& tVel = context.registry.get_or_emplace<spaceship::TargetVelocity>(context.currentPlayer);
+	auto& tRot = context.registry.get_or_emplace<spaceship::TargetRotation>(context.currentPlayer);
 
 	// tVel.value = getForwardVector(newRotation) * (Vector3Length(tVel.value) + speedChange);
 	Vector3 newForward = getForwardVector(newRotation);

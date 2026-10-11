@@ -10,7 +10,7 @@
 #include "gen_model/spaceship_weapon_layout.hpp"
 
 namespace {
-	using Settings = gen_model::spaceship::Settings;
+	typedef gen_model::spaceship::Settings Settings;
 
 	Settings profile(const std::string& id) {
 		for (const auto& settings : gen_model::spaceship::loadCatalog("assets/config/spaceships.json"))

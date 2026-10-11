@@ -16,14 +16,7 @@
 #include <algorithm>
 #include <cmath>
 
-using namespace render;
-using namespace combat;
-using namespace collision;
-using namespace lifetime;
-using namespace physics;
-using namespace spaceship;
-using namespace identity;
-using namespace effect;
+
 
 namespace {
 
@@ -89,13 +82,13 @@ void assembleTurretComponents(
 	const nlohmann::json &def
 ) {
 	context.registry.emplace_or_replace<weapon::tag::IsWeapon>(entity);
-	context.registry.emplace_or_replace<AimTarget>(entity);
+	context.registry.emplace_or_replace<weapon::AimTarget>(entity);
 	Vector3 initialAim = Vector3UnitZ;
-	const auto *rot = context.registry.try_get<Rotation>(entity);
+	const auto *rot = context.registry.try_get<physics::Rotation>(entity);
 	if (rot != nullptr) {
 		initialAim = getForwardVector(rot->value);
 	}
-	context.registry.emplace_or_replace<AimDirection>(entity, AimDirection{initialAim});
+	context.registry.emplace_or_replace<weapon::AimDirection>(entity, weapon::AimDirection{initialAim});
 
 	const std::string soundPath = getStringDef(def, "sound", getStringDef(def, "shootSound", ""));
 	const std::string soundType = getStringDef(def, "shootSoundType", "");
@@ -112,19 +105,19 @@ void assembleTurretComponents(
 
 	const float cooldown = getFloatDef(def, "cooldown", 0.0f);
 	if (cooldown > 0.0f) {
-		context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
+		context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 	}
 
 	const int ammo = getIntDef(def, "ammo", 0);
 	if (ammo > 0) {
 		const float initialAmmo = getFloatDef(def, "initialAmmo", static_cast<float>(ammo));
-		context.registry.emplace_or_replace<Ammo>(entity, Ammo{initialAmmo, static_cast<float>(ammo)});
+		context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{initialAmmo, static_cast<float>(ammo)});
 		const float ammoRegen = getFloatDef(def, "ammoRegen", 0.0f);
 		const float reloadTime = getFloatDef(def, "reloadTime", 0.0f);
 		if (ammoRegen > 0.0f) {
-			context.registry.emplace_or_replace<AmmoRegen>(entity, AmmoRegen{ammoRegen});
+			context.registry.emplace_or_replace<weapon::AmmoRegen>(entity, weapon::AmmoRegen{ammoRegen});
 		} else if (reloadTime > 0.0f) {
-			context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{reloadTime});
+			context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
 		}
 	}
 
@@ -132,19 +125,19 @@ void assembleTurretComponents(
 	if (chargeTime > 0.0f) {
 		const Color defaultChargeColor = ColorAlpha(getColorDef(def, "color", WHITE), 0.5f);
 		const Color chargeColor = getColorDef(def, "chargeColor", defaultChargeColor);
-		context.registry.emplace_or_replace<ChargedWeapon>(entity, ChargedWeapon{chargeTime, chargeColor});
+		context.registry.emplace_or_replace<weapon::ChargedWeapon>(entity, weapon::ChargedWeapon{chargeTime, chargeColor});
 	}
 
 	const float extendFireReq = getFloatDef(def, "extendFireRequest", 0.0f);
 	if (extendFireReq > 0.0f) {
-		context.registry.emplace_or_replace<ExtendFireRequest>(entity, ExtendFireRequest{extendFireReq});
+		context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireReq});
 	}
 	const float extendFireDur = getFloatDef(def, "extendFireDuration", 0.0f);
 	if (extendFireDur > 0.0f) {
-		context.registry.emplace_or_replace<ExtendFireDuration>(entity, ExtendFireDuration{extendFireDur});
+		context.registry.emplace_or_replace<weapon::ExtendFireDuration>(entity, weapon::ExtendFireDuration{extendFireDur});
 	}
 
-	context.registry.emplace_or_replace<WeaponName>(entity, getStringDef(def, "name", "Weapon"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, getStringDef(def, "name", "Weapon"));
 }
 
 static t_model_id resolveDefaultPrimitive(ModelManager &modelManager, std::string_view key) {
@@ -190,9 +183,9 @@ void assembleProjectileGuidance(
 	const nlohmann::json &def,
 	float turnSpeed
 ) {
-	context.templateReg.emplace_or_replace<TurnSpeed>(bulletTemplate, TurnSpeed{turnSpeed});
-	context.templateReg.emplace_or_replace<MoveTarget>(bulletTemplate);
-	context.templateReg.emplace_or_replace<Rotation>(bulletTemplate);
+	context.templateReg.emplace_or_replace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	context.templateReg.emplace_or_replace<spaceship::MoveTarget>(bulletTemplate);
+	context.templateReg.emplace_or_replace<physics::Rotation>(bulletTemplate);
 	context.templateReg.emplace_or_replace<physics::tag::VelocitySyncRot>(bulletTemplate);
 	context.templateReg.emplace_or_replace<spaceship::tag::AIMoveControl>(bulletTemplate);
 
@@ -304,17 +297,17 @@ static void assembleProjectileKinematics(
 ) {
 	const float modelStretch = getFloatDef(def, "modelStretch", 0.0f);
 	if (getBoolDef(def, "lazerStretch", false)) {
-		context.templateReg.emplace_or_replace<ModelStrech>(bullet, ModelStrech{1.0f / (2.0f * radius)});
+		context.templateReg.emplace_or_replace<render::ModelStrech>(bullet, render::ModelStrech{1.0f / (2.0f * radius)});
 	} else if (modelStretch > 0.0f) {
-		context.templateReg.emplace_or_replace<ModelStrech>(bullet, ModelStrech{modelStretch / (radius * 2.0f)});
+		context.templateReg.emplace_or_replace<render::ModelStrech>(bullet, render::ModelStrech{modelStretch / (radius * 2.0f)});
 	} else if (getBoolDef(def, "bulletStretch", false)) {
-		context.templateReg.emplace_or_replace<ModelStrech>(bullet, ModelStrech{1.0f});
+		context.templateReg.emplace_or_replace<render::ModelStrech>(bullet, render::ModelStrech{1.0f});
 	}
 
 	const float rotVel = getFloatDef(def, "rotationVelocity", 0.0f);
 	if (std::abs(rotVel) > 1e-4f) {
-		context.templateReg.emplace_or_replace<Rotation>(bullet);
-		context.templateReg.emplace_or_replace<RotationVelocity>(bullet, QuaternionFromAxisAngle(Vector3UnitY, rotVel));
+		context.templateReg.emplace_or_replace<physics::Rotation>(bullet);
+		context.templateReg.emplace_or_replace<physics::RotationVelocity>(bullet, QuaternionFromAxisAngle(Vector3UnitY, rotVel));
 	}
 
 	const float turnSpeed = getFloatDef(def, "turnSpeed", 0.0f);
@@ -325,7 +318,7 @@ static void assembleProjectileKinematics(
 
 	const float accel = getFloatDef(def, "acceleration", 0.0f);
 	if (accel > 0.0f) {
-		context.templateReg.emplace_or_replace<ScalarAcceleration>(bullet, ScalarAcceleration{accel});
+		context.templateReg.emplace_or_replace<physics::ScalarAcceleration>(bullet, physics::ScalarAcceleration{accel});
 	}
 
 	if (getBoolDef(def, "targetable", false)) {
@@ -354,16 +347,16 @@ entt::entity assembleProjectileTemplate(
 	const t_model_id modelId = resolveProjectileModel(context, def);
 	assembleProjectileTags(context, bullet, def, radius);
 
-	context.templateReg.emplace_or_replace<HP>(bullet, HP{hp});
-	context.templateReg.emplace_or_replace<Damage>(bullet, Damage{damage});
-	context.templateReg.emplace_or_replace<Mass>(bullet, mass);
-	context.templateReg.emplace_or_replace<CollisionBody>(bullet, CollisionBody{radius});
-	context.templateReg.emplace_or_replace<RenderBody>(bullet, RenderBody{modelId, color, radius});
+	context.templateReg.emplace_or_replace<combat::HP>(bullet, combat::HP{hp});
+	context.templateReg.emplace_or_replace<combat::Damage>(bullet, combat::Damage{damage});
+	context.templateReg.emplace_or_replace<physics::Mass>(bullet, mass);
+	context.templateReg.emplace_or_replace<collision::CollisionBody>(bullet, collision::CollisionBody{radius});
+	context.templateReg.emplace_or_replace<render::RenderBody>(bullet, render::RenderBody{modelId, color, radius});
 	const bool hasLifespan = (!def.contains("lifespan") || !def["lifespan"].is_null()) && (lifespan > 0.0f);
 	if (hasLifespan) {
-		context.templateReg.emplace_or_replace<Lifespan>(bullet, Lifespan{lifespan});
+		context.templateReg.emplace_or_replace<lifetime::Lifespan>(bullet, lifetime::Lifespan{lifespan});
 	}
-	context.templateReg.emplace_or_replace<DisappearBound>(bullet, disappearBound * -1.0f, disappearBound);
+	context.templateReg.emplace_or_replace<lifetime::DisappearBound>(bullet, disappearBound * -1.0f, disappearBound);
 
 	const std::string hitSoundPath = getStringDef(def, "hitSound", "");
 	const std::string hitSoundType = getStringDef(def, "hitSoundType", "");
@@ -397,11 +390,11 @@ void weapon::emplaceConfiguredWeapon(
 	const float spreadMult = getFloatDef(def, "spreadMultiplier", 1.0f);
 	const float spreadAngle = getFloatDef(def, "spreadAngle", baseSpread * spreadMult);
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.bulletCount = getIntDef(def, "bulletCount", 1);
 	weapon.bulletData.speed = baseSpeed * speedMult;
 	weapon.bulletData.spreadSin = std::sin(spreadAngle);
 
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
 	assembleTurretComponents(context, entity, def);
 }

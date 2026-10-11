@@ -11,9 +11,7 @@
 #include <iostream>
 
 namespace {
-	using namespace event;
-
-	void tryEmitDeathSound(const KillEvent& evt) {
+	void tryEmitDeathSound(const event::KillEvent& evt) {
 		auto soundPtr = evt.context->registry.try_get<sound::DeathSound>(evt.victim.id);
 		if (!soundPtr || soundPtr->id == sound::NONE) return;
 
@@ -33,7 +31,7 @@ namespace {
 			addScore(context, ownerPtr->root, score);
 	}
 
-	void handleFactionDataUpdate(const KillEvent& evt) {
+	void handleFactionDataUpdate(const event::KillEvent& evt) {
 		if (!evt.context->registry.all_of<identity::tag::Spaceship>(evt.victim.id))
 			return;
 		auto &factions = evt.context->factions;
@@ -52,21 +50,21 @@ namespace {
 		}
 	}
 
-	void handleScoreTransfer(const KillEvent& evt) {
+	void handleScoreTransfer(const event::KillEvent& evt) {
 		auto victimScorePtr = evt.context->registry.try_get<score::KilledScore>(evt.victim.id);
 		if (victimScorePtr)
 			addScore(*evt.context, evt.killer.id, victimScorePtr->value);
 	}
 
 
-	void fixVictimPosition(const KillEvent& evt) {
+	void fixVictimPosition(const event::KillEvent& evt) {
 		auto victimPosPtr = evt.context->registry.try_get<physics::Position>(evt.victim.id);
 		if (victimPosPtr) {
 			victimPosPtr->value = evt.victim.pos;
 		}
 	}
 
-	void updateVictimVelocity(const KillEvent& evt) {
+	void updateVictimVelocity(const event::KillEvent& evt) {
 		if (evt.context->registry.any_of<weapon::tag::Energy>(evt.killer.id))
 			return;
 		if (evt.context->registry.any_of<weapon::tag::Lazer, weapon::tag::Kinetic>(evt.victim.id))
@@ -82,12 +80,12 @@ namespace {
 		}
 	}
 	// need a better name for the function below
-	void handleVictimPhysics(const KillEvent& evt) {
+	void handleVictimPhysics(const event::KillEvent& evt) {
 		fixVictimPosition(evt);
 		updateVictimVelocity(evt);
 	}
 
-	entt::entity resolveEffectiveKiller(const KillEvent& evt) {
+	entt::entity resolveEffectiveKiller(const event::KillEvent& evt) {
 		const entt::entity directKiller = evt.killer.id;
 		const auto *killerOwner = evt.context->registry.try_get<identity::Owner>(directKiller);
 		const entt::entity rootKiller = killerOwner ? killerOwner->root : directKiller;
@@ -112,7 +110,7 @@ namespace {
 		return rootKiller;
 	}
 
-	bool tryHandlePlayerDeathToast(const KillEvent& evt, entt::entity effectiveKiller) {
+	bool tryHandlePlayerDeathToast(const event::KillEvent& evt, entt::entity effectiveKiller) {
 		if (evt.victim.id != evt.context->currentPlayer)
 			return false;
 
@@ -140,7 +138,7 @@ namespace {
 		return true;
 	}
 
-	void tryHandleKillAssistToast(const KillEvent& evt, entt::entity effectiveKiller, const std::string &victimName) {
+	void tryHandleKillAssistToast(const event::KillEvent& evt, entt::entity effectiveKiller, const std::string &victimName) {
 		const auto *contributors = evt.context->registry.try_get<combat::DamageContributors>(evt.victim.id);
 		if (!contributors)
 			return;
@@ -161,7 +159,7 @@ namespace {
 		}
 	}
 
-	void handleKillToast(const KillEvent& evt) {
+	void handleKillToast(const event::KillEvent& evt) {
 		if (!evt.context)
 			return;
 
@@ -184,7 +182,7 @@ namespace {
 	}
 }
 
-void event::Listener::handleKillEvent(const KillEvent& evt) {
+void event::Listener::handleKillEvent(const event::KillEvent& evt) {
 	tryEmitDeathSound(evt);
 	handleFactionDataUpdate(evt);
 	handleScoreTransfer(evt);

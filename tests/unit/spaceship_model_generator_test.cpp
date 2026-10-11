@@ -18,8 +18,8 @@
 #include "json.hpp"
 
 namespace {
-	using Settings = gen_model::spaceship::Settings;
-	using Point3 = gen_model::gen_types::Point3;
+	typedef gen_model::spaceship::Settings Settings;
+	typedef gen_model::gen_types::Point3 Point3;
 
 	float length(Point3 point) {
 		return std::sqrt(point.x * point.x + point.y * point.y + point.z * point.z);

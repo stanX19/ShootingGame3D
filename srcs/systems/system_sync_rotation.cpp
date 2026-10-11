@@ -7,39 +7,39 @@
 
 namespace {
 	void rotationSyncModel(GameContext &context, [[maybe_unused]] float dt) {
-		auto view = context.registry.view<const Rotation, RenderBody, tag::RotationSyncModel>();
+		auto view = context.registry.view<const physics::Rotation, render::RenderBody, render::tag::RotationSyncModel>();
 		for (auto entity : view) {
-			const Rotation& rotation = view.get<const Rotation>(entity);
-			RenderBody& body = view.get<RenderBody>(entity);
+			const physics::Rotation& rotation = view.get<const physics::Rotation>(entity);
+			render::RenderBody& body = view.get<render::RenderBody>(entity);
 			body.rotation = rotation.value;
 		}
 	}
 
 	void aimDirectionSyncModel(GameContext &context, [[maybe_unused]] float dt) {
-		auto viewAimOnly = context.registry.view<const AimDirection, RenderBody, tag::AimDirectionSyncModel>(entt::exclude<Rotation>);
+		auto viewAimOnly = context.registry.view<const weapon::AimDirection, render::RenderBody, render::tag::AimDirectionSyncModel>(entt::exclude<physics::Rotation>);
 		for (auto entity : viewAimOnly) {
-			const AimDirection& aim = viewAimOnly.get<const AimDirection>(entity);
-			RenderBody& body = viewAimOnly.get<RenderBody>(entity);
+			const weapon::AimDirection& aim = viewAimOnly.get<const weapon::AimDirection>(entity);
+			render::RenderBody& body = viewAimOnly.get<render::RenderBody>(entity);
 			body.rotation = vector3ToRotation(aim.value);
 		}
 
-		auto viewAimAndRot = context.registry.view<const AimDirection, const Rotation, RenderBody, tag::AimDirectionSyncModel>();
+		auto viewAimAndRot = context.registry.view<const weapon::AimDirection, const physics::Rotation, render::RenderBody, render::tag::AimDirectionSyncModel>();
 		for (auto entity : viewAimAndRot) {
-			const AimDirection& aim = viewAimAndRot.get<const AimDirection>(entity);
-			const Rotation& rotation = viewAimAndRot.get<const Rotation>(entity);
-			RenderBody& body = viewAimAndRot.get<RenderBody>(entity);
+			const weapon::AimDirection& aim = viewAimAndRot.get<const weapon::AimDirection>(entity);
+			const physics::Rotation& rotation = viewAimAndRot.get<const physics::Rotation>(entity);
+			render::RenderBody& body = viewAimAndRot.get<render::RenderBody>(entity);
 			body.rotation = vector3ToRotation(aim.value, rotation.value);
 		}
 	}
 
 	void velocitySyncModelRot(GameContext &context, [[maybe_unused]] float dt) {
-		for (auto [entity, vel, body] : context.registry.view<const Velocity, RenderBody, tag::VelocitySyncModelRot>().each()) {
+		for (auto [entity, vel, body] : context.registry.view<const physics::Velocity, render::RenderBody, render::tag::VelocitySyncModelRot>().each()) {
 			body.rotation = vector3ToRotation(vel.value);
 		}
 	}
 
 	void velocitySyncRot(GameContext &context, [[maybe_unused]] float dt) {
-		for (auto [entity, vel, rot] : context.registry.view<const Velocity, Rotation, tag::VelocitySyncRot>().each()) {
+		for (auto [entity, vel, rot] : context.registry.view<const physics::Velocity, physics::Rotation, physics::tag::VelocitySyncRot>().each()) {
 			rot.value = vector3ToRotation(vel.value);
 		}
 	}

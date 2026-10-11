@@ -11,11 +11,11 @@
 #include <vector>
 
 void systems::HpCleanup::update(GameContext &context, [[maybe_unused]] float dt) {
-	auto view = context.registry.view<const HP>();
+	auto view = context.registry.view<const combat::HP>();
 	std::vector<entt::entity> toDestroy;
 
 	for (auto entity : view) {
-		const HP& hp = view.get<const HP>(entity);
+		const combat::HP& hp = view.get<const combat::HP>(entity);
 		if (hp.value <= 0.001f) {
 			toDestroy.push_back(entity);
 		}
@@ -25,9 +25,9 @@ void systems::HpCleanup::update(GameContext &context, [[maybe_unused]] float dt)
 		if (!context.registry.valid(entity)) continue;
 
 		auto [posPtr, bodyPtr, velPtr, ownerPtr, explodePtr, instantDamagePtr] = context.registry.try_get<
-			Position,
-			RenderBody,
-			Velocity,
+			physics::Position,
+			render::RenderBody,
+			physics::Velocity,
 			identity::Owner,
 			effect::ExplodeOnDeath,
 			effect::InstantDamageOnDeath
@@ -41,7 +41,7 @@ void systems::HpCleanup::update(GameContext &context, [[maybe_unused]] float dt)
 		const Vector3 velocity = velPtr ? velPtr->value : Vector3Zeros;
 		entt::entity parent = ownerPtr ? ownerPtr->root : entt::null;
 
-		if (bodyPtr && context.registry.any_of<tag::effect::DropDebris>(entity)) {
+		if (bodyPtr && context.registry.any_of<effect::tag::DropDebris>(entity)) {
 			spawnDebris(context, posPtr->value, bodyPtr, 5.0f, velocity);
 		}
 		if (explodePtr) {

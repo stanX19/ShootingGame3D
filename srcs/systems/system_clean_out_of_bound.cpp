@@ -6,13 +6,13 @@
 
 void systems::CleanOutOfBound::update(GameContext &context, [[maybe_unused]] float dt)
 {
-	auto view = context.registry.view<const DisappearBound, const Position>();
+	auto view = context.registry.view<const lifetime::DisappearBound, const physics::Position>();
 	std::vector<entt::entity> toDestroy;
 
 	for (auto entity : view)
 	{
-		const DisappearBound &bound = view.get<const DisappearBound>(entity);
-		const Vector3 &pos = view.get<const Position>(entity).value;
+		const lifetime::DisappearBound &bound = view.get<const lifetime::DisappearBound>(entity);
+		const Vector3 &pos = view.get<const physics::Position>(entity).value;
 		const Vector3 &start = bound.start;
 		const Vector3 &end = bound.end;
 

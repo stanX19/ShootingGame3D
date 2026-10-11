@@ -84,6 +84,7 @@ For ECS component domains, contracts, and tag conventions, read [docs/components
 - **Namespace Formatting:** In `.hpp`, tab-indent declarations inside `namespace` blocks. In `.cpp`, do NOT wrap files in `namespace { }` blocks; explicitly qualify symbol definitions at the definition site (e.g. `void ecs_systems::foo(...)`).
 - **Component Cleanliness:** Component structs contain pure ECS data. Nest component-specific helper/POV structs inside the parent component struct. See [docs/components.md](docs/components.md) for canonical domain conventions.
 - **Function Cleaness** Anything more than 2 indentation from the parent function should be factored out into its subfunction. NEVER create hell of nested indent! A function should never be more than 50 lines.
+- **Strict Prohibition of `using` Keyword:** Using "using" keyword is strictly prohibited no matter context (no `using namespace`, no type aliases via `using`, no convenience imports). Always explicitly qualify types and namespaces at call sites (e.g., `identity::Name`, `combat::HP`, `weapon::tag::Bullet`).
 
 ### C++ Foundations
 - **`const`-Correctness:** Default to `const` on variables, parameters, and return types. Always add `const` until you cannot (documents intent and catches accidental writes at compile time). Mark all non-mutating member functions (especially accessors) `const`. If unsure, add `const` first and correct it only when compiler complains.
@@ -168,3 +169,4 @@ For ECS component domains, contracts, and tag conventions, read [docs/components
 - Claim a build or test passed without running it through WSL.
 - Treat legacy summaries as authoritative without verifying them.
 - Turn a discovered optimization opportunity into silent scope expansion.
+- Using "using" keyword is strictly prohibited no matter context.

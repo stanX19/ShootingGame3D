@@ -59,7 +59,10 @@ namespace {
 		auto [bMass, bVel, bRot, bHp] = registry.try_get<physics::Mass, physics::Velocity, physics::Rotation, combat::HP>(b.id);
 		
 		// handle velocity changes
-		if (!aMass || !aVel || !bMass || !bVel)
+		if (!aVel && !bVel)
+			return;
+
+		if (!aMass || !bMass)
 			return;
 			
 		if (aMass->value <= 0.0f || bMass->value <= 0.0f)
@@ -83,8 +86,11 @@ namespace {
 			return;
 
 		float collisionElasticity = evt.context->config.physics.collisionElasticity;
-		float invMassA = 1.0f / aMass->value;
-		float invMassB = 1.0f / bMass->value;
+		float invMassA = aVel ? (1.0f / aMass->value) : 0.0f;
+		float invMassB = bVel ? (1.0f / bMass->value) : 0.0f;
+		if (invMassA + invMassB <= 0.0f)
+			return;
+
 		float impulseScalar = -(1.0f + collisionElasticity) * velAlongNormal;
 		impulseScalar /= (invMassA + invMassB);
 		Vector3 impulse = normal * impulseScalar;
@@ -92,8 +98,8 @@ namespace {
 		if (Vector3LengthSqr(impulse) > MAX_IMPULSE_MAGNITUDE * MAX_IMPULSE_MAGNITUDE)
 			impulse = Vector3Normalize(impulse) * MAX_IMPULSE_MAGNITUDE;
 		
-		if (!aIsDead) aVel->value -= impulse * invMassA;
-		if (!bIsDead) bVel->value += impulse * invMassB;
+		if (aVel && !aIsDead) aVel->value -= impulse * invMassA;
+		if (bVel && !bIsDead) bVel->value += impulse * invMassB;
 
 		// Handle rotation changes
 		if (!aRot || !bRot)
@@ -108,7 +114,7 @@ namespace {
 		float roughness = evt.context->config.physics.roughness;
 		float maxKick = evt.context->config.physics.maxAngularKick;
 
-		if (!aIsDead) {
+		if (aVel && !aIsDead) {
 			// A's kick is proportional to B's mass ratio
 			float aKick = (bMass->value / aMass->value) * torqueMagnitude * roughness;
 			aKick = std::min(aKick, maxKick);
@@ -116,7 +122,7 @@ namespace {
 			aRot->value = QuaternionMultiply(aSpin, aRot->value);
 		}
 
-		if (!bIsDead) {
+		if (bVel && !bIsDead) {
 			// B's kick is proportional to A's mass ratio (opposite direction)
 			float bKick = (aMass->value / bMass->value) * torqueMagnitude * roughness;
 			bKick = std::min(bKick, maxKick);

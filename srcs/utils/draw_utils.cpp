@@ -59,7 +59,7 @@ static void emitRibbonQuads(const RibbonPoint *pts, std::size_t n) {
 }
 
 static void emitRibbonTriangles(
-	const trail::Node *nodes,
+	const effect::trail::Node *nodes,
 	std::size_t count,
 	float startWidth,
 	float endWidth,

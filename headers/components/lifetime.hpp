@@ -5,20 +5,15 @@
 
 namespace lifetime {
 
-struct Lifespan
-{
-	float value;
-};
+	struct Lifespan {
+		float value;
+	};
 
-struct DisappearBound
-{
-	Vector3 start;
-	Vector3 end;
-};
+	struct DisappearBound {
+		Vector3 start;
+		Vector3 end;
+	};
 
 } // namespace lifetime
-
-using ::lifetime::Lifespan;
-using ::lifetime::DisappearBound;
 
 #endif // COMPONENTS_LIFETIME_HPP

@@ -4,7 +4,7 @@
 
 namespace {
 	void shieldRegen(GameContext &context, float dt) {
-		auto view = context.registry.view<EnergyShield, const EnergyShieldRegen>();
+		auto view = context.registry.view<combat::EnergyShield, const combat::EnergyShieldRegen>();
 
 		for (auto [entity, shield, regen] : view.each()) {
 			if (shield.activeTimer > -regen.regenCd)
@@ -14,7 +14,7 @@ namespace {
 	}
 
 	void shieldActiveTimer(GameContext &context, float dt) {
-		auto view = context.registry.view<EnergyShield>();
+		auto view = context.registry.view<combat::EnergyShield>();
 
 		for (auto [entity, shield] : view.each()) {
 			shield.activeTimer -= dt;

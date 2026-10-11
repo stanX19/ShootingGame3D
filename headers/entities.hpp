@@ -18,6 +18,7 @@
 #include "entities/spaceship_factory.hpp"
 #include "entities/unit.hpp"
 #include "entities/turret.hpp"
+#include "entities/asteroid.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -84,6 +85,8 @@ void spawnInstantDamage(
 );
 void spawnAsteroid(GameContext& context, const Vector3& pos, const Vector3& dir);
 void spawnAsteroid(GameContext& context, const Vector3& pos, const Vector3& dir, float rad);
+entt::entity spawnStaticAsteroid(GameContext& context, const Vector3& pos, float rad, const std::string& modelPath, float damage);
+void spawnMapAsteroids(GameContext& context, uint32_t seed = 0);
 void spawnRingAsteroid(GameContext& context, const Vector3& center, const Vector3& dir);
 void spawnRingAsteroid(
 	GameContext& context,

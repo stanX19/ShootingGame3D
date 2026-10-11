@@ -4,15 +4,7 @@
 #include "components/identity.hpp"
 #include "game_config.hpp"
 
-using namespace render;
-using namespace combat;
-using namespace collision;
-using namespace lifetime;
-using namespace physics;
-using namespace spaceship;
-using namespace identity;
-using namespace weapon;
-namespace tag = ::tag;
+
 
 namespace
 {
@@ -36,8 +28,8 @@ namespace
 	void emplaceLazerWeaponCommon(GameContext &context, entt::entity entity, sound::Id shootSoundId = sound::RANDOM_LAZER_SHOOT)
 	{
 		context.registry.emplace_or_replace<weapon::tag::IsWeapon>(entity);
-		context.registry.emplace_or_replace<AimTarget>(entity);
-		context.registry.emplace_or_replace<AimDirection>(entity);
+		context.registry.emplace_or_replace<weapon::AimTarget>(entity);
+		context.registry.emplace_or_replace<weapon::AimDirection>(entity);
 		context.registry.emplace_or_replace<sound::ShootSound>(entity, shootSoundId, 0.4f);
 	}
 
@@ -53,10 +45,10 @@ namespace
 		context.templateReg.emplace<render::tag::VelocitySyncModelRot>(bullet);
 		context.templateReg.emplace<weapon::tag::Energy>(bullet);
 		context.templateReg.emplace<weapon::tag::Lazer>(bullet);
-		context.templateReg.emplace<ModelStrech>(bullet, 1.0f / (2 * rad));
-		context.templateReg.emplace<CollisionBody>(bullet, CollisionBody{rad});
-		context.templateReg.emplace<RenderBody>(bullet, RenderBody{model, color, rad});
-		context.templateReg.emplace<DisappearBound>(bullet, lazerBound * -1, lazerBound);
+		context.templateReg.emplace<render::ModelStrech>(bullet, 1.0f / (2 * rad));
+		context.templateReg.emplace<collision::CollisionBody>(bullet, collision::CollisionBody{rad});
+		context.templateReg.emplace<render::RenderBody>(bullet, render::RenderBody{model, color, rad});
+		context.templateReg.emplace<lifetime::DisappearBound>(bullet, lazerBound * -1, lazerBound);
 		context.templateReg.emplace<sound::HitSound>(bullet, sound::RANDOM_LAZER_HIT, 0.3f);
 		return bullet;
 	}
@@ -86,36 +78,36 @@ void weapon::emplaceGenericLazer(GameContext &context, entt::entity entity, cons
 	float cooldown = cfg.getFloat("cooldown", 0.4f);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, radius, getColor(context, entity));
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread * spreadMultiplier);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed;
 
 	emplaceLazerWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_LAZER_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
 	if (int ammo = cfg.getInt("ammo", 0); ammo > 0)
 	{
-		context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+		context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
 		if (float ammoRegen = cfg.getFloat("ammoRegen", 0.0f); ammoRegen > 0.0f)
-			context.registry.emplace_or_replace<AmmoRegen>(entity, AmmoRegen{ammoRegen});
+			context.registry.emplace_or_replace<weapon::AmmoRegen>(entity, weapon::AmmoRegen{ammoRegen});
 	}
 
 	if (float extendFireRequest = cfg.getFloat("extendFireRequest", 0.0f); extendFireRequest > 0.0f)
-		context.registry.emplace_or_replace<ExtendFireRequest>(entity, ExtendFireRequest{extendFireRequest});
+		context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
 
 	if (float chargeTime = cfg.getFloat("chargeTime", 0.0f); chargeTime > 0.0f)
-		context.registry.emplace_or_replace<ChargedWeapon>(entity, ChargedWeapon{chargeTime, ColorAlpha(getColor(context, entity), 0.5f)});
+		context.registry.emplace_or_replace<weapon::ChargedWeapon>(entity, weapon::ChargedWeapon{chargeTime, ColorAlpha(getColor(context, entity), 0.5f)});
 
 	if (float extendFireDuration = cfg.getFloat("extendFireDuration", 0.0f); extendFireDuration > 0.0f)
-		context.registry.emplace_or_replace<ExtendFireDuration>(entity, ExtendFireDuration{extendFireDuration});
+		context.registry.emplace_or_replace<weapon::ExtendFireDuration>(entity, weapon::ExtendFireDuration{extendFireDuration});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Generic Lazer"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Generic Lazer"));
 }
 
 void weapon::emplaceWeaponLazerBasic(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -135,20 +127,20 @@ void weapon::emplaceWeaponLazerBasic(GameContext &context, entt::entity entity, 
 	float cooldown = cfg.getFloat("cooldown", 0.4f);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, radius, getColor(context, entity));
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread * spreadMultiplier);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed;
 
 	emplaceLazerWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_LAZER_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Lazer Basic"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Lazer Basic"));
 }
 
 void weapon::emplaceWeaponLazerMachineGun(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -171,23 +163,23 @@ void weapon::emplaceWeaponLazerMachineGun(GameContext &context, entt::entity ent
 	float extendFireRequest = cfg.getFloat("extendFireRequest", 0.5f);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, radius, getColor(context, entity));
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread * spreadMultiplier);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed;
 
 	emplaceLazerWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_LAZER_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo + 40)});
-	context.registry.emplace_or_replace<AmmoRegen>(entity, AmmoRegen{ammoRegen});
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
-	context.registry.emplace_or_replace<ExtendFireRequest>(entity, ExtendFireRequest{extendFireRequest});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo + 40)});
+	context.registry.emplace_or_replace<weapon::AmmoRegen>(entity, weapon::AmmoRegen{ammoRegen});
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Lazer Machine Gun"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Lazer Machine Gun"));
 }
 
 void weapon::emplaceWeaponLazerDeletor(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -211,24 +203,24 @@ void weapon::emplaceWeaponLazerDeletor(GameContext &context, entt::entity entity
 	Color color = getColor(context, entity);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, radius, color);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = spreadMultiplier;
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed;
 
 	emplaceLazerWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_LAZER_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoRegen>(entity, AmmoRegen{ammoRegen});
-	context.registry.emplace_or_replace<ExtendFireRequest>(entity, ExtendFireRequest{extendFireRequest});
-	context.registry.emplace_or_replace<ChargedWeapon>(entity, ChargedWeapon{chargeTime, ColorAlpha(color, 0.5f)});
-	context.registry.emplace_or_replace<ExtendFireDuration>(entity, ExtendFireDuration{extendFireDuration});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoRegen>(entity, weapon::AmmoRegen{ammoRegen});
+	context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
+	context.registry.emplace_or_replace<weapon::ChargedWeapon>(entity, weapon::ChargedWeapon{chargeTime, ColorAlpha(color, 0.5f)});
+	context.registry.emplace_or_replace<weapon::ExtendFireDuration>(entity, weapon::ExtendFireDuration{extendFireDuration});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Lazer Deletor"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Lazer Deletor"));
 }
 
 void weapon::emplaceWeaponLazerShotgun(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -250,20 +242,20 @@ void weapon::emplaceWeaponLazerShotgun(GameContext &context, entt::entity entity
 	float cooldown = cfg.getFloat("cooldown", 0.5f);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, radius, getColor(context, entity));
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread * spreadMultiplier);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed;
 
 	emplaceLazerWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_LAZER_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoRegen>(entity, AmmoRegen{ammoRegen});
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoRegen>(entity, weapon::AmmoRegen{ammoRegen});
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Lazer Shotgun"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Lazer Shotgun"));
 }

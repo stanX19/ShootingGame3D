@@ -4,9 +4,9 @@
 
 void systems::WeaponUpdateCooldown::update(GameContext &context, float dt)
 {	
-	auto cooldownView = context.registry.view<WeaponCooldown>();
+	auto cooldownView = context.registry.view<weapon::WeaponCooldown>();
 	for (auto entity : cooldownView) {
-		auto& cooldown = cooldownView.get<WeaponCooldown>(entity);
+		auto& cooldown = cooldownView.get<weapon::WeaponCooldown>(entity);
 
 		cooldown.timeSinceLastShot += dt;
 	}

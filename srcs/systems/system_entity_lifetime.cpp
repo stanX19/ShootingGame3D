@@ -5,11 +5,11 @@
 #include <vector>
 
 void systems::EntityLifetime::update(GameContext &context, float dt) {
-	auto view = context.registry.view<Lifespan>();
+	auto view = context.registry.view<lifetime::Lifespan>();
 	std::vector<entt::entity> toDestroy;
 
 	for (auto entity : view) {
-		Lifespan& lifetime = view.get<Lifespan>(entity);
+		lifetime::Lifespan& lifetime = view.get<lifetime::Lifespan>(entity);
 		lifetime.value -= dt;
 
 		if (lifetime.value <= 0) {

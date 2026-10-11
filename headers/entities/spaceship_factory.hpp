@@ -13,8 +13,8 @@
 
 namespace spaceship::factory {
 
-using EnginePoint = config::SpaceshipConfig::Engine;
-using MountPoint = config::SpaceshipConfig::Mount;
+typedef config::SpaceshipConfig::Engine EnginePoint;
+typedef config::SpaceshipConfig::Mount MountPoint;
 
 struct ModelAndMounts {
 	t_model_id modelId = 0;

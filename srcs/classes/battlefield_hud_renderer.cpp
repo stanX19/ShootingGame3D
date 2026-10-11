@@ -7,12 +7,7 @@
 #include <cmath>
 #include <cstdio>
 
-using namespace physics;
-using namespace combat;
-using namespace collision;
-using namespace spaceship;
-using namespace identity;
-using namespace weapon;
+
 
 BattlefieldHUDRenderer::BattlefieldHUDRenderer(Camera3D &camera, GameContext &context)
     : m_camera(camera), m_context(context), m_currentDt(0.0f)
@@ -61,10 +56,10 @@ void BattlefieldHUDRenderer::drawTexts()
 
     Color textColor = SKYBLUE;
     int totalEntities = 0;
-    auto hittableView = m_context.registry.view<CollisionBody, Position, HP>();
+    auto hittableView = m_context.registry.view<collision::CollisionBody, physics::Position, combat::HP>();
     for (auto entity : hittableView)
     {
-        if (hittableView.get<HP>(entity).value > 0)
+        if (hittableView.get<combat::HP>(entity).value > 0)
         {
             totalEntities++;
         }
@@ -106,12 +101,12 @@ void BattlefieldHUDRenderer::drawHealthBars()
 	if (!m_context.config.settings.showHPBar)
 		return;
 
-    auto view = m_context.registry.view<Position, CollisionBody, HP, combat::tag::Targetable>();
+    auto view = m_context.registry.view<physics::Position, collision::CollisionBody, combat::HP, combat::tag::Targetable>();
     for (auto entity : view)
     {
-        auto &pos = view.get<Position>(entity);
-        auto &hp = view.get<HP>(entity);
-        EnergyShield *shieldPtr = m_context.registry.try_get<EnergyShield>(entity);
+        auto &pos = view.get<physics::Position>(entity);
+        auto &hp = view.get<combat::HP>(entity);
+        combat::EnergyShield *shieldPtr = m_context.registry.try_get<combat::EnergyShield>(entity);
 
         if (hp.value == hp.maxValue && (!shieldPtr || shieldPtr->hp == shieldPtr->maxHp))
             continue;
@@ -144,7 +139,7 @@ void BattlefieldHUDRenderer::drawHealthBars()
 
 void BattlefieldHUDRenderer::drawTargetable()
 {
-    auto [aimTargetPtr, playerPosPtr, playerFacPtr] = m_context.registry.try_get<AimTarget, Position, faction::Faction>(m_context.currentPlayer);
+    auto [aimTargetPtr, playerPosPtr, playerFacPtr] = m_context.registry.try_get<weapon::AimTarget, physics::Position, faction::Faction>(m_context.currentPlayer);
     entt::entity targetedEntity = aimTargetPtr ? aimTargetPtr->entity : entt::null;
     Vector3 playerPos = playerPosPtr ? playerPosPtr->value : m_camera.target;
     faction::FacVal playerFac = playerFacPtr ? playerFacPtr->value : 0;
@@ -167,7 +162,7 @@ void BattlefieldHUDRenderer::drawTargetable()
     m_prevTargetedEntity = targetedEntity;
     std::vector<std::tuple<entt::entity, Vector3, float, faction::FacVal>> allPosArr;
     std::vector<std::tuple<entt::entity, Vector3, float, faction::FacVal>> posArr;
-    for (auto [entity, pos, faction] : m_context.registry.view<Position, combat::tag::Targetable, faction::Faction>().each())
+    for (auto [entity, pos, faction] : m_context.registry.view<physics::Position, combat::tag::Targetable, faction::Faction>().each())
     {
         if (entity == m_context.currentPlayer)
             continue;
@@ -260,13 +255,13 @@ void BattlefieldHUDRenderer::drawTargetable()
 
 void BattlefieldHUDRenderer::drawSpeedBar()
 {
-    if (!m_context.registry.all_of<Velocity, MaxSpeed, Rotation>(m_context.currentPlayer))
+    if (!m_context.registry.all_of<physics::Velocity, spaceship::MaxSpeed, physics::Rotation>(m_context.currentPlayer))
         return;
 
     entt::entity entity = m_context.currentPlayer;
-    const auto& velocity = m_context.registry.get<Velocity>(entity);
-    const auto& maxSpeed = m_context.registry.get<MaxSpeed>(entity);
-    const auto& rotation = m_context.registry.get<Rotation>(entity);
+    const auto& velocity = m_context.registry.get<physics::Velocity>(entity);
+    const auto& maxSpeed = m_context.registry.get<spaceship::MaxSpeed>(entity);
+    const auto& rotation = m_context.registry.get<physics::Rotation>(entity);
 
     float currentSpeed = Vector3DotProduct(velocity.value, getForwardVector(rotation));
     float speedRatio = currentSpeed / (maxSpeed.value * 2);
@@ -325,7 +320,7 @@ void BattlefieldHUDRenderer::drawSpeedBar()
 
 void BattlefieldHUDRenderer::drawThrustBar()
 {
-    if (!m_context.registry.all_of<Velocity>(m_context.currentPlayer))
+    if (!m_context.registry.all_of<physics::Velocity>(m_context.currentPlayer))
         return;
 
     float thrustRatio = 0.7f;
@@ -356,9 +351,9 @@ void BattlefieldHUDRenderer::drawAimCircle()
 
     auto addWeaponAim = [&](entt::entity entity, Vector3 pos, Vector3 aim) {
         float dist = m_context.config.COMBAT_DIST;
-        auto targetPtr = m_context.registry.try_get<AimTarget>(entity);
+        auto targetPtr = m_context.registry.try_get<weapon::AimTarget>(entity);
         if (targetPtr) {
-            auto targetPosPtr = m_context.registry.try_get<Position>(targetPtr->entity);
+            auto targetPosPtr = m_context.registry.try_get<physics::Position>(targetPtr->entity);
             if (targetPosPtr)
                 dist = Vector3Distance(pos, targetPosPtr->value);
         }
@@ -366,12 +361,12 @@ void BattlefieldHUDRenderer::drawAimCircle()
         aimLocs.push_back(GetWorldToScreen(position, m_camera));
     };
 
-    if (m_context.registry.all_of<Position, AimDirection>(m_context.currentPlayer)) {
-        auto [pos, aim] = m_context.registry.get<Position, AimDirection>(m_context.currentPlayer);
+    if (m_context.registry.all_of<physics::Position, weapon::AimDirection>(m_context.currentPlayer)) {
+        auto [pos, aim] = m_context.registry.get<physics::Position, weapon::AimDirection>(m_context.currentPlayer);
         addWeaponAim(m_context.currentPlayer, pos.value, aim.value);
     }
 
-    for (auto [weaponEntity, weaponParent, pos, aim] : m_context.registry.view<WeaponParent, Position, AimDirection>().each()) {
+    for (auto [weaponEntity, weaponParent, pos, aim] : m_context.registry.view<weapon::WeaponParent, physics::Position, weapon::AimDirection>().each()) {
         if (weaponParent.parent != m_context.currentPlayer) {
             continue;
         }
@@ -396,28 +391,28 @@ void BattlefieldHUDRenderer::drawAmmoCircle()
 
     std::vector<std::tuple<float, float, int>> weaponAmmo;
 
-    if (auto ammoPtr = m_context.registry.try_get<Ammo>(m_context.currentPlayer)) {
-        auto reloadPtr = m_context.registry.try_get<AmmoReload>(m_context.currentPlayer);
+    if (auto ammoPtr = m_context.registry.try_get<weapon::Ammo>(m_context.currentPlayer)) {
+        auto reloadPtr = m_context.registry.try_get<weapon::AmmoReload>(m_context.currentPlayer);
         if (reloadPtr && reloadPtr->timer < reloadPtr->cd)
             weaponAmmo.push_back({reloadPtr->timer, reloadPtr->cd, true});
         else
             weaponAmmo.push_back({ammoPtr->value, ammoPtr->maxValue, false});
-    } else if (auto cooldownPtr = m_context.registry.try_get<WeaponCooldown>(m_context.currentPlayer)) {
+    } else if (auto cooldownPtr = m_context.registry.try_get<weapon::WeaponCooldown>(m_context.currentPlayer)) {
         weaponAmmo.push_back({std::min(1.0f, cooldownPtr->timeSinceLastShot / cooldownPtr->shootCooldown), 1.0, false});
     }
 
-    for (auto [weaponEntity, weaponParent, ammo] : m_context.registry.view<WeaponParent, Ammo>().each()) {
+    for (auto [weaponEntity, weaponParent, ammo] : m_context.registry.view<weapon::WeaponParent, weapon::Ammo>().each()) {
         if (weaponParent.parent != m_context.currentPlayer) {
             continue;
         }
-        auto reloadPtr = m_context.registry.try_get<AmmoReload>(weaponEntity);
+        auto reloadPtr = m_context.registry.try_get<weapon::AmmoReload>(weaponEntity);
         if (reloadPtr && reloadPtr->timer < reloadPtr->cd)
             weaponAmmo.push_back({reloadPtr->timer, reloadPtr->cd, true});
         else
             weaponAmmo.push_back({ammo.value, ammo.maxValue, false});
     }
 
-    for (auto [weaponEntity, weaponParent, cooldown] : m_context.registry.view<WeaponParent, WeaponCooldown>(entt::exclude<Ammo>).each()) {
+    for (auto [weaponEntity, weaponParent, cooldown] : m_context.registry.view<weapon::WeaponParent, weapon::WeaponCooldown>(entt::exclude<weapon::Ammo>).each()) {
         if (weaponParent.parent == m_context.currentPlayer) {
             weaponAmmo.push_back({std::min(1.0f, cooldown.timeSinceLastShot / cooldown.shootCooldown), 1.0, false});
         }

@@ -378,7 +378,7 @@ entt::entity spawnRandomUnit(
 	const Vector3& pos,
 	faction::Faction faction
 ) {
-	using SpawnFn = entt::entity(*)(GameContext&, const Vector3&, faction::Faction);
+	typedef entt::entity(*SpawnFn)(GameContext&, const Vector3&, faction::Faction);
 	static const std::array<SpawnFn, 8> kSpawners = {
 		spawnUnit,
 		spawnFighterUnit,

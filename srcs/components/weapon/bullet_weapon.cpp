@@ -7,16 +7,7 @@
 #include "game_config.hpp"
 #include <string>
 
-using namespace render;
-using namespace combat;
-using namespace collision;
-using namespace lifetime;
-using namespace physics;
-using namespace spaceship;
-using namespace identity;
-using namespace weapon;
-using namespace effect;
-namespace tag = ::tag;
+
 
 namespace
 {
@@ -28,8 +19,8 @@ namespace
 	void emplaceBulletWeaponCommon(GameContext &context, entt::entity entity, sound::Id shootSoundId = sound::RANDOM_BULLET_SHOOT)
 	{
 		context.registry.emplace_or_replace<weapon::tag::IsWeapon>(entity);
-		context.registry.emplace_or_replace<AimTarget>(entity);
-		context.registry.emplace_or_replace<AimDirection>(entity);
+		context.registry.emplace_or_replace<weapon::AimTarget>(entity);
+		context.registry.emplace_or_replace<weapon::AimDirection>(entity);
 		context.registry.emplace_or_replace<sound::ShootSound>(entity, shootSoundId, 0.5f);
 	}
 
@@ -45,8 +36,8 @@ namespace
 		context.templateReg.emplace<faction::Faction>(bullet, faction::FAC_BULLET);
 		context.templateReg.emplace<render::tag::VelocitySyncModelRot>(bullet);
 		context.templateReg.emplace<weapon::tag::Kinetic>(bullet);
-		context.templateReg.emplace<ModelStrech>(bullet, 1.0f);
-		context.templateReg.emplace<DisappearBound>(bullet, bulletBound * -1, bulletBound);
+		context.templateReg.emplace<render::ModelStrech>(bullet, 1.0f);
+		context.templateReg.emplace<lifetime::DisappearBound>(bullet, bulletBound * -1, bulletBound);
 		context.templateReg.emplace<sound::HitSound>(bullet, sound::RANDOM_BULLET_HIT, 0.4f);
 
 		const Color trailColor = color_utils::getWeaponColor(weaponCfg, cfg, "bullet", "trailColor", GRAY);
@@ -89,31 +80,31 @@ void weapon::emplaceGenericBullet(GameContext &context, entt::entity entity, con
 	t_model_id model = getBulletModel(context);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, cfg);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
-	context.templateReg.emplace<CollisionBody>(bulletTemplate, CollisionBody{radius});
-	context.templateReg.emplace<RenderBody>(bulletTemplate, RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
-	context.templateReg.emplace<Lifespan>(bulletTemplate, Lifespan{lifespan});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<collision::CollisionBody>(bulletTemplate, collision::CollisionBody{radius});
+	context.templateReg.emplace<render::RenderBody>(bulletTemplate, render::RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
+	context.templateReg.emplace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{lifespan});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread * spreadMultiplier);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceBulletWeaponCommon(context, entity, context.soundManager.loadSound(cfg, "sound", sound::RANDOM_BULLET_SHOOT));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
 
 	if (float cooldown = cfg.getFloat("cooldown", -1.0f); cooldown > 0)
-		context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
+		context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
 	if (int ammo = cfg.getInt("ammo", -1); ammo > 0)
-		context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+		context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
 
 	if (float reloadTime = cfg.getFloat("reloadTime", -1.0f); reloadTime > 0)
-		context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{reloadTime});
+		context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Generic Bullet"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Generic Bullet"));
 }
 
 void weapon::emplaceWeaponMachineGun(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -138,25 +129,25 @@ void weapon::emplaceWeaponMachineGun(GameContext &context, entt::entity entity, 
 	t_model_id model = getBulletModel(context);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, cfg);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
-	context.templateReg.emplace<CollisionBody>(bulletTemplate, CollisionBody{radius});
-	context.templateReg.emplace<RenderBody>(bulletTemplate, RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
-	context.templateReg.emplace<Lifespan>(bulletTemplate, Lifespan{lifespan});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<collision::CollisionBody>(bulletTemplate, collision::CollisionBody{radius});
+	context.templateReg.emplace<render::RenderBody>(bulletTemplate, render::RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
+	context.templateReg.emplace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{lifespan});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread * spreadMultiplier);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceBulletWeaponCommon(context, entity, context.soundManager.loadSound(cfg, "sound", sound::RANDOM_BULLET_SHOOT));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{reloadTime});
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Machine Gun"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Machine Gun"));
 }
 
 void weapon::emplaceWeaponShotgun(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -183,27 +174,27 @@ void weapon::emplaceWeaponShotgun(GameContext &context, entt::entity entity, con
 	t_model_id model = getBulletModel(context);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, cfg);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
-	context.templateReg.emplace<CollisionBody>(bulletTemplate, CollisionBody{radius});
-	context.templateReg.emplace<RenderBody>(bulletTemplate, RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
-	context.templateReg.emplace<Lifespan>(bulletTemplate, Lifespan{lifespan});
-	context.templateReg.emplace_or_replace<ModelStrech>(bulletTemplate, ModelStrech{modelStretch / (radius * 2)});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<collision::CollisionBody>(bulletTemplate, collision::CollisionBody{radius});
+	context.templateReg.emplace<render::RenderBody>(bulletTemplate, render::RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
+	context.templateReg.emplace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{lifespan});
+	context.templateReg.emplace_or_replace<render::ModelStrech>(bulletTemplate, render::ModelStrech{modelStretch / (radius * 2)});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread * spreadMultiplier);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceBulletWeaponCommon(context, entity, context.soundManager.loadSound(cfg, "sound", sound::RANDOM_BULLET_SHOOT));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{reloadTime});
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
-	context.registry.emplace_or_replace<ExtendFireRequest>(entity, ExtendFireRequest{extendFireRequest});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Shotgun"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Shotgun"));
 }
 
 void weapon::emplaceWeaponBigBall(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -227,14 +218,14 @@ void weapon::emplaceWeaponBigBall(GameContext &context, entt::entity entity, con
 
 	t_model_id model = context.modelManager.loadModel("assets/Models/asteroid/asteroid_ceres.glb", Vector3{0.36f, 0.36f, 0.38f}, Vector3UnitZ, Vector3{0.5f, 0.75f, 0.5f});
 	entt::entity bulletTemplate = createBulletTemplate(context, cfg);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
-	context.templateReg.emplace<CollisionBody>(bulletTemplate, CollisionBody{radius});
-	context.templateReg.emplace<RenderBody>(bulletTemplate, RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
-	context.templateReg.emplace<Lifespan>(bulletTemplate, Lifespan{lifespan});
-	context.templateReg.emplace<Rotation>(bulletTemplate);
-	context.templateReg.emplace<RotationVelocity>(bulletTemplate, QuaternionFromAxisAngle(Vector3UnitY, PI));
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<collision::CollisionBody>(bulletTemplate, collision::CollisionBody{radius});
+	context.templateReg.emplace<render::RenderBody>(bulletTemplate, render::RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
+	context.templateReg.emplace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{lifespan});
+	context.templateReg.emplace<physics::Rotation>(bulletTemplate);
+	context.templateReg.emplace<physics::RotationVelocity>(bulletTemplate, QuaternionFromAxisAngle(Vector3UnitY, PI));
 	context.templateReg.emplace_or_replace<effect::HasSimpleTrail>(
 		bulletTemplate,
 		effect::HasSimpleTrail(
@@ -245,21 +236,21 @@ void weapon::emplaceWeaponBigBall(GameContext &context, entt::entity entity, con
 			1.0f
 		)
 	);
-	context.templateReg.erase<ModelStrech>(bulletTemplate);
+	context.templateReg.erase<render::ModelStrech>(bulletTemplate);
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = spreadMultiplier;
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceBulletWeaponCommon(context, entity, context.soundManager.loadSound(cfg, "sound", sound::RANDOM_BULLET_SHOOT));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{0.0f, static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{reloadTime});
-	context.registry.emplace_or_replace<ExtendFireRequest>(entity, ExtendFireRequest{extendFireRequest});
-	context.registry.emplace_or_replace<ChargedWeapon>(entity, ChargedWeapon{chargeTime, ColorAlpha(WHITE, 0.25f)});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{0.0f, static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
+	context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
+	context.registry.emplace_or_replace<weapon::ChargedWeapon>(entity, weapon::ChargedWeapon{chargeTime, ColorAlpha(WHITE, 0.25f)});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Big Ball"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Big Ball"));
 }
 
 void weapon::emplaceWeaponSniper(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -282,23 +273,23 @@ void weapon::emplaceWeaponSniper(GameContext &context, entt::entity entity, cons
 	t_model_id model = getBulletModel(context);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, cfg);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
-	context.templateReg.emplace<CollisionBody>(bulletTemplate, CollisionBody{radius});
-	context.templateReg.emplace<RenderBody>(bulletTemplate, RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
-	context.templateReg.emplace<Lifespan>(bulletTemplate, Lifespan{lifespan});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<collision::CollisionBody>(bulletTemplate, collision::CollisionBody{radius});
+	context.templateReg.emplace<render::RenderBody>(bulletTemplate, render::RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
+	context.templateReg.emplace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{lifespan});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread * spreadMultiplier);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceBulletWeaponCommon(context, entity, context.soundManager.loadSound(cfg, "sound", sound::RANDOM_BULLET_SHOOT));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Sniper"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Sniper"));
 }
 
 void weapon::emplaceWeaponBurstSniper(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -323,25 +314,25 @@ void weapon::emplaceWeaponBurstSniper(GameContext &context, entt::entity entity,
 	t_model_id model = getBulletModel(context);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, cfg);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
-	context.templateReg.emplace<CollisionBody>(bulletTemplate, CollisionBody{radius});
-	context.templateReg.emplace<RenderBody>(bulletTemplate, RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
-	context.templateReg.emplace<Lifespan>(bulletTemplate, Lifespan{lifespan});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<collision::CollisionBody>(bulletTemplate, collision::CollisionBody{radius});
+	context.templateReg.emplace<render::RenderBody>(bulletTemplate, render::RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
+	context.templateReg.emplace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{lifespan});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread * spreadMultiplier);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceBulletWeaponCommon(context, entity, context.soundManager.loadSound(cfg, "sound", sound::RANDOM_BULLET_SHOOT));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{reloadTime});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Burst Sniper"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Burst Sniper"));
 }
 
 void weapon::emplaceWeaponBasic(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -366,23 +357,23 @@ void weapon::emplaceWeaponBasic(GameContext &context, entt::entity entity, const
 	t_model_id model = getBulletModel(context);
 
 	entt::entity bulletTemplate = createBulletTemplate(context, cfg);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
-	context.templateReg.emplace<Damage>(bulletTemplate, Damage{baseDamage * damageMultiplier});
-	context.templateReg.emplace<Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
-	context.templateReg.emplace<CollisionBody>(bulletTemplate, CollisionBody{radius});
-	context.templateReg.emplace<RenderBody>(bulletTemplate, RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
-	context.templateReg.emplace<Lifespan>(bulletTemplate, Lifespan{lifespan});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
+	context.templateReg.emplace<combat::Damage>(bulletTemplate, combat::Damage{baseDamage * damageMultiplier});
+	context.templateReg.emplace<physics::Mass>(bulletTemplate, cfg.getFloat("mass", DEFAULT_MASS));
+	context.templateReg.emplace<collision::CollisionBody>(bulletTemplate, collision::CollisionBody{radius});
+	context.templateReg.emplace<render::RenderBody>(bulletTemplate, render::RenderBody{model, getWeaponRenderColor(cfg, context.config, "bullet", WHITE), radius});
+	context.templateReg.emplace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{lifespan});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread * spreadMultiplier);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceBulletWeaponCommon(context, entity, context.soundManager.loadSound(cfg, "sound", sound::RANDOM_BULLET_SHOOT));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{reloadTime});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Gunner"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Gunner"));
 }

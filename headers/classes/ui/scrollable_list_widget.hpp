@@ -11,8 +11,8 @@ namespace ui {
 
 class ScrollableListWidget : public IWidget {
 public:
-	using RowUpdate = std::function<bool(std::size_t, Rectangle)>;
-	using RowDraw = std::function<void(std::size_t, Rectangle)>;
+	typedef std::function<bool(std::size_t, Rectangle)> RowUpdate;
+	typedef std::function<void(std::size_t, Rectangle)> RowDraw;
 
 	void setBounds(Rectangle newBounds);
 	void setItemCount(std::size_t count);

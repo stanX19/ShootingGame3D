@@ -7,7 +7,7 @@
 
 #include <optional>
 
-using t_model_id = size_t;
+typedef size_t t_model_id;
 
 class ModelManager {
 public:

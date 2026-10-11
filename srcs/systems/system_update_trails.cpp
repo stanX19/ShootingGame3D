@@ -7,7 +7,7 @@
 
 namespace {
 
-void ageNodes(trail::Node *nodes, std::uint8_t &count, float maxAge, float dt) {
+void ageNodes(effect::trail::Node *nodes, std::uint8_t &count, float maxAge, float dt) {
 	std::uint8_t validCount = 0;
 	for (std::size_t i = 0; i < count; ++i) {
 		nodes[i].age += dt;
@@ -20,7 +20,7 @@ void ageNodes(trail::Node *nodes, std::uint8_t &count, float maxAge, float dt) {
 	count = validCount;
 }
 
-void shiftNodesAndInsert(trail::Node *nodes, std::uint8_t &count, std::uint8_t maxNodes, const Vector3 &pos) {
+void shiftNodesAndInsert(effect::trail::Node *nodes, std::uint8_t &count, std::uint8_t maxNodes, const Vector3 &pos) {
 	const std::size_t toKeep = std::min(static_cast<std::size_t>(count), static_cast<std::size_t>(maxNodes - 1));
 	for (std::size_t i = toKeep; i > 0; --i) {
 		nodes[i] = nodes[i - 1];
@@ -30,7 +30,7 @@ void shiftNodesAndInsert(trail::Node *nodes, std::uint8_t &count, std::uint8_t m
 }
 
 void updateTrack(
-	trail::Node *nodes,
+	effect::trail::Node *nodes,
 	std::uint8_t &count,
 	std::uint8_t maxNodes,
 	Vector3 &lastPos,

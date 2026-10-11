@@ -12,5 +12,5 @@ public:
 
 } // namespace systems
 
-using BaseSystem = systems::BaseSystem;
+typedef systems::BaseSystem BaseSystem;
 

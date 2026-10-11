@@ -16,27 +16,27 @@
 
 void systems::WeaponShoot::fireRequestPreprocessing(GameContext &context, float dt) {
 	// extend fire request
-	for (auto [entity, fireRequest] : context.registry.view<ExtendFireRequest>().each()) {
+	for (auto [entity, fireRequest] : context.registry.view<weapon::ExtendFireRequest>().each()) {
 		fireRequest.timeRemaining -= dt;
 	}
-	for (auto [entity, weapon, fireRequest] : context.registry.view<Weapon, ExtendFireRequest, tag::weapon::FireRequest, tag::weapon::CanFire>().each()) {
+	for (auto [entity, weapon, fireRequest] : context.registry.view<weapon::Weapon, weapon::ExtendFireRequest, weapon::tag::FireRequest, weapon::tag::CanFire>().each()) {
 		fireRequest.timeRemaining = fireRequest.duration;
 	}
-	for (auto [entity, weapon, fireDuration] : context.registry.view<Weapon, ExtendFireRequest, tag::weapon::CanFire>().each()) {
+	for (auto [entity, weapon, fireDuration] : context.registry.view<weapon::Weapon, weapon::ExtendFireRequest, weapon::tag::CanFire>().each()) {
 		if (fireDuration.timeRemaining <= 0.0f)
 			continue;
-		context.registry.emplace_or_replace<tag::weapon::FireRequest>(entity);
+		context.registry.emplace_or_replace<weapon::tag::FireRequest>(entity);
 	}
 
 	// collect fire requests from normal firing
-	for (auto [entity, weapon, chargedWeapon] : context.registry.view<Weapon, ChargedWeapon>(entt::exclude<tag::weapon::FireRequest>).each()) {
+	for (auto [entity, weapon, chargedWeapon] : context.registry.view<weapon::Weapon, weapon::ChargedWeapon>(entt::exclude<weapon::tag::FireRequest>).each()) {
 		chargedWeapon.currentCharge = 0.0f;
 	}
-	for (auto [entity, weapon, chargedWeapon] : context.registry.view<Weapon, ChargedWeapon, tag::weapon::FireRequest, tag::weapon::CanFire>().each()) {
+	for (auto [entity, weapon, chargedWeapon] : context.registry.view<weapon::Weapon, weapon::ChargedWeapon, weapon::tag::FireRequest, weapon::tag::CanFire>().each()) {
 		if (chargedWeapon.currentCharge < chargedWeapon.totalChargeNeeded) {
-			context.registry.remove<tag::weapon::FireRequest>(entity);
+			context.registry.remove<weapon::tag::FireRequest>(entity);
 			chargedWeapon.currentCharge += dt;
-			Ammo *ammoPtr = context.registry.try_get<Ammo>(entity);
+			weapon::Ammo *ammoPtr = context.registry.try_get<weapon::Ammo>(entity);
 			if (ammoPtr)
 				ammoPtr->value -= chargedWeapon.chargeAmmo * (dt / chargedWeapon.totalChargeNeeded);
 		} else { // dont intercept if already fully charged
@@ -47,43 +47,43 @@ void systems::WeaponShoot::fireRequestPreprocessing(GameContext &context, float 
 
 void systems::WeaponShoot::assignIsFiringStatus(GameContext &context, [[maybe_unused]] float dt) {
 	// core fire request processing
-	for (auto entity : context.registry.view<Weapon, tag::weapon::FireRequest, tag::weapon::CanFire>()) {
-		context.registry.emplace_or_replace<tag::weapon::IsFiring>(entity);
-		context.registry.emplace_or_replace<JustFired>(entity, JustFired{1});
+	for (auto entity : context.registry.view<weapon::Weapon, weapon::tag::FireRequest, weapon::tag::CanFire>()) {
+		context.registry.emplace_or_replace<weapon::tag::IsFiring>(entity);
+		context.registry.emplace_or_replace<weapon::JustFired>(entity, weapon::JustFired{1});
 	}
-	for (auto entity : context.registry.view<Weapon, tag::weapon::FireRequest>()) {
-		context.registry.remove<tag::weapon::FireRequest>(entity);
+	for (auto entity : context.registry.view<weapon::Weapon, weapon::tag::FireRequest>()) {
+		context.registry.remove<weapon::tag::FireRequest>(entity);
 	}
 }
 
 void systems::WeaponShoot::firingStatusPostprocessing(GameContext &context, float dt) {
 	// continue IsFiring status for entities with remaining fire duration
-	for (auto [entity, fireDuration] : context.registry.view<ExtendFireDuration>().each()) {
+	for (auto [entity, fireDuration] : context.registry.view<weapon::ExtendFireDuration>().each()) {
 		fireDuration.timeRemaining -= dt;
 	}
-	for (auto [entity, weapon, fireDuration] : context.registry.view<Weapon, ExtendFireDuration, tag::weapon::IsFiring>().each()) {
+	for (auto [entity, weapon, fireDuration] : context.registry.view<weapon::Weapon, weapon::ExtendFireDuration, weapon::tag::IsFiring>().each()) {
 		fireDuration.timeRemaining = fireDuration.duration;
 	}
-	for (auto [entity, weapon, fireDuration] : context.registry.view<Weapon, ExtendFireDuration>().each()) {
+	for (auto [entity, weapon, fireDuration] : context.registry.view<weapon::Weapon, weapon::ExtendFireDuration>().each()) {
 		if (fireDuration.timeRemaining <= 0.0f)
 			continue;
-		context.registry.emplace_or_replace<tag::weapon::IsFiring>(entity);
+		context.registry.emplace_or_replace<weapon::tag::IsFiring>(entity);
 	}
 }
 
 void systems::WeaponShoot::shootBullets(GameContext &context, [[maybe_unused]] float dt)
 {
-	auto view = context.registry.view<Weapon, Position, AimDirection, tag::weapon::IsFiring>();
+	auto view = context.registry.view<weapon::Weapon, physics::Position, weapon::AimDirection, weapon::tag::IsFiring>();
 
 	for (auto entity : view)
 	{
-		const auto &weapon = view.get<Weapon>(entity);
-		const Vector3 pos = view.get<Position>(entity).value;
-		const Vector3 baseDir = view.get<AimDirection>(entity).value;
+		const auto &weapon = view.get<weapon::Weapon>(entity);
+		const Vector3 pos = view.get<physics::Position>(entity).value;
+		const Vector3 baseDir = view.get<weapon::AimDirection>(entity).value;
 		faction::FacVal faction = faction::FAC_NONE;
 		if (const faction::Faction *factPtr = context.registry.try_get<faction::Faction>(entity))
 			faction = faction | factPtr->value;
-		const Velocity *velocityPtr = context.registry.try_get<Velocity>(entity);
+		const physics::Velocity *velocityPtr = context.registry.try_get<physics::Velocity>(entity);
 		const Vector3 shooterVel = velocityPtr ? velocityPtr->value : Vector3Zeros;
 
 		const auto *shooterOwner = context.registry.try_get<identity::Owner>(entity);
@@ -114,16 +114,16 @@ void systems::WeaponShoot::shootBullets(GameContext &context, [[maybe_unused]] f
 
 			float rad = 0.0f;
 			
-			if (context.registry.any_of<CollisionBody>(entity))
-				rad = context.registry.get<CollisionBody>(entity).radius + context.templateReg.get<CollisionBody>(weapon.bulletTemplate).radius + 1.0f;
+			if (context.registry.any_of<collision::CollisionBody>(entity))
+				rad = context.registry.get<collision::CollisionBody>(entity).radius + context.templateReg.get<collision::CollisionBody>(weapon.bulletTemplate).radius + 1.0f;
 
 			const entt::entity bullet = entt_utils::cloneEntity(context.templateReg, weapon.bulletTemplate, context.registry);
-			context.registry.emplace_or_replace<Position>(bullet, Position{pos + dir * (rad + 0.1f)});
-			context.registry.emplace_or_replace<Velocity>(bullet, Velocity{dir * weapon.bulletData.speed + shooterVel});
+			context.registry.emplace_or_replace<physics::Position>(bullet, physics::Position{pos + dir * (rad + 0.1f)});
+			context.registry.emplace_or_replace<physics::Velocity>(bullet, physics::Velocity{dir * weapon.bulletData.speed + shooterVel});
 			context.registry.emplace_or_replace<identity::Owner>(bullet, identity::Owner{rootShooter});
 			context.registry.emplace_or_replace<faction::Faction>(bullet, faction);
 		}
-		context.registry.remove<tag::weapon::IsFiring>(entity);
+		context.registry.remove<weapon::tag::IsFiring>(entity);
 	}
 }
 

@@ -3,19 +3,17 @@
 #include <cmath>
 #include <iostream>
 
-using physics::Rotation;
-
-Vector3 getForwardVector(const Rotation &rotation)
+Vector3 getForwardVector(const physics::Rotation &rotation)
 {
 	return Vector3Transform({0, 0, 1}, QuaternionToMatrix(rotation.value));
 }
 
-Vector3 getUpVector(const Rotation &rotation)
+Vector3 getUpVector(const physics::Rotation &rotation)
 {
 	return Vector3Transform({0, 1, 0}, QuaternionToMatrix(rotation.value));
 }
 
-Vector3 getRightVector(const Rotation &rotation)
+Vector3 getRightVector(const physics::Rotation &rotation)
 {
 	return Vector3Transform({1, 0, 0}, QuaternionToMatrix(rotation.value));
 }
@@ -90,17 +88,17 @@ float angleDifference(const Quaternion &a, const Quaternion &b)
 	return RAD2DEG * angleRad;
 }
 
-float angleDifference(const Rotation &a, const Rotation &b)
+float angleDifference(const physics::Rotation &a, const physics::Rotation &b)
 {
 	return angleDifference(a.value, b.value);
 }
 
-float angleDifference(const Quaternion &a, const Rotation &b)
+float angleDifference(const Quaternion &a, const physics::Rotation &b)
 {
 	return angleDifference(a, b.value);
 }
 
-float angleDifference(const Rotation &a, const Quaternion &b)
+float angleDifference(const physics::Rotation &a, const Quaternion &b)
 {
 	return angleDifference(a.value, b);
 }

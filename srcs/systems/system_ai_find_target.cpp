@@ -11,7 +11,7 @@
 #include <vector>
 
 namespace {
-	using TargetsVector = std::vector<std::tuple<entt::entity, Vector3>>;
+	typedef std::vector<std::tuple<entt::entity, Vector3>> TargetsVector;
 
 	template<typename View>
 	TargetsVector searchTargets(View &&targetsIter, faction::FacVal myFaction) {
@@ -73,10 +73,10 @@ namespace {
 }
 
 void systems::AiFindTarget::update(GameContext &context, [[maybe_unused]] float dt){
-	auto targetsView = context.registry.view<const faction::Faction, const Position, tag::Targetable>();
+	auto targetsView = context.registry.view<const faction::Faction, const physics::Position, combat::tag::Targetable>();
 	std::map<faction::FacVal, TargetsVector> cache;
 
-	auto moveView = context.registry.view<const faction::Faction, const Position, const Rotation, MoveTarget>();
+	auto moveView = context.registry.view<const faction::Faction, const physics::Position, const physics::Rotation, spaceship::MoveTarget>();
 	for (auto [entity, faction, position, rotation, aimTarget] : moveView.each())
 	{
 		if (cache.find(faction.value) == cache.end())
@@ -89,8 +89,8 @@ void systems::AiFindTarget::update(GameContext &context, [[maybe_unused]] float 
 		);
 	}
 	
-	auto aimView = context.registry.view<const faction::Faction, const Position, const Rotation, AimTarget,
-												tag::weapon::IsWeapon, tag::weapon::AIControlledAim>();
+	auto aimView = context.registry.view<const faction::Faction, const physics::Position, const physics::Rotation, weapon::AimTarget,
+												weapon::tag::IsWeapon, weapon::tag::AIControlledAim>();
 	for (auto [entity, faction, position, rotation, aimTarget] : aimView.each())
 	{
 		if (cache.find(faction.value) == cache.end())

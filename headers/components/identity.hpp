@@ -6,29 +6,20 @@
 
 namespace identity {
 
-struct Name {
-	std::string value;
-};
+	struct Name {
+		std::string value;
+	};
 
-struct Owner {
-	entt::entity root = entt::null;
-};
+	struct Owner {
+		entt::entity root = entt::null;
+	};
 
-namespace tag {
-
-struct Spaceship {};
-struct Asteroid {};
-
-} // namespace tag
+	namespace tag {
+		struct Spaceship {};
+		struct Asteroid {};
+		struct StaticAsteroid {};
+	} // namespace tag
 
 } // namespace identity
-
-namespace tag {
-using ::identity::tag::Spaceship;
-using ::identity::tag::Asteroid;
-} // namespace tag
-
-using ::identity::Name;
-using ::identity::Owner;
 
 #endif // COMPONENTS_IDENTITY_HPP

@@ -174,19 +174,19 @@ TEST_CASE("HudManager: Left log respects max entries and top notif priority", "[
 TEST_CASE("Events: Bullet destruction does not trigger killed by toast", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(player);
-	context.registry.emplace<Name>(player, "Player");
+	context.registry.emplace<identity::tag::Spaceship>(player);
+	context.registry.emplace<identity::Name>(player, "Player");
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	const entt::entity enemy = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(enemy);
-	context.registry.emplace<Name>(enemy, "Mothership");
+	context.registry.emplace<identity::tag::Spaceship>(enemy);
+	context.registry.emplace<identity::Name>(enemy, "Mothership");
 
 	// Player fires bullet
 	const entt::entity bullet = context.registry.create();
-	context.registry.emplace<tag::Bullet>(bullet);
-	context.registry.emplace<Owner>(bullet, player);
+	context.registry.emplace<weapon::tag::Bullet>(bullet);
+	context.registry.emplace<identity::Owner>(bullet, player);
 
 	// Bullet impacts enemy and bullet dies
 	event::KillEvent bulletKilledEvt{
@@ -220,26 +220,26 @@ TEST_CASE("Events: Bullet destruction does not trigger killed by toast", "[integ
 TEST_CASE("Combat: Two bullets hitting same target in same tick triggers exactly 1 kill", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(player);
-	context.registry.emplace<Name>(player, "fighter");
+	context.registry.emplace<identity::tag::Spaceship>(player);
+	context.registry.emplace<identity::Name>(player, "fighter");
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	const entt::entity target = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(target);
-	context.registry.emplace<tag::Targetable>(target);
-	context.registry.emplace<Name>(target, "basic");
-	context.registry.emplace<HP>(target, HP{50.0f});
+	context.registry.emplace<identity::tag::Spaceship>(target);
+	context.registry.emplace<combat::tag::Targetable>(target);
+	context.registry.emplace<identity::Name>(target, "basic");
+	context.registry.emplace<combat::HP>(target, combat::HP{50.0f});
 
 	const entt::entity bulletA = context.registry.create();
-	context.registry.emplace<tag::Bullet>(bulletA);
-	context.registry.emplace<Damage>(bulletA, Damage{40.0f});
-	context.registry.emplace<Owner>(bulletA, player);
+	context.registry.emplace<weapon::tag::Bullet>(bulletA);
+	context.registry.emplace<combat::Damage>(bulletA, combat::Damage{40.0f});
+	context.registry.emplace<identity::Owner>(bulletA, player);
 
 	const entt::entity bulletB = context.registry.create();
-	context.registry.emplace<tag::Bullet>(bulletB);
-	context.registry.emplace<Damage>(bulletB, Damage{40.0f});
-	context.registry.emplace<Owner>(bulletB, player);
+	context.registry.emplace<weapon::tag::Bullet>(bulletB);
+	context.registry.emplace<combat::Damage>(bulletB, combat::Damage{40.0f});
+	context.registry.emplace<identity::Owner>(bulletB, player);
 
 	event::Listener listener;
 	event::utils::hookAllListeners(context);
@@ -254,9 +254,9 @@ TEST_CASE("Combat: Two bullets hitting same target in same tick triggers exactly
 
 	// Third overkill bullet hits dead target: should be ignored
 	const entt::entity bulletC = context.registry.create();
-	context.registry.emplace<tag::Bullet>(bulletC);
-	context.registry.emplace<Damage>(bulletC, Damage{40.0f});
-	context.registry.emplace<Owner>(bulletC, player);
+	context.registry.emplace<weapon::tag::Bullet>(bulletC);
+	context.registry.emplace<combat::Damage>(bulletC, combat::Damage{40.0f});
+	context.registry.emplace<identity::Owner>(bulletC, player);
 
 	event::CollisionEvent hitC{&context, event::CollisionParty{bulletC, Vector3Zeros, Vector3Zeros}, event::CollisionParty{target, Vector3Zeros, Vector3Zeros}, 0.016f, 0.0f};
 	listener.handleCollisionEvent(hitC);
@@ -299,17 +299,17 @@ TEST_CASE("HudManager: Simultaneous multi-target damage spawns separate numbers 
 TEST_CASE("HudManager: Simultaneous multi-kill stacks multiple toasts in left log", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(player);
+	context.registry.emplace<identity::tag::Spaceship>(player);
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	const entt::entity targetA = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(targetA);
-	context.registry.emplace<Name>(targetA, "basic");
+	context.registry.emplace<identity::tag::Spaceship>(targetA);
+	context.registry.emplace<identity::Name>(targetA, "basic");
 
 	const entt::entity targetB = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(targetB);
-	context.registry.emplace<Name>(targetB, "elite");
+	context.registry.emplace<identity::tag::Spaceship>(targetB);
+	context.registry.emplace<identity::Name>(targetB, "elite");
 
 	event::Listener listener;
 	event::utils::hookAllListeners(context);
@@ -329,7 +329,7 @@ TEST_CASE("HudManager: Simultaneous multi-kill stacks multiple toasts in left lo
 TEST_CASE("HudManager: Re-hooking listeners or multiple Game resets never duplicates kill toasts", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(player);
+	context.registry.emplace<identity::tag::Spaceship>(player);
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
@@ -339,8 +339,8 @@ TEST_CASE("HudManager: Re-hooking listeners or multiple Game resets never duplic
 	}
 
 	const entt::entity enemy = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(enemy);
-	context.registry.emplace<Name>(enemy, "TargetShip");
+	context.registry.emplace<identity::tag::Spaceship>(enemy);
+	context.registry.emplace<identity::Name>(enemy, "TargetShip");
 
 	context.dispatcher.enqueue<event::KillEvent>(event::KillEvent{
 		&context,
@@ -373,20 +373,20 @@ TEST_CASE("Settings: Damage numbers, toasts, and kill logs configuration toggles
 TEST_CASE("Combat: Damage numbers generated only for Targetable victims", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(player);
-	context.registry.emplace<HP>(player, 1000.0f);
-	context.registry.emplace<Damage>(player, 500.0f);
+	context.registry.emplace<identity::tag::Spaceship>(player);
+	context.registry.emplace<combat::HP>(player, 1000.0f);
+	context.registry.emplace<combat::Damage>(player, 500.0f);
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	const entt::entity untargetableObj = context.registry.create();
-	context.registry.emplace<tag::Bullet>(untargetableObj);
-	context.registry.emplace<HP>(untargetableObj, 1.0f);
+	context.registry.emplace<weapon::tag::Bullet>(untargetableObj);
+	context.registry.emplace<combat::HP>(untargetableObj, 1.0f);
 
 	const entt::entity enemyShip = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(enemyShip);
-	context.registry.emplace<tag::Targetable>(enemyShip);
-	context.registry.emplace<HP>(enemyShip, 100.0f);
+	context.registry.emplace<identity::tag::Spaceship>(enemyShip);
+	context.registry.emplace<combat::tag::Targetable>(enemyShip);
+	context.registry.emplace<combat::HP>(enemyShip, 100.0f);
 
 	event::Listener listener;
 
@@ -429,7 +429,7 @@ TEST_CASE("Config: HUD damage numbers configuration loads from hud.json", "[inte
 }
 
 TEST_CASE("DamageContributors: LRU eviction and last damage dealer", "[integration][hud][combat]") {
-	DamageContributors dc;
+	combat::DamageContributors dc;
 	const entt::entity e1 = static_cast<entt::entity>(1);
 	const entt::entity e2 = static_cast<entt::entity>(2);
 	const entt::entity e3 = static_cast<entt::entity>(3);
@@ -461,21 +461,21 @@ TEST_CASE("DamageContributors: LRU eviction and last damage dealer", "[integrati
 TEST_CASE("Events: Kill assist toast awarded when player contributes >=30% within 10s", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(player);
-	context.registry.emplace<Name>(player, "Player");
+	context.registry.emplace<identity::tag::Spaceship>(player);
+	context.registry.emplace<identity::Name>(player, "Player");
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	const entt::entity ally = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(ally);
-	context.registry.emplace<Name>(ally, "Ally");
+	context.registry.emplace<identity::tag::Spaceship>(ally);
+	context.registry.emplace<identity::Name>(ally, "Ally");
 
 	const entt::entity enemy = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(enemy);
-	context.registry.emplace<Name>(enemy, "Scout");
-	context.registry.emplace<HP>(enemy, 100.0f);
+	context.registry.emplace<identity::tag::Spaceship>(enemy);
+	context.registry.emplace<identity::Name>(enemy, "Scout");
+	context.registry.emplace<combat::HP>(enemy, 100.0f);
 
-	auto &dc = context.registry.emplace<DamageContributors>(enemy);
+	auto &dc = context.registry.emplace<combat::DamageContributors>(enemy);
 	dc.recordDamage(player, 40.0f, 1.0f); // 40% of 100 HP
 	context.gameTime = 3.0f;              // 2s later (<10s)
 
@@ -495,20 +495,20 @@ TEST_CASE("Events: Kill assist toast awarded when player contributes >=30% withi
 TEST_CASE("Events: Kill assist toast not awarded when damage < 30%", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(player);
-	context.registry.emplace<Name>(player, "Player");
+	context.registry.emplace<identity::tag::Spaceship>(player);
+	context.registry.emplace<identity::Name>(player, "Player");
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	const entt::entity ally = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(ally);
+	context.registry.emplace<identity::tag::Spaceship>(ally);
 
 	const entt::entity enemy = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(enemy);
-	context.registry.emplace<Name>(enemy, "Drone");
-	context.registry.emplace<HP>(enemy, 100.0f);
+	context.registry.emplace<identity::tag::Spaceship>(enemy);
+	context.registry.emplace<identity::Name>(enemy, "Drone");
+	context.registry.emplace<combat::HP>(enemy, 100.0f);
 
-	auto &dc = context.registry.emplace<DamageContributors>(enemy);
+	auto &dc = context.registry.emplace<combat::DamageContributors>(enemy);
 	dc.recordDamage(player, 15.0f, 1.0f);
 	dc.recordDamage(ally, 85.0f, 2.0f);
 	context.gameTime = 2.0f;
@@ -525,20 +525,20 @@ TEST_CASE("Events: Kill assist toast not awarded when damage < 30%", "[integrati
 TEST_CASE("Events: Kill assist toast not awarded when expired > 10s", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(player);
-	context.registry.emplace<Name>(player, "Player");
+	context.registry.emplace<identity::tag::Spaceship>(player);
+	context.registry.emplace<identity::Name>(player, "Player");
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	const entt::entity ally = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(ally);
+	context.registry.emplace<identity::tag::Spaceship>(ally);
 
 	const entt::entity enemy = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(enemy);
-	context.registry.emplace<Name>(enemy, "Drone");
-	context.registry.emplace<HP>(enemy, 100.0f);
+	context.registry.emplace<identity::tag::Spaceship>(enemy);
+	context.registry.emplace<identity::Name>(enemy, "Drone");
+	context.registry.emplace<combat::HP>(enemy, 100.0f);
 
-	auto &dc = context.registry.emplace<DamageContributors>(enemy);
+	auto &dc = context.registry.emplace<combat::DamageContributors>(enemy);
 	dc.recordDamage(player, 50.0f, 1.0f);
 	dc.recordDamage(ally, 50.0f, 15.0f);
 	context.gameTime = 15.0f; // 14s elapsed since player hit
@@ -555,20 +555,20 @@ TEST_CASE("Events: Kill assist toast not awarded when expired > 10s", "[integrat
 TEST_CASE("Events: Asteroid death attributes kill to player if damaged within 10s", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(player);
-	context.registry.emplace<Name>(player, "Player");
+	context.registry.emplace<identity::tag::Spaceship>(player);
+	context.registry.emplace<identity::Name>(player, "Player");
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	const entt::entity asteroid = context.registry.create();
-	context.registry.emplace<tag::Asteroid>(asteroid);
+	context.registry.emplace<identity::tag::Asteroid>(asteroid);
 
 	const entt::entity enemy = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(enemy);
-	context.registry.emplace<Name>(enemy, "Raider");
-	context.registry.emplace<HP>(enemy, 100.0f);
+	context.registry.emplace<identity::tag::Spaceship>(enemy);
+	context.registry.emplace<identity::Name>(enemy, "Raider");
+	context.registry.emplace<combat::HP>(enemy, 100.0f);
 
-	auto &dc = context.registry.emplace<DamageContributors>(enemy);
+	auto &dc = context.registry.emplace<combat::DamageContributors>(enemy);
 	dc.recordDamage(player, 25.0f, 5.0f);
 	context.gameTime = 7.0f;
 
@@ -587,8 +587,8 @@ TEST_CASE("Events: Asteroid death attributes kill to player if damaged within 10
 TEST_CASE("Events: Unknown player death shows 'You have been killed'", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<tag::Spaceship>(player);
-	context.registry.emplace<Name>(player, "Player");
+	context.registry.emplace<identity::tag::Spaceship>(player);
+	context.registry.emplace<identity::Name>(player, "Player");
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
@@ -610,7 +610,7 @@ TEST_CASE("HudManager: Damage number tracks moving target entity position every 
 	HudManager &hud = context.hudManager;
 	const entt::entity attacker = context.registry.create();
 	const entt::entity target = context.registry.create();
-	context.registry.emplace<Position>(target, Position{Vector3{10.0f, 20.0f, 30.0f}});
+	context.registry.emplace<physics::Position>(target, physics::Position{Vector3{10.0f, 20.0f, 30.0f}});
 	hud.setObservedEntity(attacker);
 
 	// Hit at target's position
@@ -621,7 +621,7 @@ TEST_CASE("HudManager: Damage number tracks moving target entity position every 
 	CHECK(hud.getActiveDamageNumbers()[0].worldPos.x == Catch::Approx(10.0f));
 
 	// Target moves 40 units along X in the next frame
-	context.registry.get<Position>(target).value = Vector3{50.0f, 20.0f, 30.0f};
+	context.registry.get<physics::Position>(target).value = Vector3{50.0f, 20.0f, 30.0f};
 	hud.update(0.016f, context);
 
 	// Damage number must follow target to X = 50.0f
@@ -637,7 +637,7 @@ TEST_CASE("HudManager: Destroyed target damage number continues floating from la
 	HudManager &hud = context.hudManager;
 	const entt::entity attacker = context.registry.create();
 	const entt::entity target = context.registry.create();
-	context.registry.emplace<Position>(target, Position{Vector3{100.0f, 0.0f, 0.0f}});
+	context.registry.emplace<physics::Position>(target, physics::Position{Vector3{100.0f, 0.0f, 0.0f}});
 	hud.setObservedEntity(attacker);
 
 	hud.reportDamage(attacker, target, 50.0f, Vector3{100.0f, 0.0f, 0.0f}, HitType::NORMAL);
@@ -659,18 +659,18 @@ TEST_CASE("HudManager: Destroyed target damage number continues floating from la
 TEST_CASE("HudWarning: Asteroid collision populates HudManager warning state and triggers sound", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<Position>(player, Position{Vector3{0.0f, 0.0f, 0.0f}});
-	context.registry.emplace<Velocity>(player, Velocity{Vector3{0.0f, 0.0f, 0.0f}});
-	context.registry.emplace<CollisionBody>(player, CollisionBody{5.0f});
+	context.registry.emplace<physics::Position>(player, physics::Position{Vector3{0.0f, 0.0f, 0.0f}});
+	context.registry.emplace<physics::Velocity>(player, physics::Velocity{Vector3{0.0f, 0.0f, 0.0f}});
+	context.registry.emplace<collision::CollisionBody>(player, collision::CollisionBody{5.0f});
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	const entt::entity asteroid = context.registry.create();
-	context.registry.emplace<tag::Asteroid>(asteroid);
-	context.registry.emplace<Position>(asteroid, Position{Vector3{20.0f, 0.0f, 0.0f}});
-	context.registry.emplace<Velocity>(asteroid, Velocity{Vector3{-10.0f, 0.0f, 0.0f}});
-	context.registry.emplace<CollisionBody>(asteroid, CollisionBody{5.0f});
-	context.registry.emplace<Damage>(asteroid, Damage{10.0f});
+	context.registry.emplace<identity::tag::Asteroid>(asteroid);
+	context.registry.emplace<physics::Position>(asteroid, physics::Position{Vector3{20.0f, 0.0f, 0.0f}});
+	context.registry.emplace<physics::Velocity>(asteroid, physics::Velocity{Vector3{-10.0f, 0.0f, 0.0f}});
+	context.registry.emplace<collision::CollisionBody>(asteroid, collision::CollisionBody{5.0f});
+	context.registry.emplace<combat::Damage>(asteroid, combat::Damage{10.0f});
 
 	systems::HudWarning warningSystem;
 	warningSystem.update(context, 0.016f);
@@ -691,10 +691,10 @@ TEST_CASE("HudWarning: Asteroid collision populates HudManager warning state and
 TEST_CASE("HudWarning: Low HP alone occupies WARNING_TOP slot", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<Position>(player, Position{Vector3Zeros});
-	context.registry.emplace<Velocity>(player, Velocity{Vector3Zeros});
-	context.registry.emplace<CollisionBody>(player, CollisionBody{5.0f});
-	auto &hp = context.registry.emplace<HP>(player, 100.0f);
+	context.registry.emplace<physics::Position>(player, physics::Position{Vector3Zeros});
+	context.registry.emplace<physics::Velocity>(player, physics::Velocity{Vector3Zeros});
+	context.registry.emplace<collision::CollisionBody>(player, collision::CollisionBody{5.0f});
+	auto &hp = context.registry.emplace<combat::HP>(player, 100.0f);
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
@@ -730,20 +730,20 @@ TEST_CASE("HudWarning: Low HP alone occupies WARNING_TOP slot", "[integration][h
 TEST_CASE("HudWarning: HudManager FCFS slot assignment retains slot positions without shifting", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<Position>(player, Position{Vector3Zeros});
-	context.registry.emplace<Velocity>(player, Velocity{Vector3Zeros});
-	context.registry.emplace<CollisionBody>(player, CollisionBody{5.0f});
-	auto &hp = context.registry.emplace<HP>(player, 100.0f);
+	context.registry.emplace<physics::Position>(player, physics::Position{Vector3Zeros});
+	context.registry.emplace<physics::Velocity>(player, physics::Velocity{Vector3Zeros});
+	context.registry.emplace<collision::CollisionBody>(player, collision::CollisionBody{5.0f});
+	auto &hp = context.registry.emplace<combat::HP>(player, 100.0f);
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	// Impending asteroid collision
 	const entt::entity asteroid = context.registry.create();
-	context.registry.emplace<tag::Asteroid>(asteroid);
-	auto &pos = context.registry.emplace<Position>(asteroid, Position{Vector3{20.0f, 0.0f, 0.0f}});
-	auto &vel = context.registry.emplace<Velocity>(asteroid, Velocity{Vector3{-10.0f, 0.0f, 0.0f}});
-	context.registry.emplace<CollisionBody>(asteroid, CollisionBody{5.0f});
-	context.registry.emplace<Damage>(asteroid, Damage{10.0f});
+	context.registry.emplace<identity::tag::Asteroid>(asteroid);
+	auto &pos = context.registry.emplace<physics::Position>(asteroid, physics::Position{Vector3{20.0f, 0.0f, 0.0f}});
+	auto &vel = context.registry.emplace<physics::Velocity>(asteroid, physics::Velocity{Vector3{-10.0f, 0.0f, 0.0f}});
+	context.registry.emplace<collision::CollisionBody>(asteroid, collision::CollisionBody{5.0f});
+	context.registry.emplace<combat::Damage>(asteroid, combat::Damage{10.0f});
 
 	systems::HudWarning warningSystem;
 	// 1. Proximity alert triggers first -> HudManager places it at WARNING_TOP
@@ -784,10 +784,10 @@ TEST_CASE("HudWarning: HudManager FCFS slot assignment retains slot positions wi
 TEST_CASE("HudWarning: Low HP triggered first stays at WARNING_TOP when Proximity triggers", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<Position>(player, Position{Vector3Zeros});
-	context.registry.emplace<Velocity>(player, Velocity{Vector3Zeros});
-	context.registry.emplace<CollisionBody>(player, CollisionBody{5.0f});
-	auto &hp = context.registry.emplace<HP>(player, 100.0f);
+	context.registry.emplace<physics::Position>(player, physics::Position{Vector3Zeros});
+	context.registry.emplace<physics::Velocity>(player, physics::Velocity{Vector3Zeros});
+	context.registry.emplace<collision::CollisionBody>(player, collision::CollisionBody{5.0f});
+	auto &hp = context.registry.emplace<combat::HP>(player, 100.0f);
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
@@ -806,11 +806,11 @@ TEST_CASE("HudWarning: Low HP triggered first stays at WARNING_TOP when Proximit
 
 	// Threat 2: Asteroid approaches -> claims WARNING_LEFT
 	const entt::entity asteroid = context.registry.create();
-	context.registry.emplace<tag::Asteroid>(asteroid);
-	context.registry.emplace<Position>(asteroid, Position{Vector3{20.0f, 0.0f, 0.0f}});
-	context.registry.emplace<Velocity>(asteroid, Velocity{Vector3{-10.0f, 0.0f, 0.0f}});
-	context.registry.emplace<CollisionBody>(asteroid, CollisionBody{5.0f});
-	context.registry.emplace<Damage>(asteroid, Damage{10.0f});
+	context.registry.emplace<identity::tag::Asteroid>(asteroid);
+	context.registry.emplace<physics::Position>(asteroid, physics::Position{Vector3{20.0f, 0.0f, 0.0f}});
+	context.registry.emplace<physics::Velocity>(asteroid, physics::Velocity{Vector3{-10.0f, 0.0f, 0.0f}});
+	context.registry.emplace<collision::CollisionBody>(asteroid, collision::CollisionBody{5.0f});
+	context.registry.emplace<combat::Damage>(asteroid, combat::Damage{10.0f});
 
 	warningSystem.update(context, 0.016f);
 
@@ -829,18 +829,18 @@ TEST_CASE("HudWarning: Low HP triggered first stays at WARNING_TOP when Proximit
 TEST_CASE("HudWarning: Avoiding danger clears warning toast immediately", "[integration][hud]") {
 	GameContext context;
 	const entt::entity player = context.registry.create();
-	context.registry.emplace<Position>(player, Position{Vector3Zeros});
-	context.registry.emplace<Velocity>(player, Velocity{Vector3Zeros});
-	context.registry.emplace<CollisionBody>(player, CollisionBody{5.0f});
+	context.registry.emplace<physics::Position>(player, physics::Position{Vector3Zeros});
+	context.registry.emplace<physics::Velocity>(player, physics::Velocity{Vector3Zeros});
+	context.registry.emplace<collision::CollisionBody>(player, collision::CollisionBody{5.0f});
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 
 	const entt::entity asteroid = context.registry.create();
-	context.registry.emplace<tag::Asteroid>(asteroid);
-	auto &pos = context.registry.emplace<Position>(asteroid, Position{Vector3{20.0f, 0.0f, 0.0f}});
-	auto &vel = context.registry.emplace<Velocity>(asteroid, Velocity{Vector3{-10.0f, 0.0f, 0.0f}});
-	context.registry.emplace<CollisionBody>(asteroid, CollisionBody{5.0f});
-	context.registry.emplace<Damage>(asteroid, Damage{10.0f});
+	context.registry.emplace<identity::tag::Asteroid>(asteroid);
+	auto &pos = context.registry.emplace<physics::Position>(asteroid, physics::Position{Vector3{20.0f, 0.0f, 0.0f}});
+	auto &vel = context.registry.emplace<physics::Velocity>(asteroid, physics::Velocity{Vector3{-10.0f, 0.0f, 0.0f}});
+	context.registry.emplace<collision::CollisionBody>(asteroid, collision::CollisionBody{5.0f});
+	context.registry.emplace<combat::Damage>(asteroid, combat::Damage{10.0f});
 
 	systems::HudWarning warningSystem;
 	warningSystem.update(context, 0.016f);
@@ -1009,7 +1009,7 @@ TEST_CASE("Events: Kinetic bullet collision triggers screen shake via HudManager
 	context.currentPlayer = player;
 	context.hudManager.setObservedEntity(player);
 	context.registry.emplace<combat::HP>(player, 100.0f);
-	context.registry.emplace<physics::Position>(player, Position{Vector3Zeros});
+	context.registry.emplace<physics::Position>(player, physics::Position{Vector3Zeros});
 	context.registry.emplace<combat::tag::Targetable>(player);
 
 	// Kinetic bullet

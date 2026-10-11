@@ -41,7 +41,7 @@ void systems::HudWarning::update(GameContext &context, const float dt)
 
 bool systems::HudWarning::updateLowHpWarning(GameContext &context, const float dt, const entt::entity targetEntity)
 {
-	const HP *hpPtr = context.registry.try_get<HP>(targetEntity);
+	const combat::HP *hpPtr = context.registry.try_get<combat::HP>(targetEntity);
 	if (!hpPtr)
 		return false;
 
@@ -84,17 +84,17 @@ bool systems::HudWarning::updateCollisionWarning(GameContext &context, const flo
 	if (canPlayAlert)
 		m_collisionAlertCooldown = 1.0f;
 
-	const auto [posA, velA, bodyA] = context.registry.try_get<Position, Velocity, CollisionBody>(targetEntity);
+	const auto [posA, velA, bodyA] = context.registry.try_get<physics::Position, physics::Velocity, collision::CollisionBody>(targetEntity);
 	if (!posA || !velA || !bodyA) {
 		context.hudManager.setCollisionWarnings({}, 0.0f);
 		return false;
 	}
 
 	std::vector<std::pair<Vector3, float>> warnings;
-	for (const auto [other, posB, bodyB, dmgB] : context.registry.view<Position, CollisionBody, Damage, tag::Asteroid>(entt::exclude<tag::Bullet>).each()) {
+	for (const auto [other, posB, bodyB, dmgB] : context.registry.view<physics::Position, collision::CollisionBody, combat::Damage, identity::tag::Asteroid>(entt::exclude<weapon::tag::Bullet>).each()) {
 		if (targetEntity == other)
 			continue;
-		const Velocity velB = context.registry.all_of<Velocity>(other) ? context.registry.get<Velocity>(other) : Velocity{Vector3Zeros};
+		const physics::Velocity velB = context.registry.all_of<physics::Velocity>(other) ? context.registry.get<physics::Velocity>(other) : physics::Velocity{Vector3Zeros};
 		if (!willCollide(posA->value, velA->value, posB.value, velB.value, bodyA->radius + bodyB.radius + warningDist, warningTime))
 			continue;
 
@@ -124,14 +124,14 @@ bool systems::HudWarning::updateMissileWarning(GameContext &context, const float
 	if (canPlayAlert)
 		m_missileAlertCooldown = 1.0f;
 
-	const auto [posA, velA, bodyA] = context.registry.try_get<Position, Velocity, CollisionBody>(targetEntity);
+	const auto [posA, velA, bodyA] = context.registry.try_get<physics::Position, physics::Velocity, collision::CollisionBody>(targetEntity);
 	if (!posA || !velA || !bodyA) {
 		context.hudManager.setMissileWarnings({}, 0.0f);
 		return false;
 	}
 
 	std::vector<std::pair<Vector3, float>> warnings;
-	for (const auto [other, posB, bodyB, dmgB, velB, target] : context.registry.view<Position, CollisionBody, Damage, Velocity, MoveTarget, tag::Missile>().each()) {
+	for (const auto [other, posB, bodyB, dmgB, velB, target] : context.registry.view<physics::Position, collision::CollisionBody, combat::Damage, physics::Velocity, spaceship::MoveTarget, weapon::tag::Missile>().each()) {
 		if (targetEntity == other || target.entity != targetEntity)
 			continue;
 

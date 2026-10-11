@@ -3,12 +3,11 @@
 
 #include "sound_manager.hpp"
 
-namespace sound
-{
+namespace sound {
+
 	// Attach to bullets - played when bullet hits something
 	// ID is assigned at creation time via soundManager.getRandomX()
-	struct HitSound
-	{
+	struct HitSound {
 		Id id = NONE;
 		float volume = 1.0f;
 
@@ -18,8 +17,7 @@ namespace sound
 
 	// Attach to weapons - played when weapon fires
 	// ID is assigned at creation time via soundManager.getRandomX()
-	struct ShootSound
-	{
+	struct ShootSound {
 		Id id = NONE;
 		float volume = 1.0f;
 
@@ -28,8 +26,7 @@ namespace sound
 	};
 
 	// Attach to units - played when entity dies
-	struct DeathSound
-	{
+	struct DeathSound {
 		Id id = NONE;
 		float volume = 1.0f;
 

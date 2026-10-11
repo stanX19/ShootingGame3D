@@ -4,13 +4,13 @@
 #include <iostream>
 
 void systems::WeaponParentControlAim::update(GameContext& context, [[maybe_unused]] float dt) {
-	auto aimTargetView = context.registry.view<AimTarget>();
-	auto view = context.registry.view<WeaponParent, AimTarget, tag::weapon::FollowParentAim>();
+	auto aimTargetView = context.registry.view<weapon::AimTarget>();
+	auto view = context.registry.view<weapon::WeaponParent, weapon::AimTarget, weapon::tag::FollowParentAim>();
 
 	for (auto entity : view) {
-		auto& wParent = view.get<WeaponParent>(entity);
+		auto& wParent = view.get<weapon::WeaponParent>(entity);
 		if (aimTargetView.contains(wParent.parent)) {
-			view.get<AimTarget>(entity).entity = aimTargetView.get<AimTarget>(wParent.parent).entity;
+			view.get<weapon::AimTarget>(entity).entity = aimTargetView.get<weapon::AimTarget>(wParent.parent).entity;
 		}
 	}
 }

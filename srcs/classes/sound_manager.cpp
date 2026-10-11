@@ -4,7 +4,7 @@
 #include <cmath>
 #include <fstream>
 
-using json = nlohmann::json;
+typedef nlohmann::json json;
 
 SoundManager::SoundManager() {}
 

@@ -6,16 +6,7 @@
 #include "game_config.hpp"
 #include <algorithm>
 
-using namespace render;
-using namespace combat;
-using namespace collision;
-using namespace lifetime;
-using namespace physics;
-using namespace spaceship;
-using namespace identity;
-using namespace weapon;
-using namespace effect;
-namespace tag = ::tag;
+
 
 namespace
 {
@@ -26,8 +17,8 @@ namespace
 	void emplaceMissileWeaponCommon(GameContext &context, entt::entity entity, sound::Id shootSoundId = sound::RANDOM_MISSILE_SHOOT)
 	{
 		context.registry.emplace_or_replace<weapon::tag::IsWeapon>(entity);
-		context.registry.emplace_or_replace<AimTarget>(entity);
-		context.registry.emplace_or_replace<AimDirection>(entity);
+		context.registry.emplace_or_replace<weapon::AimTarget>(entity);
+		context.registry.emplace_or_replace<weapon::AimDirection>(entity);
 		context.registry.emplace_or_replace<sound::ShootSound>(entity, shootSoundId, 0.5f);
 	}
 
@@ -95,10 +86,10 @@ namespace
 		const Color trailColor = color_utils::getWeaponColor(weaponCfg, cfg, "missile", "trailColor", ORANGE);
 
 		context.templateReg.emplace<render::tag::VelocitySyncModelRot>(missile);
-		context.templateReg.emplace<CollisionBody>(missile, CollisionBody{rad});
-		context.templateReg.emplace<Damage>(missile, Damage{bodyDamage});
-		context.templateReg.emplace<RenderBody>(missile, RenderBody{model, color, rad});
-		context.templateReg.emplace<DisappearBound>(missile, missileBound * -1, missileBound);
+		context.templateReg.emplace<collision::CollisionBody>(missile, collision::CollisionBody{rad});
+		context.templateReg.emplace<combat::Damage>(missile, combat::Damage{bodyDamage});
+		context.templateReg.emplace<render::RenderBody>(missile, render::RenderBody{model, color, rad});
+		context.templateReg.emplace<lifetime::DisappearBound>(missile, missileBound * -1, missileBound);
 		context.templateReg.emplace<effect::HasSimpleTrail>(
 			missile,
 			rad * 0.8f,
@@ -107,15 +98,15 @@ namespace
 			8,
 			1.0f
 		);
-		context.templateReg.emplace<Rotation>(missile);
+		context.templateReg.emplace<physics::Rotation>(missile);
 		context.templateReg.emplace<physics::tag::VelocitySyncRot>(missile);
-		context.templateReg.emplace<MoveTarget>(missile);
+		context.templateReg.emplace<spaceship::MoveTarget>(missile);
 		context.templateReg.emplace<spaceship::tag::AIMoveControl>(missile);
 		context.templateReg.emplace<spaceship::tag::Suicidal>(missile);
 		context.templateReg.emplace<weapon::tag::Missile>(missile);
-		context.templateReg.emplace<Lifespan>(missile, Lifespan{lifespan});
+		context.templateReg.emplace<lifetime::Lifespan>(missile, lifetime::Lifespan{lifespan});
 		context.templateReg.emplace<sound::DeathSound>(missile, sound::RANDOM_EXPLOSION, std::min(1.0f, rad / 1.0f * 0.5f));
-		context.templateReg.emplace<Mass>(missile, mass);
+		context.templateReg.emplace<physics::Mass>(missile, mass);
 		return missile;
 	}
 
@@ -145,35 +136,35 @@ void weapon::emplaceGenericMissile(GameContext &context, entt::entity entity, co
 	float mass = cfg.getFloat("mass", DEFAULT_MASS);
 
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	emplaceMissileDeathEffects(context, bulletTemplate, cfg, radius, instantDamage);
-	context.templateReg.emplace<TurnSpeed>(bulletTemplate, TurnSpeed{turnSpeed});
+	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
 
 	if (float acceleration = cfg.getFloat("acceleration", 0.0f); acceleration > 0.0f)
-		context.templateReg.emplace<ScalarAcceleration>(bulletTemplate, ScalarAcceleration{acceleration});
+		context.templateReg.emplace<physics::ScalarAcceleration>(bulletTemplate, physics::ScalarAcceleration{acceleration});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceMissileWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_MISSILE_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
 	if (int ammo = cfg.getInt("ammo", 0); ammo > 0)
 	{
-		context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+		context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
 		if (float ammoRegen = cfg.getFloat("ammoRegen", 0.0f); ammoRegen > 0.0f)
-			context.registry.emplace_or_replace<AmmoRegen>(entity, AmmoRegen{ammoRegen});
+			context.registry.emplace_or_replace<weapon::AmmoRegen>(entity, weapon::AmmoRegen{ammoRegen});
 		if (float ammoReload = cfg.getFloat("reloadTime", cfg.getFloat("ammoReload", 0.0f)); ammoReload > 0.0f)
-			context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{ammoReload});
+			context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{ammoReload});
 	}
 
 	if (float extendFireRequest = cfg.getFloat("extendFireRequest", 0.0f); extendFireRequest > 0.0f)
-		context.registry.emplace_or_replace<ExtendFireRequest>(entity, ExtendFireRequest{extendFireRequest});
+		context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Generic Missile"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Generic Missile"));
 }
 
 void weapon::emplaceWeaponMissileBasic(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -196,23 +187,23 @@ void weapon::emplaceWeaponMissileBasic(GameContext &context, entt::entity entity
 	float mass = cfg.getFloat("mass", DEFAULT_MASS);
 
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	emplaceMissileDeathEffects(context, bulletTemplate, cfg, radius, instantDamage);
-	context.templateReg.emplace<ScalarAcceleration>(bulletTemplate, ScalarAcceleration{acceleration});
-	context.templateReg.emplace<TurnSpeed>(bulletTemplate, TurnSpeed{turnSpeed});
+	context.templateReg.emplace<physics::ScalarAcceleration>(bulletTemplate, physics::ScalarAcceleration{acceleration});
+	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread);
 	weapon.bulletData.bulletCount = 1;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceMissileWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_MISSILE_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoRegen>(entity, AmmoRegen{ammoRegen});
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoRegen>(entity, weapon::AmmoRegen{ammoRegen});
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Missile Basic"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Missile Basic"));
 }
 
 void weapon::emplaceWeaponMissileSwarm(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -237,7 +228,7 @@ void weapon::emplaceWeaponMissileSwarm(GameContext &context, entt::entity entity
 	float mass = cfg.getFloat("mass", DEFAULT_MASS);
 
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	emplaceMissileDeathEffects(
 		context,
 		bulletTemplate,
@@ -245,22 +236,22 @@ void weapon::emplaceWeaponMissileSwarm(GameContext &context, entt::entity entity
 		radius,
 		getDefaultInstantDamage(globalCfg, cfg, 0.0f)
 	);
-	context.templateReg.emplace<TurnSpeed>(bulletTemplate, TurnSpeed{turnSpeed});
-	context.templateReg.emplace_or_replace<Lifespan>(bulletTemplate, Lifespan{baseLifespan * lifespanMultiplier});
+	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	context.templateReg.emplace_or_replace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{baseLifespan * lifespanMultiplier});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(spreadAngle);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceMissileWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_MISSILE_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{reloadTime});
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
-	context.registry.emplace_or_replace<ExtendFireRequest>(entity, ExtendFireRequest{extendFireRequest});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Missile Swarm"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Missile Swarm"));
 }
 
 void weapon::emplaceWeaponMissileTorpedo(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -283,23 +274,23 @@ void weapon::emplaceWeaponMissileTorpedo(GameContext &context, entt::entity enti
 	float mass = cfg.getFloat("mass", DEFAULT_MASS);
 
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	emplaceMissileDeathEffects(context, bulletTemplate, cfg, radius, instantDamage);
-	context.templateReg.emplace<TurnSpeed>(bulletTemplate, TurnSpeed{turnSpeed});
+	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread);
 	weapon.bulletData.bulletCount = 1;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceMissileWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_MISSILE_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{reloadTime});
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
-	context.registry.emplace_or_replace<ExtendFireRequest>(entity, ExtendFireRequest{extendFireRequest});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Torpedo"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Torpedo"));
 }
 
 void weapon::emplaceWeaponMissileNuke(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -322,23 +313,23 @@ void weapon::emplaceWeaponMissileNuke(GameContext &context, entt::entity entity,
 	float mass = cfg.getFloat("mass", DEFAULT_MASS);
 
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	emplaceMissileDeathEffects(context, bulletTemplate, cfg, radius, instantDamage, NUKE_EXPLOSION_COLOR);
-	context.templateReg.emplace<TurnSpeed>(bulletTemplate, TurnSpeed{turnSpeed});
-	context.templateReg.remove<Lifespan>(bulletTemplate);
-	context.templateReg.emplace<DelayedDamage>(bulletTemplate, DelayedDamage{delayedDamageTime, delayedDamage});
+	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	context.templateReg.remove<lifetime::Lifespan>(bulletTemplate);
+	context.templateReg.emplace<combat::DelayedDamage>(bulletTemplate, combat::DelayedDamage{delayedDamageTime, delayedDamage});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread);
 	weapon.bulletData.bulletCount = 1;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceMissileWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_MISSILE_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{reloadTime});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Nuke"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Nuke"));
 }
 
 void weapon::emplaceWeaponMissileSniper(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -356,7 +347,7 @@ void weapon::emplaceWeaponMissileSniper(GameContext &context, entt::entity entit
 	float mass = cfg.getFloat("mass", DEFAULT_MASS);
 
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	emplaceMissileDeathEffects(
 		context,
 		bulletTemplate,
@@ -365,16 +356,16 @@ void weapon::emplaceWeaponMissileSniper(GameContext &context, entt::entity entit
 		getDefaultInstantDamage(globalCfg, cfg, 0.0f)
 	);
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(spreadAngle);
 	weapon.bulletData.bulletCount = 1;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceMissileWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_MISSILE_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Missile Sniper"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Missile Sniper"));
 }
 
 void weapon::emplaceWeaponMissileFlares(GameContext &context, entt::entity entity, const GameConfig &cfg)
@@ -399,22 +390,22 @@ void weapon::emplaceWeaponMissileFlares(GameContext &context, entt::entity entit
 	float mass = cfg.getFloat("mass", DEFAULT_MASS);
 
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
-	context.templateReg.emplace<HP>(bulletTemplate, HP{hp});
+	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	context.templateReg.emplace<combat::tag::Targetable>(bulletTemplate);
-	context.templateReg.emplace<TurnSpeed>(bulletTemplate, TurnSpeed{turnSpeed});
-	context.templateReg.emplace_or_replace<Lifespan>(bulletTemplate, Lifespan{baseLifespan * lifespanMultiplier});
+	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	context.templateReg.emplace_or_replace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{baseLifespan * lifespanMultiplier});
 
-	Weapon weapon{bulletTemplate};
+	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(spreadAngle);
 	weapon.bulletData.bulletCount = bulletCount;
 	weapon.bulletData.speed = baseSpeed * speedMultiplier;
 
 	emplaceMissileWeaponCommon(context, entity, cfg.getString("sound", "").empty() ? sound::RANDOM_MISSILE_SHOOT : context.soundManager.loadSound(cfg.getString("sound", "")));
-	context.registry.emplace_or_replace<Weapon>(entity, weapon);
-	context.registry.emplace_or_replace<Ammo>(entity, Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-	context.registry.emplace_or_replace<AmmoReload>(entity, AmmoReload{ammoReload});
-	context.registry.emplace_or_replace<WeaponCooldown>(entity, WeaponCooldown{cooldown});
-	context.registry.emplace_or_replace<ExtendFireRequest>(entity, ExtendFireRequest{extendFireRequest});
+	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
+	context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
+	context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{ammoReload});
+	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
+	context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
 
-	context.registry.emplace_or_replace<WeaponName>(entity, cfg.getString("name", "Flares"));
+	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Flares"));
 }

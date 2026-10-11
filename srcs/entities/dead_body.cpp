@@ -7,7 +7,7 @@ entt::entity spawnDeadBody(GameContext &context, entt::entity dyingEntity) {
 	if (!context.registry.valid(dyingEntity)) {
 		return entt::null;
 	}
-	if (context.registry.any_of<tag::PostDeath>(dyingEntity)) {
+	if (context.registry.any_of<effect::tag::PostDeath>(dyingEntity)) {
 		return entt::null;
 	}
 
@@ -24,7 +24,7 @@ entt::entity spawnDeadBody(GameContext &context, entt::entity dyingEntity) {
 	}
 
 	const entt::entity deadBody = context.registry.create();
-	context.registry.emplace_or_replace<tag::PostDeath>(deadBody);
+	context.registry.emplace_or_replace<effect::tag::PostDeath>(deadBody);
 
 	const float lifespan = (context.config.deathBodyLifespan > 0.0f)
 		? context.config.deathBodyLifespan
@@ -37,6 +37,6 @@ entt::entity spawnDeadBody(GameContext &context, entt::entity dyingEntity) {
 		context.registry.emplace_or_replace<effect::HasMultiTrail>(deadBody, *multiTrail);
 	}
 
-	context.registry.emplace_or_replace<Lifespan>(deadBody, lifespan);
+	context.registry.emplace_or_replace<lifetime::Lifespan>(deadBody, lifespan);
 	return deadBody;
 }

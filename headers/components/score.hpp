@@ -5,19 +5,14 @@
 
 namespace score {
 
-struct KilledScore
-{
-	int value;
-};
+	struct KilledScore {
+		int value;
+	};
 
-struct Score
-{
-	int value = 0;
-};
+	struct Score {
+		int value = 0;
+	};
 
 } // namespace score
-
-using ::score::KilledScore;
-using ::score::Score;
 
 #endif // COMPONENTS_SCORE_HPP
