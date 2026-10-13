@@ -31,4 +31,12 @@ std::optional<CollisionHit> sweepSphereAgainstMesh(
 	const CollisionInterval &broadPhaseInterval
 );
 
+std::optional<CollisionHit> testMeshAgainstMesh(
+	const CollisionModel &meshA,
+	const CollisionMeshInstance &instanceA,
+	const CollisionModel &meshB,
+	const CollisionMeshInstance &instanceB,
+	const CollisionInterval &broadPhaseInterval
+);
+
 #endif

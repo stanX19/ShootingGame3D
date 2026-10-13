@@ -80,8 +80,8 @@ namespace
 		float rad;
 		int faction;
 		entt::entity assemblyRoot;
-		const CollisionBodyModel *collisionBodyModel;
-		const RenderBody *renderBody;
+		const collision::CollisionBodyModel *collisionBodyModel;
+		const render::RenderBody *renderBody;
 	};
 
 	struct MeshCollisionResult {
@@ -304,11 +304,11 @@ int main()
 
 			// Gather
 			std::vector<EntityData> entities;
-			for (auto [entity, position, body] : context.registry.view<Position, CollisionBody>().each()) {
+			for (auto [entity, position, body] : context.registry.view<physics::Position, collision::CollisionBody>().each()) {
 				Vector3 velocity = position.value - position.prevValue;
-				int faction = context.registry.any_of<tag::Bullet>(entity) << 0;
-				const CollisionBodyModel *cbm = context.registry.try_get<CollisionBodyModel>(entity);
-				const RenderBody *rb = context.registry.try_get<RenderBody>(entity);
+				int faction = context.registry.any_of<weapon::tag::Bullet>(entity) << 0;
+				const auto *cbm = context.registry.try_get<collision::CollisionBodyModel>(entity);
+				const auto *rb = context.registry.try_get<render::RenderBody>(entity);
 				float effRad = body.radius;
 				if (cbm != nullptr && rb != nullptr) {
 					float pr = context.collisionBodyManager.getCollisionRadius(cbm->modelID, rb->translation, rb->scale, rb->rotation);

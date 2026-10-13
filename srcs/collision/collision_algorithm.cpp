@@ -25,20 +25,6 @@ namespace
 		std::optional<CollisionHit> earliestHit;
 	};
 
-	Vector3 addVector(const Vector3 &left, const Vector3 &right)
-	{
-		return Vector3{left.x + right.x, left.y + right.y, left.z + right.z};
-	}
-
-	Vector3 subtractVector(const Vector3 &left, const Vector3 &right)
-	{
-		return Vector3{left.x - right.x, left.y - right.y, left.z - right.z};
-	}
-
-	Vector3 scaleVector(const Vector3 &value, float scale)
-	{
-		return Vector3{value.x * scale, value.y * scale, value.z * scale};
-	}
 
 	float getAxisValue(const Vector3 &value, int axis)
 	{
@@ -53,33 +39,25 @@ namespace
 	{
 		const Vector3 expansion{amount, amount, amount};
 		return BoundingBox{
-			subtractVector(bounds.min, expansion),
-			addVector(bounds.max, expansion)
+			bounds.min - expansion,
+			bounds.max + expansion
 		};
 	}
 
 	BoundingBox transformBounds(const BoundingBox &bounds, const Matrix &transform)
 	{
-		const std::array<Vector3, 8> corners{
-			Vector3{bounds.min.x, bounds.min.y, bounds.min.z},
-			Vector3{bounds.max.x, bounds.min.y, bounds.min.z},
-			Vector3{bounds.min.x, bounds.max.y, bounds.min.z},
-			Vector3{bounds.max.x, bounds.max.y, bounds.min.z},
-			Vector3{bounds.min.x, bounds.min.y, bounds.max.z},
-			Vector3{bounds.max.x, bounds.min.y, bounds.max.z},
-			Vector3{bounds.min.x, bounds.max.y, bounds.max.z},
-			Vector3{bounds.max.x, bounds.max.y, bounds.max.z}
+		const Vector3 center = (bounds.min + bounds.max) * 0.5f;
+		const Vector3 extents = (bounds.max - bounds.min) * 0.5f;
+		const Vector3 newCenter = Vector3Transform(center, transform);
+		const Vector3 newExtents{
+			std::fabs(transform.m0) * extents.x + std::fabs(transform.m4) * extents.y + std::fabs(transform.m8) * extents.z,
+			std::fabs(transform.m1) * extents.x + std::fabs(transform.m5) * extents.y + std::fabs(transform.m9) * extents.z,
+			std::fabs(transform.m2) * extents.x + std::fabs(transform.m6) * extents.y + std::fabs(transform.m10) * extents.z
 		};
-		const Vector3 firstCorner = Vector3Transform(corners[0], transform);
-		BoundingBox result{firstCorner, firstCorner};
-
-		for (std::size_t index = 1; index < corners.size(); ++index)
-		{
-			const Vector3 transformedCorner = Vector3Transform(corners[index], transform);
-			result.min = Vector3Min(result.min, transformedCorner);
-			result.max = Vector3Max(result.max, transformedCorner);
-		}
-		return result;
+		return BoundingBox{
+			newCenter - newExtents,
+			newCenter + newExtents
+		};
 	}
 
 	bool sweptPointIntersectsBounds(
@@ -152,10 +130,8 @@ namespace
 
 	Vector3 getMeshStart(const CollisionMeshInstance &instance)
 	{
-		return addVector(
-			instance.previousPosition,
-			Vector3RotateByQuaternion(instance.translation, instance.rotation)
-		);
+		return instance.previousPosition +
+			Vector3RotateByQuaternion(instance.translation, instance.rotation);
 	}
 
 	Vector3 closestPointOnSegment(
@@ -164,17 +140,17 @@ namespace
 		const Vector3 &end
 	)
 	{
-		const Vector3 edge = subtractVector(end, start);
+		const Vector3 edge = end - start;
 		const float edgeLengthSquared = Vector3LengthSqr(edge);
 		if (edgeLengthSquared < epsilon)
 			return start;
 
 		const float ratio = std::clamp(
-			Vector3DotProduct(subtractVector(point, start), edge) / edgeLengthSquared,
+			Vector3DotProduct(point - start, edge) / edgeLengthSquared,
 			0.0f,
 			1.0f
 		);
-		return addVector(start, scaleVector(edge, ratio));
+		return start + edge * ratio;
 	}
 
 	Vector3 closestPointOnTriangle(
@@ -182,15 +158,15 @@ namespace
 		const CollisionTriangle &triangle
 	)
 	{
-		const Vector3 ab = subtractVector(triangle.b, triangle.a);
-		const Vector3 ac = subtractVector(triangle.c, triangle.a);
-		const Vector3 ap = subtractVector(point, triangle.a);
+		const Vector3 ab = triangle.b - triangle.a;
+		const Vector3 ac = triangle.c - triangle.a;
+		const Vector3 ap = point - triangle.a;
 		const float d1 = Vector3DotProduct(ab, ap);
 		const float d2 = Vector3DotProduct(ac, ap);
 		if (d1 <= 0.0f && d2 <= 0.0f)
 			return triangle.a;
 
-		const Vector3 bp = subtractVector(point, triangle.b);
+		const Vector3 bp = point - triangle.b;
 		const float d3 = Vector3DotProduct(ab, bp);
 		const float d4 = Vector3DotProduct(ac, bp);
 		if (d3 >= 0.0f && d4 <= d3)
@@ -200,10 +176,10 @@ namespace
 		if (vc <= 0.0f && d1 >= 0.0f && d3 <= 0.0f)
 		{
 			const float ratio = d1 / (d1 - d3);
-			return addVector(triangle.a, scaleVector(ab, ratio));
+			return triangle.a + ab * ratio;
 		}
 
-		const Vector3 cp = subtractVector(point, triangle.c);
+		const Vector3 cp = point - triangle.c;
 		const float d5 = Vector3DotProduct(ab, cp);
 		const float d6 = Vector3DotProduct(ac, cp);
 		if (d6 >= 0.0f && d5 <= d6)
@@ -213,27 +189,21 @@ namespace
 		if (vb <= 0.0f && d2 >= 0.0f && d6 <= 0.0f)
 		{
 			const float ratio = d2 / (d2 - d6);
-			return addVector(triangle.a, scaleVector(ac, ratio));
+			return triangle.a + ac * ratio;
 		}
 
 		const float va = d3 * d6 - d5 * d4;
 		if (va <= 0.0f && (d4 - d3) >= 0.0f && (d5 - d6) >= 0.0f)
 		{
-			const Vector3 edge = subtractVector(triangle.c, triangle.b);
+			const Vector3 edge = triangle.c - triangle.b;
 			const float ratio = (d4 - d3) / ((d4 - d3) + (d5 - d6));
-			return addVector(triangle.b, scaleVector(edge, ratio));
+			return triangle.b + edge * ratio;
 		}
 
 		const float denominator = 1.0f / (va + vb + vc);
 		const float barycentricB = vb * denominator;
 		const float barycentricC = vc * denominator;
-		return addVector(
-			triangle.a,
-			addVector(
-				scaleVector(ab, barycentricB),
-				scaleVector(ac, barycentricC)
-			)
-		);
+		return triangle.a + ab * barycentricB + ac * barycentricC;
 	}
 
 	float getTriangleSolidAngle(
@@ -241,9 +211,9 @@ namespace
 		const CollisionTriangle &triangle
 	)
 	{
-		const Vector3 a = subtractVector(triangle.a, point);
-		const Vector3 b = subtractVector(triangle.b, point);
-		const Vector3 c = subtractVector(triangle.c, point);
+		const Vector3 a = triangle.a - point;
+		const Vector3 b = triangle.b - point;
+		const Vector3 c = triangle.c - point;
 		const float lengthA = Vector3Length(a);
 		const float lengthB = Vector3Length(b);
 		const float lengthC = Vector3Length(c);
@@ -296,12 +266,12 @@ namespace
 		const Vector3 &normal
 	)
 	{
-		const Vector3 edgeAB = subtractVector(triangle.b, triangle.a);
-		const Vector3 edgeBC = subtractVector(triangle.c, triangle.b);
-		const Vector3 edgeCA = subtractVector(triangle.a, triangle.c);
-		const Vector3 pointA = subtractVector(point, triangle.a);
-		const Vector3 pointB = subtractVector(point, triangle.b);
-		const Vector3 pointC = subtractVector(point, triangle.c);
+		const Vector3 edgeAB = triangle.b - triangle.a;
+		const Vector3 edgeBC = triangle.c - triangle.b;
+		const Vector3 edgeCA = triangle.a - triangle.c;
+		const Vector3 pointA = point - triangle.a;
+		const Vector3 pointB = point - triangle.b;
+		const Vector3 pointC = point - triangle.c;
 
 		return Vector3DotProduct(Vector3CrossProduct(edgeAB, pointA), normal) >= -epsilon &&
 			Vector3DotProduct(Vector3CrossProduct(edgeBC, pointB), normal) >= -epsilon &&
@@ -369,10 +339,7 @@ namespace
 
 		context.earliestHit = CollisionHit{
 			std::clamp(collisionDt, context.startDt, context.endDt),
-			addVector(
-				addVector(surfacePoint, context.meshStart),
-				scaleVector(context.meshDisplacement, collisionDt)
-			),
+			surfacePoint + context.meshStart + context.meshDisplacement * collisionDt,
 			getSafeNormal(normal, Vector3{0.0f, 1.0f, 0.0f})
 		};
 	}
@@ -383,7 +350,7 @@ namespace
 		const Vector3 &fallbackNormal
 	)
 	{
-		const Vector3 offset = subtractVector(context.sphereStart, center);
+		const Vector3 offset = context.sphereStart - center;
 		const float radiusSquared = context.sphereRadius * context.sphereRadius;
 		const float a = Vector3LengthSqr(context.sphereDisplacement);
 		const float b = 2.0f * Vector3DotProduct(offset, context.sphereDisplacement);
@@ -398,15 +365,12 @@ namespace
 		if (!root)
 			return;
 
-		const Vector3 sphereCenter = addVector(
-			context.sphereStart,
-			scaleVector(context.sphereDisplacement, *root)
-		);
+		const Vector3 sphereCenter = context.sphereStart + context.sphereDisplacement * *root;
 		considerHit(
 			context,
 			*root,
 			center,
-			getSafeNormal(subtractVector(sphereCenter, center), fallbackNormal)
+			getSafeNormal(sphereCenter - center, fallbackNormal)
 		);
 	}
 
@@ -417,7 +381,7 @@ namespace
 		const Vector3 &fallbackNormal
 	)
 	{
-		const Vector3 edge = subtractVector(edgeEnd, edgeStart);
+		const Vector3 edge = edgeEnd - edgeStart;
 		const float edgeLengthSquared = Vector3LengthSqr(edge);
 		if (edgeLengthSquared < epsilon)
 		{
@@ -425,19 +389,15 @@ namespace
 			return;
 		}
 
-		const Vector3 pointOffset = subtractVector(context.sphereStart, edgeStart);
+		const Vector3 pointOffset = context.sphereStart - edgeStart;
 		const float edgeVelocityRatio =
 			Vector3DotProduct(context.sphereDisplacement, edge) / edgeLengthSquared;
 		const float edgeOffsetRatio =
 			Vector3DotProduct(pointOffset, edge) / edgeLengthSquared;
-		const Vector3 perpendicularVelocity = subtractVector(
-			context.sphereDisplacement,
-			scaleVector(edge, edgeVelocityRatio)
-		);
-		const Vector3 perpendicularOffset = subtractVector(
-			pointOffset,
-			scaleVector(edge, edgeOffsetRatio)
-		);
+		const Vector3 perpendicularVelocity =
+			context.sphereDisplacement - edge * edgeVelocityRatio;
+		const Vector3 perpendicularOffset =
+			pointOffset - edge * edgeOffsetRatio;
 		const float radiusSquared = context.sphereRadius * context.sphereRadius;
 		const float a = Vector3LengthSqr(perpendicularVelocity);
 		const float b = 2.0f * Vector3DotProduct(perpendicularOffset, perpendicularVelocity);
@@ -452,13 +412,10 @@ namespace
 		if (!root)
 			return;
 
-		const Vector3 sphereCenter = addVector(
-			context.sphereStart,
-			scaleVector(context.sphereDisplacement, *root)
-		);
+		const Vector3 sphereCenter = context.sphereStart + context.sphereDisplacement * *root;
 		const Vector3 closestPoint = closestPointOnSegment(sphereCenter, edgeStart, edgeEnd);
 		const float edgeRatio = Vector3DotProduct(
-			subtractVector(closestPoint, edgeStart),
+			closestPoint - edgeStart,
 			edge
 		) / edgeLengthSquared;
 		if (edgeRatio < -epsilon || edgeRatio > 1.0f + epsilon)
@@ -468,7 +425,7 @@ namespace
 			context,
 			*root,
 			closestPoint,
-			subtractVector(sphereCenter, closestPoint)
+			sphereCenter - closestPoint
 		);
 	}
 
@@ -482,8 +439,8 @@ namespace
 			context.baseTransform
 		);
 		const Vector3 normal = Vector3Normalize(Vector3CrossProduct(
-			subtractVector(triangle.b, triangle.a),
-			subtractVector(triangle.c, triangle.a)
+			triangle.b - triangle.a,
+			triangle.c - triangle.a
 		));
 		if (Vector3LengthSqr(normal) < epsilon)
 			return;
@@ -496,13 +453,13 @@ namespace
 				context,
 				context.startDt,
 				initialClosestPoint,
-				subtractVector(context.sphereStart, initialClosestPoint)
+				context.sphereStart - initialClosestPoint
 			);
 			return;
 		}
 
 		const float initialPlaneDistance = Vector3DotProduct(
-			subtractVector(context.sphereStart, triangle.a),
+			context.sphereStart - triangle.a,
 			normal
 		);
 		const float planeDisplacement = Vector3DotProduct(context.sphereDisplacement, normal);
@@ -516,16 +473,12 @@ namespace
 			if (collisionDt < context.startDt - epsilon || collisionDt > context.endDt + epsilon)
 				continue;
 
-			const Vector3 sphereCenter = addVector(
-				context.sphereStart,
-				scaleVector(context.sphereDisplacement, collisionDt)
-			);
-			const Vector3 surfacePoint = subtractVector(
-				sphereCenter,
-				scaleVector(normal, targetDistance)
-			);
+			const Vector3 sphereCenter =
+				context.sphereStart + context.sphereDisplacement * collisionDt;
+			const Vector3 surfacePoint =
+				sphereCenter - normal * targetDistance;
 			if (pointInsideTriangle(surfacePoint, triangle, normal))
-				considerHit(context, collisionDt, surfacePoint, scaleVector(normal, side));
+				considerHit(context, collisionDt, surfacePoint, normal * side);
 		}
 
 		testMovingPointAgainstEdge(context, triangle.a, triangle.b, normal);
@@ -569,6 +522,154 @@ namespace
 		visitBvhNode(context, node.leftChild);
 		visitBvhNode(context, node.rightChild);
 	}
+
+	bool testTriangleTriangle(
+		const CollisionTriangle &tA,
+		const CollisionTriangle &tB
+	)
+	{
+		const Vector3 edgeA[3] = { tA.b - tA.a, tA.c - tA.b, tA.a - tA.c };
+		const Vector3 edgeB[3] = { tB.b - tB.a, tB.c - tB.b, tB.a - tB.c };
+		const Vector3 normalA = Vector3CrossProduct(edgeA[0], edgeA[1]);
+		const Vector3 normalB = Vector3CrossProduct(edgeB[0], edgeB[1]);
+		if (Vector3LengthSqr(normalA) < epsilon || Vector3LengthSqr(normalB) < epsilon)
+			return false;
+
+		auto isSeparated = [](const Vector3 &axis, const CollisionTriangle &tri1, const CollisionTriangle &tri2) -> bool
+		{
+			const float p1a = Vector3DotProduct(tri1.a, axis);
+			const float p1b = Vector3DotProduct(tri1.b, axis);
+			const float p1c = Vector3DotProduct(tri1.c, axis);
+			const float min1 = std::min(p1a, std::min(p1b, p1c));
+			const float max1 = std::max(p1a, std::max(p1b, p1c));
+
+			const float p2a = Vector3DotProduct(tri2.a, axis);
+			const float p2b = Vector3DotProduct(tri2.b, axis);
+			const float p2c = Vector3DotProduct(tri2.c, axis);
+			const float min2 = std::min(p2a, std::min(p2b, p2c));
+			const float max2 = std::max(p2a, std::max(p2b, p2c));
+
+			return (min1 > max2 + epsilon) || (min2 > max1 + epsilon);
+		};
+
+		if (isSeparated(normalA, tA, tB))
+			return false;
+		if (isSeparated(normalB, tA, tB))
+			return false;
+
+		const Vector3 normalCross = Vector3CrossProduct(normalA, normalB);
+		if (Vector3LengthSqr(normalCross) < epsilon)
+		{
+			for (int i = 0; i < 3; ++i)
+			{
+				const Vector3 axis = Vector3CrossProduct(edgeA[i], normalA);
+				if (Vector3LengthSqr(axis) >= epsilon && isSeparated(axis, tA, tB))
+					return false;
+			}
+			for (int j = 0; j < 3; ++j)
+			{
+				const Vector3 axis = Vector3CrossProduct(edgeB[j], normalB);
+				if (Vector3LengthSqr(axis) >= epsilon && isSeparated(axis, tA, tB))
+					return false;
+			}
+			return true;
+		}
+
+		for (int i = 0; i < 3; ++i)
+		{
+			for (int j = 0; j < 3; ++j)
+			{
+				const Vector3 axis = Vector3CrossProduct(edgeA[i], edgeB[j]);
+				if (Vector3LengthSqr(axis) < epsilon)
+					continue;
+				if (isSeparated(axis, tA, tB))
+					return false;
+			}
+		}
+		return true;
+	}
+
+	bool intersectBvhNodes(
+		const CollisionModel &meshA,
+		int nodeAIndex,
+		const Matrix &transformA,
+		const CollisionModel &meshB,
+		int nodeBIndex,
+		const Matrix &transformB,
+		CollisionHit &outHit
+	)
+	{
+		if (nodeAIndex < 0 || nodeBIndex < 0)
+			return false;
+
+		const CollisionBvhNode &nodeA = meshA.bvh[static_cast<std::size_t>(nodeAIndex)];
+		const CollisionBvhNode &nodeB = meshB.bvh[static_cast<std::size_t>(nodeBIndex)];
+
+		const BoundingBox worldBoundsA = transformBounds(nodeA.bounds, transformA);
+		const BoundingBox worldBoundsB = transformBounds(nodeB.bounds, transformB);
+
+		if (!CheckCollisionBoxes(worldBoundsA, worldBoundsB))
+			return false;
+
+		const bool isLeafA = (nodeA.leftChild < 0 && nodeA.rightChild < 0);
+		const bool isLeafB = (nodeB.leftChild < 0 && nodeB.rightChild < 0);
+
+		if (isLeafA && isLeafB)
+		{
+			for (std::size_t i = 0; i < nodeA.triangleCount; ++i)
+			{
+				const CollisionTriangle triA = transformTriangle(
+					meshA.triangles[nodeA.firstTriangle + i],
+					transformA
+				);
+				for (std::size_t j = 0; j < nodeB.triangleCount; ++j)
+				{
+					const CollisionTriangle triB = transformTriangle(
+						meshB.triangles[nodeB.firstTriangle + j],
+						transformB
+					);
+					if (testTriangleTriangle(triA, triB))
+					{
+						outHit.contactPoint = (triA.a + triA.b + triA.c + triB.a + triB.b + triB.c) * (1.0f / 6.0f);
+						const Vector3 normalA = Vector3Normalize(Vector3CrossProduct(triA.b - triA.a, triA.c - triA.a));
+						outHit.contactNormal = getSafeNormal(normalA, Vector3{0.0f, 1.0f, 0.0f});
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		if (isLeafA)
+		{
+			if (intersectBvhNodes(meshA, nodeAIndex, transformA, meshB, nodeB.leftChild, transformB, outHit))
+				return true;
+			return intersectBvhNodes(meshA, nodeAIndex, transformA, meshB, nodeB.rightChild, transformB, outHit);
+		}
+
+		if (isLeafB)
+		{
+			if (intersectBvhNodes(meshA, nodeA.leftChild, transformA, meshB, nodeBIndex, transformB, outHit))
+				return true;
+			return intersectBvhNodes(meshA, nodeA.rightChild, transformA, meshB, nodeBIndex, transformB, outHit);
+		}
+
+		const Vector3 extentA = worldBoundsA.max - worldBoundsA.min;
+		const Vector3 extentB = worldBoundsB.max - worldBoundsB.min;
+		const float sizeA = extentA.x * extentA.y * extentA.z;
+		const float sizeB = extentB.x * extentB.y * extentB.z;
+
+		if (sizeA >= sizeB)
+		{
+			if (intersectBvhNodes(meshA, nodeA.leftChild, transformA, meshB, nodeBIndex, transformB, outHit))
+				return true;
+			return intersectBvhNodes(meshA, nodeA.rightChild, transformA, meshB, nodeBIndex, transformB, outHit);
+		}
+
+		if (intersectBvhNodes(meshA, nodeAIndex, transformA, meshB, nodeB.leftChild, transformB, outHit))
+			return true;
+		return intersectBvhNodes(meshA, nodeAIndex, transformA, meshB, nodeB.rightChild, transformB, outHit);
+	}
 }
 
 std::optional<CollisionHit> sweepSphereAgainstMesh(
@@ -593,17 +694,15 @@ std::optional<CollisionHit> sweepSphereAgainstMesh(
 	COLLISION_DIAG_INC(sweepSphereCalls);
 	COLLISION_DIAG_TIME_START(sweepStart);
 	const Vector3 meshStart = getMeshStart(meshInstance);
-	const Vector3 meshDisplacement = subtractVector(
-		meshInstance.currentPosition,
-		meshInstance.previousPosition
-	);
+	const Vector3 meshDisplacement =
+		meshInstance.currentPosition - meshInstance.previousPosition;
 	SweepContext context{
 		mesh,
 		getBaseTransform(mesh, meshInstance),
 		meshStart,
 		meshDisplacement,
-		subtractVector(spherePreviousPosition, meshStart),
-		subtractVector(sphereDisplacement, meshDisplacement),
+		spherePreviousPosition - meshStart,
+		sphereDisplacement - meshDisplacement,
 		sphereRadius,
 		startDt,
 		endDt,
@@ -637,4 +736,56 @@ std::optional<CollisionHit> sweepSphereAgainstMesh(
 	}
 	COLLISION_DIAG_TIME_RECORD(sweepSphereTotalNanos, sweepStart);
 	return context.earliestHit;
+}
+
+std::optional<CollisionHit> testMeshAgainstMesh(
+	const CollisionModel &meshA,
+	const CollisionMeshInstance &instanceA,
+	const CollisionModel &meshB,
+	const CollisionMeshInstance &instanceB,
+	const CollisionInterval &broadPhaseInterval
+)
+{
+	if (!willCollide(broadPhaseInterval, 1.0f))
+		return std::nullopt;
+	if (meshA.bvh.empty() || meshB.bvh.empty())
+		return std::nullopt;
+
+	const float startDt = std::max(broadPhaseInterval.collisionStartDt, 0.0f);
+	const float endDt = std::min(broadPhaseInterval.collisionEndDt, 1.0f);
+	if (startDt > endDt)
+		return std::nullopt;
+
+	const Matrix baseTransformA = getBaseTransform(meshA, instanceA);
+	const Vector3 meshStartA = getMeshStart(instanceA);
+	const Vector3 meshDispA = instanceA.currentPosition - instanceA.previousPosition;
+
+	const Matrix baseTransformB = getBaseTransform(meshB, instanceB);
+	const Vector3 meshStartB = getMeshStart(instanceB);
+	const Vector3 meshDispB = instanceB.currentPosition - instanceB.previousPosition;
+
+	auto checkAtTime = [&](float t, CollisionHit &hit) -> bool {
+		const Vector3 posA = meshStartA + meshDispA * t;
+		const Vector3 posB = meshStartB + meshDispB * t;
+		const Matrix worldA = MatrixMultiply(baseTransformA, MatrixTranslate(posA.x, posA.y, posA.z));
+		const Matrix worldB = MatrixMultiply(baseTransformB, MatrixTranslate(posB.x, posB.y, posB.z));
+		const BoundingBox rootA = transformBounds(meshA.bvh[0].bounds, worldA);
+		const BoundingBox rootB = transformBounds(meshB.bvh[0].bounds, worldB);
+		if (!CheckCollisionBoxes(rootA, rootB))
+			return false;
+		hit.collisionDt = t;
+		return intersectBvhNodes(meshA, 0, worldA, meshB, 0, worldB, hit);
+	};
+
+	CollisionHit hitStart;
+	if (checkAtTime(startDt, hitStart))
+		return hitStart;
+
+	if (Vector3LengthSqr(meshDispA) < epsilon && Vector3LengthSqr(meshDispB) < epsilon)
+		return std::nullopt;
+
+	CollisionHit hitEnd;
+	if (checkAtTime(endDt, hitEnd))
+		return hitEnd;
+	return std::nullopt;
 }

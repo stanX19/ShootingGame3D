@@ -260,3 +260,80 @@ TEST_CASE("Collision with scaled and rotated mesh instance", "[integration][coll
 	REQUIRE(hit.has_value());
 	REQUIRE(hit->collisionDt == Catch::Approx(0.5f).margin(0.02f));
 }
+
+TEST_CASE("Mesh-mesh collision: two cubes colliding surface-to-surface reports contact", "[integration][collision][mesh]")
+{
+	TemporaryMeshFile cubeFileA("unit_test_cube_mesh_a.obj", unitCubeObj);
+	TemporaryMeshFile cubeFileB("unit_test_cube_mesh_b.obj", unitCubeObj);
+	CollisionBodyManager manager;
+	const t_collision_mesh_id cubeIdA = manager.loadCollisionModel(cubeFileA.path);
+	const t_collision_mesh_id cubeIdB = manager.loadCollisionModel(cubeFileB.path);
+	const CollisionModel &cubeA = manager.getCollisionModel(cubeIdA);
+	const CollisionModel &cubeB = manager.getCollisionModel(cubeIdB);
+
+	// Cube A is stationary at (0, 0, 0), size 2x2x2 (-1 to 1)
+	const CollisionMeshInstance instA{
+		Vector3Zeros,
+		Vector3Zeros,
+		Vector3Zeros,
+		Vector3{1.0f, 1.0f, 1.0f},
+		QuaternionIdentity()
+	};
+
+	// Cube B moves from (0, 0, 5) to (0, 0, 0)
+	const CollisionMeshInstance instB{
+		Vector3{0.0f, 0.0f, 5.0f},
+		Vector3{0.0f, 0.0f, 0.0f},
+		Vector3Zeros,
+		Vector3{1.0f, 1.0f, 1.0f},
+		QuaternionIdentity()
+	};
+
+	const CollisionInterval interval{0.0f, 1.0f};
+	const std::optional<CollisionHit> hit = testMeshAgainstMesh(
+		cubeA, instA, cubeB, instB, interval
+	);
+
+	REQUIRE(hit.has_value());
+	// Front face of B (center z - 1) touches front face of A (center z + 1 = 1) when B is at z = 2.
+	// t = (5 - 2) / 5 = 0.6f.
+	REQUIRE(hit->collisionDt == Catch::Approx(0.6f).margin(0.05f));
+}
+
+TEST_CASE("Mesh-mesh collision: near-miss with broadphase overlap reports no collision", "[integration][collision][mesh]")
+{
+	TemporaryMeshFile cubeFileA("unit_test_cube_miss_a.obj", unitCubeObj);
+	TemporaryMeshFile cubeFileB("unit_test_cube_miss_b.obj", unitCubeObj);
+	CollisionBodyManager manager;
+	const t_collision_mesh_id cubeIdA = manager.loadCollisionModel(cubeFileA.path);
+	const t_collision_mesh_id cubeIdB = manager.loadCollisionModel(cubeFileB.path);
+	const CollisionModel &cubeA = manager.getCollisionModel(cubeIdA);
+	const CollisionModel &cubeB = manager.getCollisionModel(cubeIdB);
+
+	// Cube A at origin (-1 to 1 on all axes)
+	const CollisionMeshInstance instA{
+		Vector3Zeros,
+		Vector3Zeros,
+		Vector3Zeros,
+		Vector3{1.0f, 1.0f, 1.0f},
+		QuaternionIdentity()
+	};
+
+	// Cube B at x = 2.2f (extends from 1.2f to 3.2f, gap of 0.2f with Cube A)
+	// Sweeps past along Z from -5 to +5
+	const CollisionMeshInstance instB{
+		Vector3{2.2f, 0.0f, -5.0f},
+		Vector3{2.2f, 0.0f, 5.0f},
+		Vector3Zeros,
+		Vector3{1.0f, 1.0f, 1.0f},
+		QuaternionIdentity()
+	};
+
+	const CollisionInterval interval{0.0f, 1.0f};
+	const std::optional<CollisionHit> hit = testMeshAgainstMesh(
+		cubeA, instA, cubeB, instB, interval
+	);
+
+	// Must NOT collide because mesh triangles never intersect despite proximity
+	REQUIRE_FALSE(hit.has_value());
+}

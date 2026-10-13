@@ -331,7 +331,8 @@ entt::entity spawnStaticAsteroid(
 	const entt::entity asteroid = spawnBaseAsteroid(
 		context, rad, modelPath, damage, mass, 0.0f
 	);
-	context.registry.emplace<identity::tag::StaticAsteroid>(asteroid);
+	context.registry.emplace<identity::tag::StaticObstacle>(asteroid);
+	context.registry.emplace<physics::tag::Static>(asteroid);
 	context.registry.emplace<physics::Position>(asteroid, pos);
 	context.registry.emplace<lifetime::DisappearBound>(
 		asteroid, getArenaSizeVec(context) * -1.0f, getArenaSizeVec(context)

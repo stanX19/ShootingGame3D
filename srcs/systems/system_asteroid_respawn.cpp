@@ -65,7 +65,7 @@ static void spawnSingleHazard(GameContext &context, const float rad) {
 
 static int countDynamicAsteroids(const GameContext &context) {
 	int count = 0;
-	const auto dynamicView = context.registry.view<identity::tag::Asteroid>(entt::exclude<identity::tag::StaticAsteroid>);
+	const auto dynamicView = context.registry.view<identity::tag::Asteroid>(entt::exclude<identity::tag::StaticObstacle>);
 	for ([[maybe_unused]] const auto entity : dynamicView) {
 		count++;
 	}
@@ -74,7 +74,7 @@ static int countDynamicAsteroids(const GameContext &context) {
 
 void systems::AsteroidRespawn::update(GameContext &context, [[maybe_unused]] float dt)
 {
-	const auto staticView = context.registry.view<identity::tag::StaticAsteroid>();
+	const auto staticView = context.registry.view<identity::tag::StaticObstacle>();
 	if (staticView.begin() == staticView.end()) {
 		spawnMapAsteroids(context);
 	}

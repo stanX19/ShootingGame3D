@@ -44,6 +44,7 @@ namespace physics {
 
 	namespace tag {
 		struct VelocitySyncRot {};
+		struct Static {};
 	} // namespace tag
 
 } // namespace physics

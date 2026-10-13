@@ -356,9 +356,9 @@ int main() {
 			DrawText("Press 'B' or SPACE to force trigger benchmark", 20, 72, 13, GRAY);
 		} else if (state == BenchmarkState::BENCHMARKING) {
 			size_t entCount = context.registry.storage<entt::entity>().size();
-			size_t bulCount = context.registry.storage<tag::Bullet>().size();
-			size_t colCount = context.registry.storage<CollisionBody>().size();
-			size_t renCount = context.registry.storage<RenderBody>().size();
+			size_t bulCount = context.registry.storage<weapon::tag::Bullet>().size();
+			size_t colCount = context.registry.storage<collision::CollisionBody>().size();
+			size_t renCount = context.registry.storage<render::RenderBody>().size();
 
 			DrawRectangle(10, 10, 380, 110, ColorAlpha(BLACK, 0.85f));
 			DrawText(TextFormat("BENCHMARKING: %.1fs / %.0fs", benchmarkTimer, BENCHMARK_DURATION), 20, 20, 18, RED);
@@ -402,10 +402,10 @@ int main() {
 			s.frameIndex = currentFrame;
 			s.frameTimeMs = static_cast<double>(dt) * 1000.0;
 			s.totalEntities = context.registry.storage<entt::entity>().size();
-			s.bulletCount = context.registry.storage<tag::Bullet>().size();
-			s.collisionBodyCount = context.registry.storage<CollisionBody>().size();
-			s.renderBodyCount = context.registry.storage<RenderBody>().size();
-			s.lifespanCount = context.registry.storage<Lifespan>().size();
+			s.bulletCount = context.registry.storage<weapon::tag::Bullet>().size();
+			s.collisionBodyCount = context.registry.storage<collision::CollisionBody>().size();
+			s.renderBodyCount = context.registry.storage<render::RenderBody>().size();
+			s.lifespanCount = context.registry.storage<lifetime::Lifespan>().size();
 			s.trailCount = context.registry.storage<effect::HasSimpleTrail>().size() + context.registry.storage<effect::HasMultiTrail>().size();
 			samples.push_back(s);
 		}

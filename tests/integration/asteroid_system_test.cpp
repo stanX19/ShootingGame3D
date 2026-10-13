@@ -30,7 +30,8 @@ TEST_CASE("Static asteroid has Asteroid tag, no velocity, DisappearBound, and cu
 	);
 	REQUIRE(context.registry.valid(asteroid));
 	CHECK(context.registry.all_of<identity::tag::Asteroid>(asteroid));
-	CHECK(context.registry.all_of<identity::tag::StaticAsteroid>(asteroid));
+	CHECK(context.registry.all_of<identity::tag::StaticObstacle>(asteroid));
+	CHECK(context.registry.all_of<physics::tag::Static>(asteroid));
 	CHECK(context.registry.all_of<collision::CollisionBody>(asteroid));
 	CHECK(context.registry.all_of<physics::Position>(asteroid));
 	CHECK_FALSE(context.registry.any_of<physics::Velocity>(asteroid));
@@ -198,15 +199,15 @@ TEST_CASE("AsteroidRespawn system does the math and spawns extra flying hazards 
 
 	// Populate map asteroids first
 	spawnMapAsteroids(context, 100);
-	const auto staticView = context.registry.view<identity::tag::StaticAsteroid>();
+	const auto staticView = context.registry.view<identity::tag::StaticObstacle>();
 	REQUIRE(staticView.begin() != staticView.end());
-	const auto dynamicBefore = context.registry.view<identity::tag::Asteroid>(entt::exclude<identity::tag::StaticAsteroid>);
+	const auto dynamicBefore = context.registry.view<identity::tag::Asteroid>(entt::exclude<identity::tag::StaticObstacle>);
 	CHECK(dynamicBefore.begin() == dynamicBefore.end());
 
 	// Update respawn system to spawn extra flying hazard asteroids into the shared pool
 	sys.update(context, 0.016f);
 
-	const auto dynamicAfter = context.registry.view<identity::tag::Asteroid>(entt::exclude<identity::tag::StaticAsteroid>);
+	const auto dynamicAfter = context.registry.view<identity::tag::Asteroid>(entt::exclude<identity::tag::StaticObstacle>);
 	CHECK(dynamicAfter.begin() != dynamicAfter.end());
 
 	// Verify flying hazard asteroids respect configured radius bounds and have velocity
@@ -227,7 +228,7 @@ TEST_CASE("AsteroidRespawn dynamic flying hazards do not spawn overlapping stati
 	GameContext context;
 	spawnMapAsteroids(context, 100);
 
-	const auto staticView = context.registry.view<identity::tag::StaticAsteroid, physics::Position, collision::CollisionBody>();
+	const auto staticView = context.registry.view<identity::tag::StaticObstacle, physics::Position, collision::CollisionBody>();
 	struct RockInfo {
 		Vector3 pos;
 		float rad;
@@ -243,7 +244,7 @@ TEST_CASE("AsteroidRespawn dynamic flying hazards do not spawn overlapping stati
 	respawnSystem.update(context, 0.016f);
 
 	int overlapWithStaticTerrain = 0;
-	const auto dynamicHazards = context.registry.view<identity::tag::Asteroid, physics::Position, collision::CollisionBody>(entt::exclude<identity::tag::StaticAsteroid>);
+	const auto dynamicHazards = context.registry.view<identity::tag::Asteroid, physics::Position, collision::CollisionBody>(entt::exclude<identity::tag::StaticObstacle>);
 	std::vector<RockInfo> spawnedHazards;
 	for (const auto entity : dynamicHazards) {
 		const auto &hazardPos = dynamicHazards.get<physics::Position>(entity).value;

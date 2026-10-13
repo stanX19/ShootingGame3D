@@ -17,7 +17,7 @@ namespace identity {
 	namespace tag {
 		struct Spaceship {};
 		struct Asteroid {};
-		struct StaticAsteroid {};
+		struct StaticObstacle {};
 	} // namespace tag
 
 } // namespace identity

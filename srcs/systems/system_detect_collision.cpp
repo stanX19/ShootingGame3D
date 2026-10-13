@@ -22,6 +22,7 @@ namespace {
 		Vector3 pos;
 		Vector3 vel;
 		float rad;
+		float bodyRad;
 		float maxReach;
 		float minX;
 		float maxX;
@@ -33,8 +34,10 @@ namespace {
 		entt::entity ownerRoot;
 		const collision::CollisionBodyModel *collisionBodyModel;
 		const render::RenderBody *renderBody;
+		bool isStatic;
 	};
 
+	constexpr float epsilon = 0.000001f;
 	constexpr float CELL_SIZE = 120.0f;
 	constexpr float INV_CELL_SIZE = 1.0f / CELL_SIZE;
 	constexpr int MAX_CELL_SPAN = 6;
@@ -84,24 +87,6 @@ namespace {
 	}
 
 	template <typename F>
-	inline void iterateZCells(int cx, int cy, int minCz, int maxCz, F &&callback)
-	{
-		for (int cz = minCz; cz <= maxCz; ++cz)
-		{
-			callback(cx, cy, cz);
-		}
-	}
-
-	template <typename F>
-	inline void iterateYZCells(int cx, int minCy, int maxCy, int minCz, int maxCz, F &&callback)
-	{
-		for (int cy = minCy; cy <= maxCy; ++cy)
-		{
-			iterateZCells(cx, cy, minCz, maxCz, callback);
-		}
-	}
-
-	template <typename F>
 	inline void forEachCellInAABB(const CellRange &range, F &&callback)
 	{
 		if (range.minCx > range.maxCx || range.minCy > range.maxCy || range.minCz > range.maxCz)
@@ -113,7 +98,13 @@ namespace {
 			return;
 		for (int cx = range.minCx; cx <= range.maxCx; ++cx)
 		{
-			iterateYZCells(cx, range.minCy, range.maxCy, range.minCz, range.maxCz, callback);
+			for (int cy = range.minCy; cy <= range.maxCy; ++cy)
+			{
+				for (int cz = range.minCz; cz <= range.maxCz; ++cz)
+				{
+					callback(cx, cy, cz);
+				}
+			}
 		}
 	}
 
@@ -182,120 +173,6 @@ namespace {
 		return entity.collisionBodyModel != nullptr && entity.renderBody != nullptr;
 	}
 
-	struct OBB {
-		Vector3 center;
-		Vector3 axes[3];
-		Vector3 extents; // half-widths
-	};
-
-	OBB getEntityOBB(const GameContext &context, const EntityData &entity, float t = 0.0f)
-	{
-		const CollisionModel &model = context.collisionBodyManager.getCollisionModel(
-			entity.collisionBodyModel->modelID
-		);
-		const Vector3 currentPos = entity.pos + entity.vel * t;
-		const Quaternion rot = entity.renderBody->rotation;
-		const Vector3 scale = entity.renderBody->scale;
-
-		const Vector3 boxMin = model.bounds.min;
-		const Vector3 boxMax = model.bounds.max;
-		const Vector3 localCenter = (boxMin + boxMax) * 0.5f;
-		const Vector3 extents = (boxMax - boxMin) * 0.5f * scale;
-
-		const Vector3 translationOffset = entity.renderBody->translation;
-		const Vector3 center = currentPos + Vector3RotateByQuaternion(translationOffset + localCenter * scale, rot);
-
-		const Matrix rotMat = QuaternionToMatrix(rot);
-		const Vector3 axes[3] = {
-			Vector3{rotMat.m0, rotMat.m1, rotMat.m2},
-			Vector3{rotMat.m4, rotMat.m5, rotMat.m6},
-			Vector3{rotMat.m8, rotMat.m9, rotMat.m10}
-		};
-
-		return OBB{center, {axes[0], axes[1], axes[2]}, extents};
-	}
-
-	bool testOBBOverlap(const OBB &a, const OBB &b)
-	{
-		constexpr float epsilon = 1e-5f;
-		Matrix R;
-		Matrix absR;
-		const Vector3 t = b.center - a.center;
-		const Vector3 tA = {
-			Vector3DotProduct(t, a.axes[0]),
-			Vector3DotProduct(t, a.axes[1]),
-			Vector3DotProduct(t, a.axes[2])
-		};
-
-		for (int i = 0; i < 3; ++i) {
-			for (int j = 0; j < 3; ++j) {
-				const float dot = Vector3DotProduct(a.axes[i], b.axes[j]);
-				*(&R.m0 + i * 4 + j) = dot;
-				*(&absR.m0 + i * 4 + j) = std::fabs(dot) + epsilon;
-			}
-		}
-
-		// Test axes L = A0, A1, A2
-		for (int i = 0; i < 3; ++i) {
-			const float ra = (&a.extents.x)[i];
-			const float rb = b.extents.x * (&absR.m0)[i * 4 + 0] +
-			                 b.extents.y * (&absR.m0)[i * 4 + 1] +
-			                 b.extents.z * (&absR.m0)[i * 4 + 2];
-			if (std::fabs((&tA.x)[i]) > ra + rb) return false;
-		}
-
-		// Test axes L = B0, B1, B2
-		for (int j = 0; j < 3; ++j) {
-			const float ra = a.extents.x * (&absR.m0)[0 * 4 + j] +
-			                 a.extents.y * (&absR.m0)[1 * 4 + j] +
-			                 a.extents.z * (&absR.m0)[2 * 4 + j];
-			const float rb = (&b.extents.x)[j];
-			const float tB = tA.x * (&R.m0)[0 * 4 + j] +
-			                 tA.y * (&R.m0)[1 * 4 + j] +
-			                 tA.z * (&R.m0)[2 * 4 + j];
-			if (std::fabs(tB) > ra + rb) return false;
-		}
-
-		// Test 9 cross products A_i x B_j
-		if (std::fabs(tA.z * R.m4 - tA.y * R.m8) >
-		    a.extents.y * absR.m8 + a.extents.z * absR.m4 +
-		    b.extents.y * absR.m2 + b.extents.z * absR.m1) return false;
-
-		if (std::fabs(tA.z * R.m5 - tA.y * R.m9) >
-		    a.extents.y * absR.m9 + a.extents.z * absR.m5 +
-		    b.extents.x * absR.m2 + b.extents.z * absR.m0) return false;
-
-		if (std::fabs(tA.z * R.m6 - tA.y * R.m10) >
-		    a.extents.y * absR.m10 + a.extents.z * absR.m6 +
-		    b.extents.x * absR.m1 + b.extents.y * absR.m0) return false;
-
-		if (std::fabs(tA.x * R.m8 - tA.z * R.m0) >
-		    a.extents.x * absR.m8 + a.extents.z * absR.m0 +
-		    b.extents.y * absR.m6 + b.extents.z * absR.m5) return false;
-
-		if (std::fabs(tA.x * R.m9 - tA.z * R.m1) >
-		    a.extents.x * absR.m9 + a.extents.z * absR.m1 +
-		    b.extents.x * absR.m6 + b.extents.z * absR.m4) return false;
-
-		if (std::fabs(tA.x * R.m10 - tA.z * R.m2) >
-		    a.extents.x * absR.m10 + a.extents.z * absR.m2 +
-		    b.extents.x * absR.m5 + b.extents.y * absR.m4) return false;
-
-		if (std::fabs(tA.y * R.m0 - tA.x * R.m4) >
-		    a.extents.x * absR.m4 + a.extents.y * absR.m0 +
-		    b.extents.y * absR.m10 + b.extents.z * absR.m9) return false;
-
-		if (std::fabs(tA.y * R.m1 - tA.x * R.m5) >
-		    a.extents.x * absR.m5 + a.extents.y * absR.m1 +
-		    b.extents.x * absR.m10 + b.extents.z * absR.m8) return false;
-
-		if (std::fabs(tA.y * R.m2 - tA.x * R.m6) >
-		    a.extents.x * absR.m6 + a.extents.y * absR.m2 +
-		    b.extents.x * absR.m9 + b.extents.y * absR.m8) return false;
-
-		return true;
-	}
-
 	MeshCollisionResult processMeshCollision(
 		const GameContext &context,
 		const EntityData &A,
@@ -303,70 +180,34 @@ namespace {
 		const CollisionInterval &interval
 	)
 	{
-		const bool AUsesMesh = usesMeshCollision(A);
-		const bool BUsesMesh = usesMeshCollision(B);
-		if (!AUsesMesh && !BUsesMesh)
-		{
+		const bool aMesh = usesMeshCollision(A);
+		const bool bMesh = usesMeshCollision(B);
+		if (!aMesh && !bMesh)
 			return MeshCollisionResult{false, std::nullopt};
-		}
 
-		const EntityData *meshEntity = nullptr;
-		const EntityData *sphereEntity = nullptr;
-		if (AUsesMesh && BUsesMesh)
+		if (aMesh && bMesh && !A.isStatic && !B.isStatic)
 		{
-			const float checkTime = std::max(interval.collisionStartDt, 0.0f);
-			const OBB obbA = getEntityOBB(context, A, checkTime);
-			const OBB obbB = getEntityOBB(context, B, checkTime);
-			if (!testOBBOverlap(obbA, obbB))
-			{
-				return MeshCollisionResult{true, std::nullopt};
-			}
-
-			meshEntity = (A.rad >= B.rad) ? &A : &B;
-			sphereEntity = (A.rad >= B.rad) ? &B : &A;
+			const CollisionModel &modelA = context.collisionBodyManager.getCollisionModel(A.collisionBodyModel->modelID);
+			const CollisionModel &modelB = context.collisionBodyManager.getCollisionModel(B.collisionBodyModel->modelID);
+			const CollisionMeshInstance instA{A.pos, A.pos + A.vel, A.renderBody->translation, A.renderBody->scale, A.renderBody->rotation};
+			const CollisionMeshInstance instB{B.pos, B.pos + B.vel, B.renderBody->translation, B.renderBody->scale, B.renderBody->rotation};
+			return MeshCollisionResult{true, testMeshAgainstMesh(modelA, instA, modelB, instB, interval)};
 		}
-		else
-		{
-			meshEntity = AUsesMesh ? &A : &B;
-			sphereEntity = AUsesMesh ? &B : &A;
 
-			const float t0 = std::max(interval.collisionStartDt, 0.0f);
-			const float t1 = std::min(interval.collisionEndDt, 1.0f);
-			const float midTime = (t0 + t1) * 0.5f;
-			const float halfDt = (t1 - t0) * 0.5f;
-
-			const OBB obbMesh = getEntityOBB(context, *meshEntity, midTime);
-			const Vector3 sphereCenter = sphereEntity->pos + sphereEntity->vel * midTime;
-			const Vector3 extents = {
-				sphereEntity->rad + std::fabs(sphereEntity->vel.x) * halfDt,
-				sphereEntity->rad + std::fabs(sphereEntity->vel.y) * halfDt,
-				sphereEntity->rad + std::fabs(sphereEntity->vel.z) * halfDt
-			};
-			const OBB obbSphere{sphereCenter, {Vector3{1,0,0}, Vector3{0,1,0}, Vector3{0,0,1}}, extents};
-			if (!testOBBOverlap(obbMesh, obbSphere))
-			{
-				return MeshCollisionResult{true, std::nullopt};
-			}
-		}
-		const CollisionModel &collisionModel = context.collisionBodyManager.getCollisionModel(
-			meshEntity->collisionBodyModel->modelID
-		);
-		const CollisionMeshInstance meshInstance{
-			meshEntity->pos,
-			meshEntity->pos + meshEntity->vel,
-			meshEntity->renderBody->translation,
-			meshEntity->renderBody->scale,
-			meshEntity->renderBody->rotation
+		const EntityData &meshEntity = (A.isStatic || (aMesh && !bMesh)) ? A : B;
+		const EntityData &sphereEntity = (&meshEntity == &A) ? B : A;
+		const CollisionModel &model = context.collisionBodyManager.getCollisionModel(meshEntity.collisionBodyModel->modelID);
+		const CollisionMeshInstance inst{
+			meshEntity.pos,
+			meshEntity.pos + meshEntity.vel,
+			meshEntity.renderBody->translation,
+			meshEntity.renderBody->scale,
+			meshEntity.renderBody->rotation
 		};
-		const std::optional<CollisionHit> hit = sweepSphereAgainstMesh(
-			collisionModel,
-			meshInstance,
-			sphereEntity->pos,
-			sphereEntity->vel,
-			sphereEntity->rad,
-			interval
-		);
-		return MeshCollisionResult{true, hit};
+		return MeshCollisionResult{
+			true,
+			sweepSphereAgainstMesh(model, inst, sphereEntity.pos, sphereEntity.vel, sphereEntity.bodyRad, interval)
+		};
 	}
 	EntityData createEntityData(
 		GameContext &context,
@@ -377,6 +218,7 @@ namespace {
 	{
 		const auto [collisionBodyModel, renderBody, assembly, owner] =
 			context.registry.try_get<collision::CollisionBodyModel, render::RenderBody, collision::Assembly, identity::Owner>(entity);
+		const bool isStatic = context.registry.any_of<physics::tag::Static>(entity);
 
 		const Vector3 velocity = position.value - position.prevValue;
 		float effectiveRadius = body.radius;
@@ -404,6 +246,7 @@ namespace {
 			position.prevValue,
 			velocity,
 			effectiveRadius,
+			body.radius,
 			effectiveRadius + velLen,
 			std::min(x0, x1) - effectiveRadius,
 			std::max(x0, x1) + effectiveRadius,
@@ -414,7 +257,8 @@ namespace {
 			assembly ? assembly->root : entt::null,
 			owner ? owner->root : entt::null,
 			collisionBodyModel,
-			renderBody
+			renderBody,
+			isStatic
 		};
 	}
 
@@ -470,7 +314,11 @@ namespace {
 			return;
 		}
 
+		if (A.isStatic && B.isStatic)
+			return;
 		if (A.assemblyRoot != entt::null && A.assemblyRoot == B.assemblyRoot)
+			return;
+		if (Vector3LengthSqr(A.vel) < epsilon && Vector3LengthSqr(B.vel) < epsilon)
 			return;
 		if (A.ownerRoot != entt::null && (A.ownerRoot == B.id || A.ownerRoot == B.assemblyRoot))
 			return;
@@ -540,7 +388,8 @@ namespace {
 		{
 			for (std::size_t j = i + 1; j < largeTargets.size(); ++j)
 			{
-				dispatchCollisionPair(context, largeTargets[i], largeTargets[j], dt);
+				if (testAABBOverlap(largeTargets[i], largeTargets[j]))
+					dispatchCollisionPair(context, largeTargets[i], largeTargets[j], dt);
 			}
 		}
 	}
