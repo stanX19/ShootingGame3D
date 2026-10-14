@@ -785,7 +785,25 @@ std::optional<CollisionHit> testMeshAgainstMesh(
 		return std::nullopt;
 
 	CollisionHit hitEnd;
-	if (checkAtTime(endDt, hitEnd))
-		return hitEnd;
-	return std::nullopt;
+	if (!checkAtTime(endDt, hitEnd))
+		return std::nullopt;
+
+	float low = startDt;
+	float high = endDt;
+	CollisionHit earliestHit = hitEnd;
+	for (int iter = 0; iter < 5; ++iter)
+	{
+		const float mid = (low + high) * 0.5f;
+		CollisionHit hitMid;
+		if (checkAtTime(mid, hitMid))
+		{
+			earliestHit = hitMid;
+			high = mid;
+		}
+		else
+		{
+			low = mid;
+		}
+	}
+	return earliestHit;
 }

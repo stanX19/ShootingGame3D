@@ -318,8 +318,6 @@ namespace {
 			return;
 		if (A.assemblyRoot != entt::null && A.assemblyRoot == B.assemblyRoot)
 			return;
-		if (Vector3LengthSqr(A.vel) < epsilon && Vector3LengthSqr(B.vel) < epsilon)
-			return;
 		if (A.ownerRoot != entt::null && (A.ownerRoot == B.id || A.ownerRoot == B.assemblyRoot))
 			return;
 		if (B.ownerRoot != entt::null && (B.ownerRoot == A.id || B.ownerRoot == A.assemblyRoot))
