@@ -2,6 +2,9 @@
 #include "asteroid_generator.hpp"
 #include "asteroid_big.hpp"
 #include "asteroid_small.hpp"
+#include "asteroid_faceted.hpp"
+#include "asteroid_ring.hpp"
+#include "asteroid_trench.hpp"
 
 #include <filesystem>
 #include <iostream>
@@ -11,7 +14,10 @@
 namespace {
 	enum class Profile {
 		Small,
-		Big
+		Big,
+		Faceted,
+		Ring,
+		Trench
 	};
 
 	struct Options {
@@ -62,8 +68,14 @@ namespace {
 						options.profile = Profile::Small;
 					} else if (std::string_view(value) == "big") {
 						options.profile = Profile::Big;
+					} else if (std::string_view(value) == "faceted") {
+						options.profile = Profile::Faceted;
+					} else if (std::string_view(value) == "ring" || std::string_view(value) == "cavern") {
+						options.profile = Profile::Ring;
+					} else if (std::string_view(value) == "trench" || std::string_view(value) == "claw") {
+						options.profile = Profile::Trench;
 					} else {
-						throw std::invalid_argument("Profile must be small or big");
+						throw std::invalid_argument("Profile must be small, big, faceted, ring, cavern, trench, or claw");
 					}
 					options.singleProfile = true;
 					continue;
@@ -78,15 +90,24 @@ namespace {
 			throw std::invalid_argument("Unknown option: " + std::string(argument));
 		}
 		if (!options.singleProfile) {
-			throw std::invalid_argument("--profile is required when using generator options");
+			throw std::invalid_argument("--profile is required with generator options");
 		}
 		return options;
 	}
 
 	gen_model::asteroid::Settings applyOverrides(Options options) {
-		auto settings = options.profile == Profile::Big
-			? gen_model::asteroid::big::settings()
-			: gen_model::asteroid::small::settings();
+		gen_model::asteroid::Settings settings;
+		if (options.profile == Profile::Big) {
+			settings = gen_model::asteroid::big::settings();
+		} else if (options.profile == Profile::Faceted) {
+			settings = gen_model::asteroid::faceted::settings();
+		} else if (options.profile == Profile::Ring) {
+			settings = gen_model::asteroid::ring::settings();
+		} else if (options.profile == Profile::Trench) {
+			settings = gen_model::asteroid::trench::settings();
+		} else {
+			settings = gen_model::asteroid::small::settings();
+		}
 		if (options.latitudeSegments > 0) settings.latitudeSegments = options.latitudeSegments;
 		if (options.longitudeSegments > 0) settings.longitudeSegments = options.longitudeSegments;
 		if (options.textureWidth > 0) settings.textureWidth = options.textureWidth;
@@ -101,9 +122,13 @@ int main(int argc, char** argv) {
 		const std::filesystem::path outputDirectory = options.outputDirectory;
 		if (options.singleProfile) {
 			const auto settings = applyOverrides(options);
-			const std::string basename = options.basename.empty()
-				? options.profile == Profile::Big ? "asteroid_big" : "asteroid_small"
-				: options.basename;
+			const std::string defaultBasename =
+				options.profile == Profile::Big ? "asteroid_big"
+				: options.profile == Profile::Faceted ? "asteroid_faceted"
+				: options.profile == Profile::Ring ? "asteroid_cavern"
+				: options.profile == Profile::Trench ? "asteroid_claw"
+				: "asteroid_small";
+			const std::string basename = options.basename.empty() ? defaultBasename : options.basename;
 			gen_model::writeAsteroidAssets(gen_model::asteroid::generate(settings), outputDirectory, basename);
 			std::cout << "Generated " << basename << " in " << outputDirectory.string() << '\n';
 			return 0;
@@ -112,7 +137,14 @@ int main(int argc, char** argv) {
 		gen_model::writeAsteroidAssets(smallAsset, outputDirectory, "generated_asteroid");
 		gen_model::writeAsteroidAssets(smallAsset, outputDirectory, "asteroid_small");
 		gen_model::writeAsteroidAssets(gen_model::asteroid::big::generate(), outputDirectory, "asteroid_big");
-		std::cout << "Generated generated_asteroid, asteroid_small, and asteroid_big assets in " << outputDirectory.string() << '\n';
+		gen_model::writeAsteroidAssets(gen_model::asteroid::faceted::generate(), outputDirectory, "asteroid_faceted");
+		const auto cavernAsset = gen_model::asteroid::ring::generate();
+		gen_model::writeAsteroidAssets(cavernAsset, outputDirectory, "asteroid_ring");
+		gen_model::writeAsteroidAssets(cavernAsset, outputDirectory, "asteroid_cavern");
+		const auto clawAsset = gen_model::asteroid::trench::generate();
+		gen_model::writeAsteroidAssets(clawAsset, outputDirectory, "asteroid_trench");
+		gen_model::writeAsteroidAssets(clawAsset, outputDirectory, "asteroid_claw");
+		std::cout << "Generated small, big, faceted, ring/cavern, and trench/claw asteroid assets in " << outputDirectory.string() << '\n';
 		return 0;
 	} catch (const std::exception& error) {
 		std::cerr << "gen_model: " << error.what() << '\n';

@@ -7,6 +7,13 @@
 
 namespace gen_model::asteroid {
 
+	enum class Shape {
+		Spherical,
+		Faceted,
+		Ring,
+		Trench
+	};
+
 	struct CraterBandSettings {
 		int count = 64;
 		float minRadius = 0.025f;
@@ -19,8 +26,11 @@ namespace gen_model::asteroid {
 
 	struct Settings {
 		std::uint32_t seed = 1337;
+		Shape shape = Shape::Spherical;
 		int latitudeSegments = 24;
 		int longitudeSegments = 36;
+		int ringSegments = 24;
+		int tubeSegments = 15;
 		float minRadius = 0.8f;
 		float maxRadius = 1.0f;
 		int textureWidth = 2048;
@@ -36,6 +46,8 @@ namespace gen_model::asteroid {
 		float macroFeatureFrequency = 2.5f;
 		float mediumFeatureFrequency = 12.0f;
 		float microFeatureFrequency = 48.0f;
+		float facetStrength = 0.5f;
+		float trenchDepth = 0.5f;
 	};
 
 	gen_model::gen_types::AssetData generate(const Settings& settings = {});

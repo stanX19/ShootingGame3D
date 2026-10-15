@@ -28,6 +28,9 @@ GEN_MODEL_CORE_SRCS := \
 	$(GEN_MODEL_DIR)/asteroid_generator.cpp \
 	$(GEN_MODEL_DIR)/asteroid_small.cpp \
 	$(GEN_MODEL_DIR)/asteroid_big.cpp \
+	$(GEN_MODEL_DIR)/asteroid_faceted.cpp \
+	$(GEN_MODEL_DIR)/asteroid_ring.cpp \
+	$(GEN_MODEL_DIR)/asteroid_trench.cpp \
 	$(GEN_MODEL_DIR)/spaceship_mesh.cpp \
 	$(GEN_MODEL_DIR)/spaceship_topology.cpp \
 	$(GEN_MODEL_DIR)/spaceship_design.cpp \

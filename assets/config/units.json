@@ -4,7 +4,7 @@
 		"baseRadFactor": 0.1,
 		"damage": 100,
 		"mass": 10000000,
-		"modelPath": "assets/Models/asteroid/asteroid_big.obj",
+		"modelPath": "assets/Models/asteroid/asteroid_faceted.obj",
 		"radiusMin": 7.5,
 		"radiusMax": 15.0,
 		"ringRadiusMax": 1000,
@@ -15,12 +15,28 @@
 		"maxCount": 6
 	},
 	"staticAsteroid": {
-		"big": {
+		"bigCavern": {
+			"sizeCategory": 4,
+			"minSize": 400.0,
+			"maxSize": 450.0,
+			"budget": 1,
+			"modelPath": "assets/Models/asteroid/asteroid_cavern.obj",
+			"damage": 50.0
+		},
+		"bigRound": {
 			"sizeCategory": 3,
-			"minSize": 300.0,
-			"maxSize": 350.0,
-			"budget": 4,
+			"minSize": 200.0,
+			"maxSize": 250.0,
+			"budget": 1,
 			"modelPath": "assets/Models/asteroid/asteroid_big.obj",
+			"damage": 50.0
+		},
+		"bigClaw": {
+			"sizeCategory": 3,
+			"minSize": 200.0,
+			"maxSize": 250.0,
+			"budget": 1,
+			"modelPath": "assets/Models/asteroid/asteroid_claw.obj",
 			"damage": 50.0
 		},
 		"medium": {
@@ -28,7 +44,7 @@
 			"minSize": 150.0,
 			"maxSize": 200.0,
 			"budget": 8,
-			"modelPath": "assets/Models/asteroid/asteroid_big.obj",
+			"modelPath": "assets/Models/asteroid/asteroid_faceted.obj",
 			"damage": 50.0
 		},
 		"small": {
@@ -36,7 +52,7 @@
 			"minSize": 50.0,
 			"maxSize": 100.0,
 			"budget": 14,
-			"modelPath": "assets/Models/asteroid/asteroid_big.obj",
+			"modelPath": "assets/Models/asteroid/asteroid_faceted.obj",
 			"damage": 40.0
 		}
 	},

@@ -309,9 +309,11 @@ static std::vector<CategoryDef> loadStaticCategories(const GameContext &context)
 	}
 	if (categories.empty()) {
 		categories = {
-			{"big", 3, 300.0f, 350.0f, 4, "assets/Models/asteroid/asteroid_big.obj", 50.0f},
-			{"medium", 2, 150.0f, 200.0f, 8, "assets/Models/asteroid/asteroid_big.obj", 50.0f},
-			{"small", 1, 50.0f, 100.0f, 14, "assets/Models/asteroid/asteroid_big.obj", 40.0f}
+			{"bigRound", 3, 300.0f, 350.0f, 2, "assets/Models/asteroid/asteroid_big.obj", 50.0f},
+			{"bigCavern", 3, 300.0f, 350.0f, 1, "assets/Models/asteroid/asteroid_cavern.obj", 50.0f},
+			{"bigClaw", 3, 300.0f, 350.0f, 1, "assets/Models/asteroid/asteroid_claw.obj", 50.0f},
+			{"medium", 2, 150.0f, 200.0f, 8, "assets/Models/asteroid/asteroid_faceted.obj", 50.0f},
+			{"small", 1, 50.0f, 100.0f, 14, "assets/Models/asteroid/asteroid_faceted.obj", 40.0f}
 		};
 	}
 	std::sort(categories.begin(), categories.end(), [](const CategoryDef &a, const CategoryDef &b) {
