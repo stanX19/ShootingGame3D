@@ -18,6 +18,10 @@ namespace collision {
 		entt::entity root = entt::null;
 	};
 
+	namespace tag {
+		struct SingleCollisionPerFrame {};
+	}
+
 } // namespace collision
 
 #endif // COMPONENTS_COLLISION_HPP

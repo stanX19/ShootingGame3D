@@ -15,6 +15,7 @@ void weapon::utils::assureBulletTypes(entt::registry &registry) {
 		effect::ExplodeOnDeath,
 		effect::InstantDamageOnDeath,
 		collision::CollisionBody,
+		collision::tag::SingleCollisionPerFrame,
 		render::RenderBody,
 		lifetime::Lifespan,
 		weapon::tag::Bullet,

@@ -287,6 +287,9 @@ static void assembleProjectileTags(
 	if (getBoolDef(def, "deathSound", false)) {
 		context.templateReg.emplace_or_replace<sound::DeathSound>(bullet, sound::RANDOM_EXPLOSION, std::min(1.0f, radius * 0.5f));
 	}
+	if (getBoolDef(def, "singleCollisionPerFrame", true)) {
+		context.templateReg.emplace_or_replace<collision::tag::SingleCollisionPerFrame>(bullet);
+	}
 }
 
 static void assembleProjectileKinematics(

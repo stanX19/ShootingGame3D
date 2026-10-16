@@ -35,6 +35,7 @@ namespace {
 		const collision::CollisionBodyModel *collisionBodyModel;
 		const render::RenderBody *renderBody;
 		bool isStatic;
+		bool singleCollisionPerFrame;
 	};
 
 	constexpr float epsilon = 0.000001f;
@@ -219,6 +220,7 @@ namespace {
 		const auto [collisionBodyModel, renderBody, assembly, owner] =
 			context.registry.try_get<collision::CollisionBodyModel, render::RenderBody, collision::Assembly, identity::Owner>(entity);
 		const bool isStatic = context.registry.any_of<physics::tag::Static>(entity);
+		const bool singleCollision = context.registry.any_of<collision::tag::SingleCollisionPerFrame>(entity);
 
 		const Vector3 velocity = position.value - position.prevValue;
 		float effectiveRadius = body.radius;
@@ -258,7 +260,8 @@ namespace {
 			owner ? owner->root : entt::null,
 			collisionBodyModel,
 			renderBody,
-			isStatic
+			isStatic,
+			singleCollision
 		};
 	}
 
@@ -295,11 +298,10 @@ namespace {
 		}
 	}
 
-	void dispatchCollisionPair(
-		GameContext &context,
+	std::optional<float> testCollisionPair(
+		const GameContext &context,
 		const EntityData &A,
-		const EntityData &B,
-		float dt
+		const EntityData &B
 	)
 	{
 		COLLISION_DIAG_INC(testPairCalls);
@@ -311,19 +313,19 @@ namespace {
 		if (dx * dx + dy * dy + dz * dz > maxDist * maxDist)
 		{
 			COLLISION_DIAG_INC(distanceRejects);
-			return;
+			return std::nullopt;
 		}
 
 		if (A.isStatic && B.isStatic)
-			return;
+			return std::nullopt;
 		if (A.assemblyRoot != entt::null && A.assemblyRoot == B.assemblyRoot)
-			return;
+			return std::nullopt;
 		if (A.ownerRoot != entt::null && (A.ownerRoot == B.id || A.ownerRoot == B.assemblyRoot))
-			return;
+			return std::nullopt;
 		if (B.ownerRoot != entt::null && (B.ownerRoot == A.id || B.ownerRoot == A.assemblyRoot))
-			return;
+			return std::nullopt;
 		if (A.ownerRoot != entt::null && A.ownerRoot == B.ownerRoot)
-			return;
+			return std::nullopt;
 
 		const float combinedRadius = A.rad + B.rad;
 		const std::optional<CollisionInterval> interval = calculateCollisionInterval(
@@ -334,18 +336,29 @@ namespace {
 			combinedRadius
 		);
 		if (!willCollide(interval, 1.0f))
-			return;
+			return std::nullopt;
 
 		COLLISION_DIAG_INC(broadphaseIntervalPasses);
 
 		const MeshCollisionResult meshCollision = processMeshCollision(context, A, B, *interval);
 		if (meshCollision.usesMeshNarrowPhase && !meshCollision.hit)
-			return;
+			return std::nullopt;
 
 		const float collisionDt = meshCollision.hit
 			? meshCollision.hit->collisionDt
 			: std::max(interval->collisionStartDt, 0.0f);
 
+		return collisionDt;
+	}
+
+	void enqueueCollisionPair(
+		GameContext &context,
+		const EntityData &A,
+		const EntityData &B,
+		float dt,
+		float collisionDt
+	)
+	{
 		context.dispatcher.enqueue<event::CollisionEvent>(event::CollisionEvent{
 			&context,
 			event::CollisionParty{A.id, A.pos + A.vel * collisionDt, A.vel / dt},
@@ -353,6 +366,20 @@ namespace {
 			dt,
 			collisionDt
 		});
+	}
+
+	void dispatchCollisionPair(
+		GameContext &context,
+		const EntityData &A,
+		const EntityData &B,
+		float dt
+	)
+	{
+		const std::optional<float> hitDt = testCollisionPair(context, A, B);
+		if (!hitDt)
+			return;
+
+		enqueueCollisionPair(context, A, B, dt, *hitDt);
 	}
 
 	inline bool testAABBOverlap(const EntityData &a, const EntityData &b)
@@ -440,7 +467,57 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt)
 		const float pSpanY = proj.maxY - proj.minY;
 		const float pSpanZ = proj.maxZ - proj.minZ;
 		constexpr float MAX_PROJ_GRID_SPAN = MAX_CELL_SPAN * CELL_SIZE;
-		if (pSpanX > MAX_PROJ_GRID_SPAN || pSpanY > MAX_PROJ_GRID_SPAN || pSpanZ > MAX_PROJ_GRID_SPAN)
+
+		if (proj.singleCollisionPerFrame)
+		{
+			const EntityData *earliestTarget = nullptr;
+			float earliestDt = std::numeric_limits<float>::infinity();
+
+			auto checkCandidate = [&](const EntityData &tgt) {
+				const std::optional<float> hitDt = testCollisionPair(context, proj, tgt);
+				if (!hitDt)
+					return;
+				if (*hitDt < earliestDt)
+				{
+					earliestDt = *hitDt;
+					earliestTarget = &tgt;
+				}
+			};
+
+			if (pSpanX > MAX_PROJ_GRID_SPAN || pSpanY > MAX_PROJ_GRID_SPAN || pSpanZ > MAX_PROJ_GRID_SPAN)
+			{
+				for (const auto &tgt : targets)
+				{
+					if (testAABBOverlap(proj, tgt))
+						checkCandidate(tgt);
+				}
+			}
+			else
+			{
+				grid.queryFiltered(
+					getCellRange(proj),
+					[](uint32_t) { return true; },
+					[&](uint32_t j) { checkCandidate(targets[j]); }
+				);
+			}
+
+			for (const auto &large : largeTargets)
+			{
+				if (testAABBOverlap(proj, large))
+					checkCandidate(large);
+			}
+
+			if (earliestTarget != nullptr)
+			{
+				enqueueCollisionPair(context, proj, *earliestTarget, dt, earliestDt);
+				auto *pos = context.registry.try_get<physics::Position>(proj.id);
+				if (pos != nullptr)
+				{
+					pos->value = proj.pos + proj.vel * earliestDt;
+				}
+			}
+		}
+		else if (pSpanX > MAX_PROJ_GRID_SPAN || pSpanY > MAX_PROJ_GRID_SPAN || pSpanZ > MAX_PROJ_GRID_SPAN)
 		{
 			testWideProjectileTargets(context, proj, targets, dt);
 		}
@@ -453,10 +530,13 @@ void systems::DetectEntityCollision::update(GameContext& context, float dt)
 			);
 		}
 
-		for (const auto &large : largeTargets)
+		if (!proj.singleCollisionPerFrame)
 		{
-			if (testAABBOverlap(proj, large))
-				dispatchCollisionPair(context, proj, large, dt);
+			for (const auto &large : largeTargets)
+			{
+				if (testAABBOverlap(proj, large))
+					dispatchCollisionPair(context, proj, large, dt);
+			}
 		}
 	}
 }

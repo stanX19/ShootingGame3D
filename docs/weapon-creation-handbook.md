@@ -154,6 +154,7 @@ All visual weapon effects align with the canonical 3-color palette:
 | `suicidal` | `boolean` | `false` | Detonates automatically upon reaching target proximity. |
 | `rotationVelocity`| `float` | `0.0` | Constant axial spin rate around travel axis (rad/sec). |
 | `syncModelRot` | `boolean` | `false` | Automatically aligns 3D model orientation to flight velocity. |
+| `singleCollisionPerFrame` | `boolean` | `true` | When true (default), projectile stops at earliest contact. Set to `false` to pierce multiple targets per frame. |
 
 ### 3.3 Visual & Model Parameters
 

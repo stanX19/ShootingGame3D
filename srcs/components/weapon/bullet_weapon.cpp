@@ -4,6 +4,7 @@
 #include "components/faction.hpp"
 #include "components/sound.hpp"
 #include "components/identity.hpp"
+#include "components/collision.hpp"
 #include "game_config.hpp"
 #include <string>
 
@@ -39,6 +40,7 @@ namespace
 		context.templateReg.emplace<render::ModelStrech>(bullet, 1.0f);
 		context.templateReg.emplace<lifetime::DisappearBound>(bullet, bulletBound * -1, bulletBound);
 		context.templateReg.emplace<sound::HitSound>(bullet, sound::RANDOM_BULLET_HIT, 0.4f);
+		context.templateReg.emplace<collision::tag::SingleCollisionPerFrame>(bullet);
 
 		const Color trailColor = color_utils::getWeaponColor(weaponCfg, cfg, "bullet", "trailColor", GRAY);
 		context.templateReg.emplace<effect::HasSimpleTrail>(bullet, 0.15f, trailColor, 0.05f, 2, 0.5f);

@@ -1,8 +1,8 @@
 {
     "shipId": "basic",
-    "specialWeapon": "missileBasic",
+    "specialWeapon": "nuke",
     "turretWeapons": [
-        "basic",
-        "basic"
+        "torpedo",
+        "torpedo"
     ]
 }

@@ -18,7 +18,7 @@ Every ECS component belongs to a cohesive domain header under `headers/component
 | `combat.hpp` | `combat` | `HP`, `HPRegen`, `EnergyShield`, `EnergyShieldRegen`, `Damage`, `DelayedDamage`, `DamageContributors` | `Targetable` | Vitality, health regeneration, and damage payloads. |
 | `weapon.hpp` | `weapon` | `Weapon`, `Ammo`, `AmmoRegen`, `AmmoReload`, `AimDirection`, `AimTarget`, `ChargedWeapon`, `ExtendFireDuration`, `ExtendFireRequest`, `JustFired`, `WeaponCooldown`, `WeaponName`, `WeaponParent` | `IsWeapon`, `AIControlledAim`, `PlayerControlledFire`, `AIControlledFire`, `Bullet`, `Missile`, `Kinetic`, `Energy`, `Lazer`, etc. | Weapon state, aiming, ammunition, and projectile tags. |
 | `render.hpp` | `render` | `RenderBody`, `ModelStrech`, `RadiusExpand` | `LightSource`, `Shaded`, `SkyBox`, `RotationSyncModel`, `AimDirectionSyncModel`, `VelocitySyncModelRot` | Visual meshes, rendering transforms, and model sync tags. |
-| `collision.hpp` | `collision` | `CollisionBody`, `CollisionBodyModel` | *(none)* | Collision spheres and mesh proxy references. |
+| `collision.hpp` | `collision` | `CollisionBody`, `CollisionBodyModel`, `Assembly` | `SingleCollisionPerFrame` | Collision spheres, mesh proxy references, and contact filtering tags. |
 | `anchor.hpp` | `anchor` | `PositionAnchor`, `RotationAnchor`, `DeathAnchor` | `GetVelOnAnchorDeath` | Parent-relative attachment and hierarchy. |
 | `score.hpp` | `score` | `Score`, `ScoreParent`, `KilledScore` | *(none)* | Scoring progression, attribution, and kill bounties. |
 | `lifetime.hpp` | `lifetime` | `Lifespan`, `DisappearBound` | *(none)* | Temporal duration and spatial arena boundary cleanup. |

@@ -3,6 +3,7 @@
 #include "utils/color_utils.hpp"
 #include "components/sound.hpp"
 #include "components/effect.hpp"
+#include "components/collision.hpp"
 #include "game_config.hpp"
 #include <algorithm>
 
@@ -107,6 +108,7 @@ namespace
 		context.templateReg.emplace<lifetime::Lifespan>(missile, lifetime::Lifespan{lifespan});
 		context.templateReg.emplace<sound::DeathSound>(missile, sound::RANDOM_EXPLOSION, std::min(1.0f, rad / 1.0f * 0.5f));
 		context.templateReg.emplace<physics::Mass>(missile, mass);
+		context.templateReg.emplace<collision::tag::SingleCollisionPerFrame>(missile);
 		return missile;
 	}
 

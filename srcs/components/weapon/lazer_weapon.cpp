@@ -2,6 +2,7 @@
 #include "utils.hpp"
 #include "components/sound.hpp"
 #include "components/identity.hpp"
+#include "components/collision.hpp"
 #include "game_config.hpp"
 
 
@@ -50,6 +51,7 @@ namespace
 		context.templateReg.emplace<render::RenderBody>(bullet, render::RenderBody{model, color, rad});
 		context.templateReg.emplace<lifetime::DisappearBound>(bullet, lazerBound * -1, lazerBound);
 		context.templateReg.emplace<sound::HitSound>(bullet, sound::RANDOM_LAZER_HIT, 0.3f);
+		context.templateReg.emplace<collision::tag::SingleCollisionPerFrame>(bullet);
 		return bullet;
 	}
 
