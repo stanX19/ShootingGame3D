@@ -183,17 +183,20 @@ namespace {
 			return;
 
 		const float prevHp = hpPtr->value;
-		float remainingDmg = dmgPtr->value;
+		const float damage = dmgPtr->value;
+		float remainingDmg = damage;
 
 		// Use shield to block if it's an energy weapon
-		if (registry.all_of<weapon::tag::Energy>(killer.id) && shieldPtr && shieldPtr->hp > 0) {
+		if (registry.all_of<weapon::tag::Energy>(killer.id) && shieldPtr && shieldPtr->hp > 0.0f) {
 			if (shieldPtr->hp > remainingDmg) {  // Can block all damage
 				shieldPtr->hp -= remainingDmg;
 				shieldPtr->activeTimer = shieldPtr->activeDuration;
-				return;
+				remainingDmg = 0.0f;
+			} else {
+				remainingDmg -= shieldPtr->hp;  // Cannot block all damage
+				shieldPtr->hp = 0.0f;
+				shieldPtr->activeTimer = shieldPtr->activeDuration;
 			}
-			remainingDmg -= shieldPtr->hp;  // Cannot block all damage
-			shieldPtr->hp = 0;
 		}
 
 		hpPtr->value -= remainingDmg;
@@ -201,8 +204,8 @@ namespace {
 		const bool isKill = (prevHp > 0.0f && hpPtr->value <= 0.0f);
 		const auto *attackerOwner = evt.context->registry.try_get<identity::Owner>(killer.id);
 		const entt::entity rootAttacker = attackerOwner ? attackerOwner->root : killer.id;
-		recordAttackerContribution(evt, victim.id, rootAttacker, remainingDmg);
-		tryReportPlayerDamage(evt, victim, rootAttacker, remainingDmg, isKill);
+		recordAttackerContribution(evt, victim.id, rootAttacker, damage);
+		tryReportPlayerDamage(evt, victim, rootAttacker, damage, isKill);
 
 		const bool isEnergy = registry.all_of<weapon::tag::Energy>(killer.id);
 		const Vector3 impactDir = (Vector3LengthSqr(killer.vel) > 0.01f)
@@ -210,7 +213,7 @@ namespace {
 			: ((Vector3LengthSqr(Vector3Subtract(victim.pos, killer.pos)) > 0.01f)
 				? Vector3Normalize(Vector3Subtract(victim.pos, killer.pos))
 				: Vector3{0.0f, 0.0f, 1.0f});
-		evt.context->hudManager.reportImpact(victim.id, remainingDmg, impactDir, isEnergy);
+		evt.context->hudManager.reportImpact(victim.id, damage, impactDir, isEnergy);
 
 		if (isKill) {
 			evt.context->dispatcher.enqueue<event::KillEvent>(event::KillEvent{
@@ -222,7 +225,8 @@ namespace {
 		}
 		
 		// Try to spawn debris after applying damage
-		trySpawnDebris(evt.context, victim, killer);
+		if (remainingDmg > 0.0f)
+			trySpawnDebris(evt.context, victim, killer);
 	}
 
 	void handleCollisionDamage(const event::CollisionEvent &evt) {

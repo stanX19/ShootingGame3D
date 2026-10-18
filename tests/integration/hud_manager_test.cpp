@@ -1052,3 +1052,101 @@ TEST_CASE("Events: Kinetic bullet collision triggers screen shake via HudManager
 	CHECK(context.hudManager.getActiveShakeCount() == 1);
 	CHECK(context.hudManager.getActiveShakes()[0].magnitude <= 0.06f);
 }
+
+TEST_CASE("Combat: Energy weapon damaging shields reports full damage number and aggregates", "[integration][hud][shield]") {
+	GameContext context;
+	const entt::entity player = context.registry.create();
+	context.currentPlayer = player;
+	context.hudManager.setObservedEntity(player);
+
+	const entt::entity target = context.registry.create();
+	context.registry.emplace<physics::Position>(target, physics::Position{Vector3Zeros});
+	context.registry.emplace<combat::tag::Targetable>(target);
+	context.registry.emplace<identity::Name>(target, "shielded_target");
+	context.registry.emplace<combat::HP>(target, combat::HP{100.0f});
+	context.registry.emplace<combat::EnergyShield>(target, combat::EnergyShield{100.0f});
+
+	event::Listener listener;
+	event::utils::hookAllListeners(context);
+
+	// Hit 1: Energy weapon deals 40 damage, fully blocked by shield (100 -> 60 shield HP, 100 HP remains)
+	const entt::entity laserA = context.registry.create();
+	context.registry.emplace<weapon::tag::Bullet>(laserA);
+	context.registry.emplace<weapon::tag::Energy>(laserA);
+	context.registry.emplace<combat::Damage>(laserA, combat::Damage{40.0f});
+	context.registry.emplace<identity::Owner>(laserA, player);
+
+	event::CollisionEvent hitA{&context, event::CollisionParty{laserA, Vector3Zeros, Vector3Zeros}, event::CollisionParty{target, Vector3Zeros, Vector3Zeros}, 0.016f, 0.0f};
+	listener.handleCollisionEvent(hitA);
+
+	const auto *shieldAfterA = context.registry.try_get<combat::EnergyShield>(target);
+	const auto *hpAfterA = context.registry.try_get<combat::HP>(target);
+	REQUIRE(shieldAfterA != nullptr);
+	REQUIRE(hpAfterA != nullptr);
+	CHECK(shieldAfterA->hp == Catch::Approx(60.0f));
+	CHECK(hpAfterA->value == Catch::Approx(100.0f));
+
+	context.dispatcher.update();
+	context.hudManager.update(0.016f, context);
+
+	// Damage number must be reported for shield damage (40 damage)
+	REQUIRE(context.hudManager.getActiveDamageNumberCount() == 1);
+	CHECK(context.hudManager.getActiveDamageNumbers()[0].totalDamage == Catch::Approx(40.0f));
+	CHECK(context.hudManager.getActiveDamageNumbers()[0].hitType == HitType::NORMAL);
+
+	// Hit 2: Energy weapon deals 80 damage (60 absorbed by shield -> 0 shield HP, 20 penetrates to HP -> 80 HP)
+	const entt::entity laserB = context.registry.create();
+	context.registry.emplace<weapon::tag::Bullet>(laserB);
+	context.registry.emplace<weapon::tag::Energy>(laserB);
+	context.registry.emplace<combat::Damage>(laserB, combat::Damage{80.0f});
+	context.registry.emplace<identity::Owner>(laserB, player);
+
+	event::CollisionEvent hitB{&context, event::CollisionParty{laserB, Vector3Zeros, Vector3Zeros}, event::CollisionParty{target, Vector3Zeros, Vector3Zeros}, 0.016f, 0.0f};
+	listener.handleCollisionEvent(hitB);
+
+	CHECK(shieldAfterA->hp == Catch::Approx(0.0f));
+	CHECK(hpAfterA->value == Catch::Approx(80.0f));
+
+	context.dispatcher.update();
+	context.hudManager.update(0.016f, context);
+
+	// Damage number must aggregate the rapid hits (40 + 80 = 120 damage)
+	REQUIRE(context.hudManager.getActiveDamageNumberCount() == 1);
+	CHECK(context.hudManager.getActiveDamageNumbers()[0].totalDamage == Catch::Approx(120.0f));
+	CHECK(context.hudManager.getActiveDamageNumbers()[0].hitType == HitType::NORMAL);
+}
+
+TEST_CASE("Combat: Energy weapon lethal overkill through shield triggers KILL damage number", "[integration][hud][shield]") {
+	GameContext context;
+	const entt::entity player = context.registry.create();
+	context.currentPlayer = player;
+	context.hudManager.setObservedEntity(player);
+
+	const entt::entity target = context.registry.create();
+	context.registry.emplace<physics::Position>(target, physics::Position{Vector3Zeros});
+	context.registry.emplace<combat::tag::Targetable>(target);
+	context.registry.emplace<identity::Name>(target, "shielded_target");
+	context.registry.emplace<combat::HP>(target, combat::HP{40.0f});
+	context.registry.emplace<combat::EnergyShield>(target, combat::EnergyShield{30.0f});
+
+	event::Listener listener;
+	event::utils::hookAllListeners(context);
+
+	// Hit with 100 energy damage (30 shield + 40 HP = 70 effective health -> lethal)
+	const entt::entity laser = context.registry.create();
+	context.registry.emplace<weapon::tag::Bullet>(laser);
+	context.registry.emplace<weapon::tag::Energy>(laser);
+	context.registry.emplace<combat::Damage>(laser, combat::Damage{100.0f});
+	context.registry.emplace<identity::Owner>(laser, player);
+
+	event::CollisionEvent hit{&context, event::CollisionParty{laser, Vector3Zeros, Vector3Zeros}, event::CollisionParty{target, Vector3Zeros, Vector3Zeros}, 0.016f, 0.0f};
+	listener.handleCollisionEvent(hit);
+
+	context.dispatcher.update();
+	context.hudManager.update(0.016f, context);
+
+	REQUIRE(context.hudManager.getActiveDamageNumberCount() == 1);
+	CHECK(context.hudManager.getActiveDamageNumbers()[0].totalDamage == Catch::Approx(100.0f));
+	CHECK(context.hudManager.getActiveDamageNumbers()[0].hitType == HitType::KILL);
+}
+
