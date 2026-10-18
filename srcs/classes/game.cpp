@@ -51,6 +51,10 @@ EngineState Game::run() {
         m_systemAiShootControl.update(m_context, dt);
         m_systemProcessMoveRequest.update(m_context, dt);
 
+        // move before weapon fire, bullets will spawn with initial movement instead
+        m_systemEntityMovement.update(m_context, dt);
+        m_systemEntityAnchor.update(m_context, dt);
+
         m_systemAmmoReload.update(m_context, dt);
         m_systemBulletTargetAim.update(m_context, dt);
         m_systemWeaponParentControlAim.update(m_context, dt);
@@ -62,8 +66,6 @@ EngineState Game::run() {
         m_systemWeaponShoot.update(m_context, dt);
         m_systemWeaponUpdateFireStatus.update(m_context, dt);
 
-        m_systemEntityMovement.update(m_context, dt);
-        m_systemEntityAnchor.update(m_context, dt);
         m_systemEntityTransformation.update(m_context, dt);
         m_systemSyncModelRotation.update(m_context, dt);
         m_systemUpdateTrails.update(m_context, dt);

@@ -1,10 +1,10 @@
 {
-    "shipId": "fighter",
-    "specialWeapon": "flares",
+    "shipId": "heavy_quad",
+    "specialWeapon": "missileBasic",
     "turretWeapons": [
-        "lazerMachineGun",
-        "lazerMachineGun",
-        "lazerMachineGun",
-        "lazerMachineGun"
+        "deletor",
+        "deletor",
+        "deletor",
+        "deletor"
     ]
 }

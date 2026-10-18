@@ -352,6 +352,8 @@ int main() {
 		systems::AiMoveControl{}.update(context, dt);
 		systems::AiShootControl{}.update(context, dt);
 		systems::ProcessMoveRequest{}.update(context, dt);
+		systems::EntityMovement{}.update(context, dt);
+		systems::EntityAnchor{}.update(context, dt);
 		systems::AmmoReload{}.update(context, dt);
 		systems::BulletTargetAim{}.update(context, dt);
 		systems::WeaponParentControlAim{}.update(context, dt);
@@ -362,8 +364,6 @@ int main() {
 		systems::WeaponUpdateCharged{}.update(context, dt);
 		systems::WeaponShoot{}.update(context, dt);
 		systems::WeaponUpdateFireStatus{}.update(context, dt);
-		systems::EntityMovement{}.update(context, dt);
-		systems::EntityAnchor{}.update(context, dt);
 		systems::EntityTransformation{}.update(context, dt);
 		systems::DetectEntityCollision{}.update(context, dt);
 		context.dispatcher.update();

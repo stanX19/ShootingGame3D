@@ -71,7 +71,7 @@ void systems::WeaponShoot::firingStatusPostprocessing(GameContext &context, floa
 	}
 }
 
-void systems::WeaponShoot::shootBullets(GameContext &context, [[maybe_unused]] float dt)
+void systems::WeaponShoot::shootBullets(GameContext &context, float dt)
 {
 	auto view = context.registry.view<weapon::Weapon, physics::Position, weapon::AimDirection, weapon::tag::IsFiring>();
 
@@ -118,8 +118,10 @@ void systems::WeaponShoot::shootBullets(GameContext &context, [[maybe_unused]] f
 				rad = context.registry.get<collision::CollisionBody>(entity).radius + context.templateReg.get<collision::CollisionBody>(weapon.bulletTemplate).radius + 1.0f;
 
 			const entt::entity bullet = entt_utils::cloneEntity(context.templateReg, weapon.bulletTemplate, context.registry);
-			context.registry.emplace_or_replace<physics::Position>(bullet, physics::Position{pos + dir * (rad + 0.1f)});
-			context.registry.emplace_or_replace<physics::Velocity>(bullet, physics::Velocity{dir * weapon.bulletData.speed + shooterVel});
+			const Vector3 muzzlePos = pos + dir * (rad + 0.1f);
+			const Vector3 bulletVel = dir * weapon.bulletData.speed + shooterVel;
+			context.registry.emplace_or_replace<physics::Position>(bullet, physics::Position{muzzlePos + bulletVel * dt, muzzlePos});
+			context.registry.emplace_or_replace<physics::Velocity>(bullet, physics::Velocity{bulletVel});
 			context.registry.emplace_or_replace<identity::Owner>(bullet, identity::Owner{rootShooter});
 			context.registry.emplace_or_replace<faction::Faction>(bullet, faction);
 		}

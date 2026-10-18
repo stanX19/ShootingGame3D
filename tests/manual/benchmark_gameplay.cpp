@@ -310,6 +310,9 @@ int main() {
 		runProfiled<SYS_AI_SHOOT_CONTROL>(metrics, isProfiling, [&]() { sysAiShootControl.update(context, dt); });
 		runProfiled<SYS_PROCESS_MOVE_REQUEST>(metrics, isProfiling, [&]() { sysProcessMoveRequest.update(context, dt); });
 
+		runProfiled<SYS_ENTITY_MOVEMENT>(metrics, isProfiling, [&]() { sysEntityMovement.update(context, dt); });
+		runProfiled<SYS_ENTITY_ANCHOR>(metrics, isProfiling, [&]() { sysEntityAnchor.update(context, dt); });
+
 		runProfiled<SYS_AMMO_RELOAD>(metrics, isProfiling, [&]() { sysAmmoReload.update(context, dt); });
 		runProfiled<SYS_BULLET_TARGET_AIM>(metrics, isProfiling, [&]() { sysBulletTargetAim.update(context, dt); });
 		runProfiled<SYS_WEAPON_PARENT_CONTROL_AIM>(metrics, isProfiling, [&]() { sysWeaponParentControlAim.update(context, dt); });
@@ -321,8 +324,6 @@ int main() {
 		runProfiled<SYS_WEAPON_SHOOT>(metrics, isProfiling, [&]() { sysWeaponShoot.update(context, dt); });
 		runProfiled<SYS_WEAPON_UPDATE_FIRE_STATUS>(metrics, isProfiling, [&]() { sysWeaponUpdateFireStatus.update(context, dt); });
 
-		runProfiled<SYS_ENTITY_MOVEMENT>(metrics, isProfiling, [&]() { sysEntityMovement.update(context, dt); });
-		runProfiled<SYS_ENTITY_ANCHOR>(metrics, isProfiling, [&]() { sysEntityAnchor.update(context, dt); });
 		runProfiled<SYS_ENTITY_TRANSFORMATION>(metrics, isProfiling, [&]() { sysEntityTransformation.update(context, dt); });
 
 		runProfiled<SYS_DETECT_COLLISION>(metrics, isProfiling, [&]() { sysDetectEntityCollision.update(context, dt); });
