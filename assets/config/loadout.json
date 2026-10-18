@@ -1,8 +1,10 @@
 {
-    "shipId": "basic",
-    "specialWeapon": "nuke",
+    "shipId": "fighter",
+    "specialWeapon": "flares",
     "turretWeapons": [
-        "torpedo",
-        "torpedo"
+        "lazerMachineGun",
+        "lazerMachineGun",
+        "lazerMachineGun",
+        "lazerMachineGun"
     ]
 }

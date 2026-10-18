@@ -10,8 +10,12 @@ out vec4 finalColor;
 uniform vec3 lightColor;
 uniform vec4 colDiffuse;
 uniform sampler2D texture0;
+uniform sampler2D texture1;
 uniform sampler2D texture2;
 uniform int normalMapAvailable;
+uniform int hasEmissionMap;
+uniform int isShaded;
+uniform float glowIntensity;
 
 vec3 getSurfaceNormal(vec3 geometricNormal) {
 	if (normalMapAvailable == 0)
@@ -33,20 +37,24 @@ vec3 getSurfaceNormal(vec3 geometricNormal) {
 }
 
 void main() {
-	vec3 norm = getSurfaceNormal(normalize(fragNormal));
-	vec3 lightDir = normalize(fragLightDir);
-
 	vec4 texelColor = texture(texture0, fragTexCoord);
-
 	vec4 baseColor = texelColor * colDiffuse;
 
-	float diff = max(dot(norm, lightDir), 0.0);  // how much direct light
-	vec3 diffuse = diff * lightColor;
+	vec3 rgb = baseColor.rgb;
+	if (isShaded == 1) {
+		vec3 norm = getSurfaceNormal(normalize(fragNormal));
+		vec3 lightDir = normalize(fragLightDir);
+		float diff = max(dot(norm, lightDir), 0.0);  // how much direct light
+		vec3 diffuse = diff * lightColor;
+		vec3 ambientLight = 0.1 * lightColor;
+		vec3 lightingEffect = (ambientLight + diffuse) * baseColor.rgb;
+		rgb = mix(baseColor.rgb, lightingEffect, 0.6);  // 60% original color, 40% lighting
+	}
 
-	vec3 ambientLight = 0.1 * lightColor;
+	float emission = glowIntensity;
+	if (hasEmissionMap == 1) {
+		emission = max(emission, texture(texture1, fragTexCoord).r);
+	}
 
-	vec3 lightingEffect = (ambientLight + diffuse) * baseColor.rgb;
-	vec3 result = mix(baseColor.rgb, lightingEffect, 0.6);  // 60% original color, 40% lighting 
-
-	finalColor = vec4(result, baseColor.a);
+	finalColor = vec4(rgb, emission);
 }

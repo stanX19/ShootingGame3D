@@ -1,9 +1,11 @@
 {
+    "bloomIntensity": 1.0,
+    "bloomRadius": 4.099999904632568,
     "controlSensitivity": 0.4899999797344208,
     "controlSensitivityCurve": "smoothstep",
     "screenShakeMagnitude": 0.5,
     "showDamageNumbers": true,
-    "showHPBar": true,
+    "showHPBar": false,
     "showKillLogs": true,
     "showToasts": true,
     "spawnRandomUnitOnRespawn": false

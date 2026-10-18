@@ -97,6 +97,8 @@ void GameConfig::initConstants() {
 	settings.controlSensitivity = Clamp(
 		getFloat("settings.controlSensitivity", 1.0f), 0.01f, 1.0f
 	);
+	settings.bloomIntensity = getFloat("settings.bloomIntensity", 2.5f);
+	settings.bloomRadius = getFloat("settings.bloomRadius", 1.5f);
 	loadout.turretWeapons = getStringArray("loadout.turretWeapons", {});
 	loadout.specialWeapon = getString(
 		"loadout.specialWeapon",

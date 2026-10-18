@@ -36,16 +36,23 @@ Renderer::~Renderer()
 		m_defaultShader = {0, nullptr};
 	}
 
-	if (m_instancedShader.id > 0 && m_instancedShader.id != rlGetShaderIdDefault())
-	{
-		UnloadShader(m_instancedShader);
-		m_instancedShader = {0, nullptr};
-	}
 
 	if (m_instancedLightedShader.id > 0 && m_instancedLightedShader.id != rlGetShaderIdDefault())
 	{
 		UnloadShader(m_instancedLightedShader);
 		m_instancedLightedShader = {0, nullptr};
+	}
+
+	if (m_bloomShader.id > 0 && m_bloomShader.id != rlGetShaderIdDefault())
+	{
+		UnloadShader(m_bloomShader);
+		m_bloomShader = {0, nullptr};
+	}
+
+	if (m_sceneTarget.id > 0)
+	{
+		UnloadRenderTexture(m_sceneTarget);
+		m_sceneTarget = RenderTexture2D{};
 	}
 }
 
@@ -70,17 +77,6 @@ void Renderer::loadShaderWithFallback()
 		m_skyboxShader = LoadShader(NULL, NULL);
 	}
 
-	m_instancedShader = LoadShader("shaders/instanced.vs", "shaders/instanced.fs");
-	if (m_instancedShader.id == 0)
-	{
-		TraceLog(LOG_WARNING, "Instanced shader failed to load. Using default shader.");
-		m_instancedShader = LoadShader(NULL, NULL);
-	}
-	else
-	{
-		m_instancedShader.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(m_instancedShader, "mvp");
-		m_instancedShader.locs[SHADER_LOC_VERTEX_INSTANCE_TX] = GetShaderLocationAttrib(m_instancedShader, "instanceTransform");
-	}
 
 	m_instancedLightedShader = LoadShader("shaders/instanced_sunlight.vs", "shaders/sunlight.fs");
 	if (m_instancedLightedShader.id == 0)
@@ -93,6 +89,13 @@ void Renderer::loadShaderWithFallback()
 		m_instancedLightedShader.locs[SHADER_LOC_MATRIX_MVP] = GetShaderLocation(m_instancedLightedShader, "mvp");
 		m_instancedLightedShader.locs[SHADER_LOC_VERTEX_INSTANCE_TX] = GetShaderLocationAttrib(m_instancedLightedShader, "instanceTransform");
 	}
+
+	m_bloomShader = LoadShader(NULL, "shaders/bloom.fs");
+	if (m_bloomShader.id == 0)
+	{
+		TraceLog(LOG_WARNING, "Bloom shader failed to load. Using default shader.");
+		m_bloomShader = LoadShader(NULL, NULL);
+	}
 }
 
 void Renderer::setupShaderUniforms()
@@ -100,6 +103,8 @@ void Renderer::setupShaderUniforms()
 	m_lightPosLoc = GetShaderLocation(m_lightedShader, "lightPosition");
 	m_lightColorLoc = GetShaderLocation(m_lightedShader, "lightColor");
 	m_normalMapAvailableLoc = GetShaderLocation(m_lightedShader, "normalMapAvailable");
+	m_isShadedLoc = GetShaderLocation(m_lightedShader, "isShaded");
+	m_glowIntensityLoc = GetShaderLocation(m_lightedShader, "glowIntensity");
 
 	Vector3 lightPos = { 100000, 100000, 100000 };
 	SetShaderValue(m_lightedShader, m_lightPosLoc, &lightPos, SHADER_UNIFORM_VEC3);
@@ -109,11 +114,20 @@ void Renderer::setupShaderUniforms()
 
 	if (m_instancedLightedShader.id > 0)
 	{
-		int instLightPosLoc = GetShaderLocation(m_instancedLightedShader, "lightPosition");
-		int instLightColorLoc = GetShaderLocation(m_instancedLightedShader, "lightColor");
+		m_instLightPosLoc = GetShaderLocation(m_instancedLightedShader, "lightPosition");
+		m_instLightColorLoc = GetShaderLocation(m_instancedLightedShader, "lightColor");
 		m_instancedNormalMapAvailableLoc = GetShaderLocation(m_instancedLightedShader, "normalMapAvailable");
-		SetShaderValue(m_instancedLightedShader, instLightPosLoc, &lightPos, SHADER_UNIFORM_VEC3);
-		SetShaderValue(m_instancedLightedShader, instLightColorLoc, &lightColor, SHADER_UNIFORM_VEC3);
+		m_instIsShadedLoc = GetShaderLocation(m_instancedLightedShader, "isShaded");
+		m_instGlowIntensityLoc = GetShaderLocation(m_instancedLightedShader, "glowIntensity");
+		SetShaderValue(m_instancedLightedShader, m_instLightPosLoc, &lightPos, SHADER_UNIFORM_VEC3);
+		SetShaderValue(m_instancedLightedShader, m_instLightColorLoc, &lightColor, SHADER_UNIFORM_VEC3);
+	}
+
+	if (m_bloomShader.id > 0)
+	{
+		m_bloomRenderSizeLoc = GetShaderLocation(m_bloomShader, "renderSize");
+		m_bloomIntensLoc = GetShaderLocation(m_bloomShader, "bloomIntensity");
+		m_bloomRadiusLoc = GetShaderLocation(m_bloomShader, "bloomRadius");
 	}
 }
 
@@ -123,6 +137,20 @@ void Renderer::updateFrustum()
 	Matrix projMat = rlGetMatrixProjection();
 	Matrix viewProjMat = MatrixMultiply(viewMat, projMat);
 	m_currentFrustum = Frustum::fromViewProjection(viewProjMat);
+}
+
+void Renderer::updateRenderTarget()
+{
+	if (!IsWindowReady())
+		return;
+	const int screenWidth = GetScreenWidth();
+	const int screenHeight = GetScreenHeight();
+	if (m_sceneTarget.id != 0 && m_sceneTarget.texture.width == screenWidth && m_sceneTarget.texture.height == screenHeight)
+		return;
+	if (m_sceneTarget.id > 0)
+		UnloadRenderTexture(m_sceneTarget);
+	m_sceneTarget = LoadRenderTexture(screenWidth, screenHeight);
+	SetTextureWrap(m_sceneTarget.texture, TEXTURE_WRAP_CLAMP);
 }
 
 bool Renderer::isEntityVisible(entt::entity entity, const physics::Position &pos, const render::RenderBody &body, StrechDat &strech) const
@@ -139,8 +167,12 @@ void Renderer::render(float dt, const Camera3D &camera)
 {
 	m_currentDt = dt;
 	m_camera = camera;
-	ClearBackground(BLACK);
 
+	updateRenderTarget();
+	BeginTextureMode(m_sceneTarget);
+	ClearBackground(Color{0, 0, 0, 0});
+
+	rlDisableColorBlend();
 	drawEntitiesWithSkyboxShader();
 
 	const double cameraClipClose = 0.5;
@@ -151,12 +183,34 @@ void Renderer::render(float dt, const Camera3D &camera)
 
 	handleLightSource();
 	drawEntitiesBatched();
+	rlEnableColorBlend();
+
+	drawTransparentEntities();
 	drawTrails();
 	drawBoundaryWarning();
 	drawEnergyShield();
 	drawDebug();
 
 	EndMode3D();
+	EndTextureMode();
+
+	if (m_bloomShader.id > 0)
+	{
+		const Vector2 renderSize = { static_cast<float>(m_sceneTarget.texture.width), static_cast<float>(m_sceneTarget.texture.height) };
+		const float bloomIntensity = m_context.config.settings.bloomIntensity;
+		const float bloomRadius = m_context.config.settings.bloomRadius;
+		SetShaderValue(m_bloomShader, m_bloomRenderSizeLoc, &renderSize, SHADER_UNIFORM_VEC2);
+		SetShaderValue(m_bloomShader, m_bloomIntensLoc, &bloomIntensity, SHADER_UNIFORM_FLOAT);
+		SetShaderValue(m_bloomShader, m_bloomRadiusLoc, &bloomRadius, SHADER_UNIFORM_FLOAT);
+		BeginShaderMode(m_bloomShader);
+	}
+	rlDisableColorBlend();
+	DrawTextureRec(m_sceneTarget.texture,
+		Rectangle{0.0f, 0.0f, static_cast<float>(m_sceneTarget.texture.width), static_cast<float>(-m_sceneTarget.texture.height)},
+		Vector2{0.0f, 0.0f}, WHITE);
+	rlEnableColorBlend();
+	if (m_bloomShader.id > 0)
+		EndShaderMode();
 }
 
 void Renderer::drawTrails()
@@ -207,6 +261,11 @@ void Renderer::handleLightSource()
 		Vector3 color = {body.color.r / 255.0f, body.color.g / 255.0f, body.color.b / 255.0f};
 		SetShaderValue(m_lightedShader, m_lightPosLoc, &pos.value, SHADER_UNIFORM_VEC3);
 		SetShaderValue(m_lightedShader, m_lightColorLoc, &color, SHADER_UNIFORM_VEC3);
+		if (m_instancedLightedShader.id > 0)
+		{
+			SetShaderValue(m_instancedLightedShader, m_instLightPosLoc, &pos.value, SHADER_UNIFORM_VEC3);
+			SetShaderValue(m_instancedLightedShader, m_instLightColorLoc, &color, SHADER_UNIFORM_VEC3);
+		}
 		break ;
 	}
 }
@@ -221,9 +280,15 @@ Renderer::StrechDat Renderer::getStrech(entt::entity entity) const {
 	return result;
 }
 
-void Renderer::drawEntityModel(const physics::Position &pos, const render::RenderBody &body, StrechDat strech)
+void Renderer::drawEntityModel(const physics::Position &pos, const render::RenderBody &body, StrechDat strech, bool isShaded, float glowIntensity)
 {
 	Model &model = m_context.modelManager.getModel(body.modelID);
+	const int shadedVal = isShaded ? 1 : 0;
+	SetShaderValue(m_lightedShader, m_isShadedLoc, &shadedVal, SHADER_UNIFORM_INT);
+	SetShaderValue(m_lightedShader, m_glowIntensityLoc, &glowIntensity, SHADER_UNIFORM_FLOAT);
+	for (int i = 0; i < model.materialCount; i++) {
+		model.materials[i].shader = m_lightedShader;
+	}
 
 	Vector3 axis;
 	float angle;
@@ -243,7 +308,7 @@ void Renderer::drawEntitiesBatched()
 		}
 	}
 
-	auto view = m_context.registry.view<physics::Position, render::RenderBody>(entt::exclude<render::tag::SkyBox>);
+	auto view = m_context.registry.view<physics::Position, render::RenderBody>(entt::exclude<render::tag::SkyBox, render::tag::Transparent>);
 
 	for (auto entity : view)
 	{
@@ -264,6 +329,15 @@ void Renderer::drawEntitiesBatched()
 			continue;
 
 		const bool isShaded = m_context.registry.all_of<render::tag::Shaded>(entity);
+		float glowIntensity = 0.0f;
+		const auto *glow = m_context.registry.try_get<render::Glowing>(entity);
+		if (glow != nullptr) {
+			glowIntensity = glow->intensity;
+		} else if (m_context.registry.all_of<render::tag::Glowing>(entity)) {
+			glowIntensity = 1.0f;
+		}
+		const uint32_t glowQuant = static_cast<uint32_t>(std::clamp(glowIntensity, 0.0f, 1.0f) * 255.0f);
+
 		if (body.modelID >= m_modelBatches.size()) {
 			m_modelBatches.resize(body.modelID + 1);
 		}
@@ -272,7 +346,8 @@ void Renderer::drawEntitiesBatched()
 			| (static_cast<uint64_t>(body.color.g) << 16)
 			| (static_cast<uint64_t>(body.color.b) << 8)
 			| static_cast<uint64_t>(body.color.a)
-			| (isShaded ? (1ULL << 32) : 0ULL);
+			| (isShaded ? (1ULL << 32) : 0ULL)
+			| (static_cast<uint64_t>(glowQuant) << 40);
 
 		auto &batch = m_modelBatches[body.modelID];
 		ModelInstanceGroup *targetGroup = nullptr;
@@ -283,7 +358,7 @@ void Renderer::drawEntitiesBatched()
 			}
 		}
 		if (targetGroup == nullptr) {
-			batch.groups.push_back(ModelInstanceGroup{key, body.color, isShaded, {}});
+			batch.groups.push_back(ModelInstanceGroup{key, body.color, isShaded, glowIntensity, {}});
 			targetGroup = &batch.groups.back();
 		}
 
@@ -326,19 +401,19 @@ void Renderer::drawEntitiesBatched()
 				continue;
 
 			const bool useInstancing = (grp.transforms.size() > 1) &&
-				((grp.shaded && m_instancedLightedShader.id > 0) || (!grp.shaded && m_instancedShader.id > 0));
+				(m_instancedLightedShader.id > 0);
 
 			// If single instance or unsupported instanced shader, draw standard way
 			if (!useInstancing)
 			{
-				const Shader activeShader = grp.shaded ? m_lightedShader : m_defaultShader;
-				if (grp.shaded) {
-					const int normalMapAvailable = normalMapFound ? 1 : 0;
-					SetShaderValue(m_lightedShader, m_normalMapAvailableLoc, &normalMapAvailable, SHADER_UNIFORM_INT);
-				}
+				const int normalMapAvailable = (grp.shaded && normalMapFound) ? 1 : 0;
+				SetShaderValue(m_lightedShader, m_normalMapAvailableLoc, &normalMapAvailable, SHADER_UNIFORM_INT);
+				const int shadedVal = grp.shaded ? 1 : 0;
+				SetShaderValue(m_lightedShader, m_isShadedLoc, &shadedVal, SHADER_UNIFORM_INT);
+				SetShaderValue(m_lightedShader, m_glowIntensityLoc, &grp.glowIntensity, SHADER_UNIFORM_FLOAT);
 
 				for (int i = 0; i < model.materialCount; i++) {
-					model.materials[i].shader = activeShader;
+					model.materials[i].shader = m_lightedShader;
 					model.materials[i].maps[MATERIAL_MAP_DIFFUSE].color = grp.color;
 				}
 
@@ -352,15 +427,15 @@ void Renderer::drawEntitiesBatched()
 				continue;
 			}
 
-			// Fast-path: Instanced batch rendering for multiple instances (both shaded and unshaded)
-			const Shader activeShader = grp.shaded ? m_instancedLightedShader : m_instancedShader;
-			if (grp.shaded) {
-				const int normalMapAvailable = normalMapFound ? 1 : 0;
-				SetShaderValue(m_instancedLightedShader, m_instancedNormalMapAvailableLoc, &normalMapAvailable, SHADER_UNIFORM_INT);
-			}
+			// Fast-path: Instanced batch rendering for multiple instances
+			const int normalMapAvailable = (grp.shaded && normalMapFound) ? 1 : 0;
+			SetShaderValue(m_instancedLightedShader, m_instancedNormalMapAvailableLoc, &normalMapAvailable, SHADER_UNIFORM_INT);
+			const int shadedVal = grp.shaded ? 1 : 0;
+			SetShaderValue(m_instancedLightedShader, m_instIsShadedLoc, &shadedVal, SHADER_UNIFORM_INT);
+			SetShaderValue(m_instancedLightedShader, m_instGlowIntensityLoc, &grp.glowIntensity, SHADER_UNIFORM_FLOAT);
 
 			for (int i = 0; i < model.materialCount; i++) {
-				model.materials[i].shader = activeShader;
+				model.materials[i].shader = m_instancedLightedShader;
 				model.materials[i].maps[MATERIAL_MAP_DIFFUSE].color = grp.color;
 			}
 
@@ -379,6 +454,44 @@ void Renderer::drawEntitiesBatched()
 			}
 		}
 	}
+}
+
+void Renderer::drawTransparentEntities()
+{
+	auto view = m_context.registry.view<physics::Position, render::RenderBody, render::tag::Transparent>(entt::exclude<render::tag::SkyBox>);
+	if (view.begin() == view.end())
+		return;
+
+	rlDisableDepthMask();
+	for (auto entity : view)
+	{
+		const physics::Position &pos = view.get<physics::Position>(entity);
+		const render::RenderBody &body = view.get<render::RenderBody>(entity);
+		StrechDat strech{1.0f, {0.0f, 0.0f, 0.0f}};
+		const auto *strechComp = m_context.registry.try_get<render::ModelStrech>(entity);
+		if (strechComp != nullptr) {
+			strech.dir = Vector3Normalize(pos.value - pos.prevValue);
+			strech.strech = std::max(1.0f, Vector3Distance(pos.value, pos.prevValue) * strechComp->scale);
+		}
+
+		const float baseRadius = m_context.modelManager.getModelRadius(body.modelID);
+		const float maxScale = std::max({body.scale.x, body.scale.y, body.scale.z, 0.01f});
+		const float translationLen = Vector3Length(body.translation);
+		const float effectiveRadius = baseRadius * maxScale + translationLen + (strech.strech > 1.0f ? strech.strech * maxScale : 0.0f);
+		if (!m_currentFrustum.isSphereInside(pos.value, effectiveRadius))
+			continue;
+
+		float glowIntensity = 0.0f;
+		const auto *glow = m_context.registry.try_get<render::Glowing>(entity);
+		if (glow != nullptr) {
+			glowIntensity = glow->intensity;
+		} else if (m_context.registry.all_of<render::tag::Glowing>(entity)) {
+			glowIntensity = 1.0f;
+		}
+		const bool isShaded = m_context.registry.all_of<render::tag::Shaded>(entity);
+		drawEntityModel(pos, body, strech, isShaded, glowIntensity);
+	}
+	rlEnableDepthMask();
 }
 
 void Renderer::drawEntitiesWithoutShader()
@@ -421,7 +534,7 @@ void Renderer::drawEntitiesWithShader()
 		}
 		const int normalMapAvailable = hasNormalMap ? 1 : 0;
 		SetShaderValue(m_lightedShader, m_normalMapAvailableLoc, &normalMapAvailable, SHADER_UNIFORM_INT);
-		drawEntityModel(pos, body, strech);
+		drawEntityModel(pos, body, strech, true, 0.0f);
 	}
 }
 
@@ -429,8 +542,9 @@ void Renderer::drawEntitiesWithSkyboxShader()
 {
 	Camera3D centerCam = m_camera;
 	centerCam.position = {0, 0, 0};
-	centerCam.target = Vector3Normalize(m_camera.target - m_camera.position) * 0.01f;
+	centerCam.target = centerCam.position + Vector3Normalize(m_camera.target - m_camera.position) * 100.0f;
 
+	rlSetClipPlanes(0.1, 2000.0);
 	BeginMode3D(centerCam);
 	rlDisableDepthMask();
 	rlDisableBackfaceCulling();
@@ -444,7 +558,10 @@ void Renderer::drawEntitiesWithSkyboxShader()
 		for (int i = 0; i < model.materialCount; i++) {
 			model.materials[i].shader = m_skyboxShader;
 		}
-		drawEntityModel(pos, body);
+		Vector3 axis;
+		float angle;
+		QuaternionToAxisAngle(body.rotation, &axis, &angle);
+		DrawModelEx(model, pos.value, axis, angle * RAD2DEG, body.scale, body.color);
 	}
 
 	rlEnableBackfaceCulling();

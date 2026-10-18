@@ -14,6 +14,7 @@ void spawnSunAndStars(GameContext &context, int numStars) {
 		sunModel, SKYBLUE, rad,	Vector3Zeros,
 		QuaternionFromVector3ToVector3(Vector3UnitX, Vector3Normalize(pos.value))
 	});
+	context.registry.emplace<render::Glowing>(sun2, render::Glowing{SKYBLUE, rad * 0.25f, 1.8f});
 	context.registry.emplace<render::tag::LightSource>(sun2);
 	
 	// stars
@@ -29,9 +30,11 @@ void spawnSunAndStars(GameContext &context, int numStars) {
 
 	// space
 	t_model_id spaceModel = context.modelManager.loadModel("assets/Models/space/inside_galaxy_skybox_hdri_360_panorama.glb");
-	Model model = context.modelManager.getModel(spaceModel);
+	Model &model = context.modelManager.getModel(spaceModel);
 	model.materials[0].maps[MATERIAL_MAP_ALBEDO].texture = model.materials[1].maps[MATERIAL_MAP_EMISSION].texture;
+	model.materials[0].maps[MATERIAL_MAP_ALBEDO].color = WHITE;
 	model.materials[1].maps[MATERIAL_MAP_ALBEDO].texture = model.materials[1].maps[MATERIAL_MAP_EMISSION].texture;
+	model.materials[1].maps[MATERIAL_MAP_ALBEDO].color = WHITE;
 
 	entt::entity space = context.registry.create();
 	context.registry.emplace<physics::Position>(space);

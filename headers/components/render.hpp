@@ -41,13 +41,27 @@ namespace render {
 		float speed;
 	};
 
+	struct Glowing {
+		float intensity = 1.0f;
+		Color color = WHITE;
+		float distance = 0.08f;
+		float falloff = 2.0f;
+
+		Glowing() = default;
+		explicit Glowing(float intens) : intensity(intens) {}
+		Glowing(Color c, float d = 0.08f, float f = 2.0f)
+			: intensity(1.0f), color(c), distance(d), falloff(f) {}
+	};
+
 	namespace tag {
 		struct LightSource {};
 		struct Shaded {};
+		struct Glowing {};
 		struct SkyBox {};
 		struct RotationSyncModel {};
 		struct AimDirectionSyncModel {};
 		struct VelocitySyncModelRot {};
+		struct Transparent {};
 	} // namespace tag
 
 } // namespace render

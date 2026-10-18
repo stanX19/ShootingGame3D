@@ -104,6 +104,8 @@ public:
 		float screenShakeMagnitude = 1.0f;
 		float masterVolume = 0.5f;
 		float controlSensitivity = 1.0f;
+		float bloomIntensity = 2.5f;
+		float bloomRadius = 1.5f;
 	} settings;
 
 	struct PlayerLoadout {

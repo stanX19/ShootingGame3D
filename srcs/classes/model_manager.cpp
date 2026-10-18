@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <iostream>
 #include <unordered_set>
+#include <cmath>
+#include <algorithm>
 #include "rlgl.h"
 #include "model_manager.hpp"
 #include "utils.hpp"
@@ -151,6 +153,20 @@ t_model_id ModelManager::createCylinder(int slices, float radius, float height)
 	return createAndAddModel("cylinder", [=]()
 		{
 			Mesh mesh = GenMeshCylinder(radius, height, slices);
+			for (int i = 0; i < mesh.vertexCount; ++i) {
+				const float x = mesh.vertices[i * 3 + 0];
+				const float z = mesh.vertices[i * 3 + 2];
+				const float ny = mesh.normals[i * 3 + 1];
+				if (std::abs(ny) > 0.5f) {
+					const float r = std::sqrt(x * x + z * z);
+					const float normR = (radius > 0.0f) ? std::min(1.0f, r / radius) : 0.0f;
+					const float signY = (ny > 0.0f) ? 1.0f : -1.0f;
+					mesh.normals[i * 3 + 0] = (r > 1e-5f) ? (x / r) * normR : 0.0f;
+					mesh.normals[i * 3 + 1] = signY * std::sqrt(std::max(0.0f, 1.0f - normR * normR));
+					mesh.normals[i * 3 + 2] = (r > 1e-5f) ? (z / r) * normR : 0.0f;
+				}
+			}
+			UpdateMeshBuffer(mesh, 2, mesh.normals, mesh.vertexCount * 3 * sizeof(float), 0);
 			Model model = LoadModelFromMesh(mesh);
 			Matrix transform = getTransformMatrix(
 				Vector3{1.0f, 1.0f, 1.0f},			// scale

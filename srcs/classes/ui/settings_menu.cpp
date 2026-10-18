@@ -33,6 +33,24 @@ SettingsMenu::SettingsMenu(GameContext &context)
           Rectangle{0.0f, 0.0f, 0.0f, 0.0f},
           SKYBLUE
       ),
+      m_bloomIntensityWidget(
+          "BLOOM INTENSITY",
+          context.config.settings.bloomIntensity,
+          0.0f,
+          10.0f,
+          0.1f,
+          Rectangle{0.0f, 0.0f, 0.0f, 0.0f},
+          SKYBLUE
+      ),
+      m_bloomRadiusWidget(
+          "BLOOM RADIUS",
+          context.config.settings.bloomRadius,
+          0.0f,
+          20.0f,
+          0.1f,
+          Rectangle{0.0f, 0.0f, 0.0f, 0.0f},
+          SKYBLUE
+      ),
       m_backWidget("BACK", Rectangle{0.0f, 0.0f, 0.0f, 0.0f}, GRAY, 20)
 {
 }
@@ -72,8 +90,8 @@ void SettingsMenu::drawSettingsUI(EngineState &nextState)
     int titleWidth = MeasureText(title, 40);
     DrawText(title, screenWidth / 2 - titleWidth / 2, screenHeight / 6, 40, SKYBLUE);
 
-    int startY = screenHeight / 4;
-    int spacing = 42;
+    int startY = (int)(screenHeight * 0.22f);
+    int spacing = 38;
 
     float buttonWidth = 400;
     float buttonHeight = 36;
@@ -140,9 +158,31 @@ void SettingsMenu::drawSettingsUI(EngineState &nextState)
         m_context.config.setFloat("settings.controlSensitivity", m_context.config.settings.controlSensitivity);
     }
 
+    const Rectangle bloomIntensBounds = {
+        (float)screenWidth / 2 - buttonWidth / 2,
+        (float)startY + spacing * 7,
+        buttonWidth,
+        buttonHeight
+    };
+    m_bloomIntensityWidget.setBounds(bloomIntensBounds);
+    if (m_bloomIntensityWidget.tickAndDraw()) {
+        m_context.config.setFloat("settings.bloomIntensity", m_context.config.settings.bloomIntensity);
+    }
+
+    const Rectangle bloomRadiusBounds = {
+        (float)screenWidth / 2 - buttonWidth / 2,
+        (float)startY + spacing * 8,
+        buttonWidth,
+        buttonHeight
+    };
+    m_bloomRadiusWidget.setBounds(bloomRadiusBounds);
+    if (m_bloomRadiusWidget.tickAndDraw()) {
+        m_context.config.setFloat("settings.bloomRadius", m_context.config.settings.bloomRadius);
+    }
+
     const Rectangle backBounds = {
         (float)screenWidth / 2 - buttonWidth / 2,
-        (float)screenHeight * 4 / 5,
+        (float)startY + spacing * 9 + 15,
         buttonWidth,
         buttonHeight
     };

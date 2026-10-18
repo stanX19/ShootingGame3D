@@ -45,6 +45,7 @@ namespace
 		context.registry.emplace<render::RenderBody>(explosion,
 			render::RenderBody{explosionModel, ColorAlpha(color, 0.35f), renderStartRadius}
 		);
+		context.registry.emplace<render::Glowing>(explosion, render::Glowing{color, 0.40f, 2.0f});
 		context.registry.emplace<render::RadiusExpand>(explosion, expansion);
 		context.registry.emplace<lifetime::Lifespan>(explosion, lifespan);
 

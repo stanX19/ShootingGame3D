@@ -49,6 +49,8 @@ namespace
 		context.templateReg.emplace<render::ModelStrech>(bullet, 1.0f / (2 * rad));
 		context.templateReg.emplace<collision::CollisionBody>(bullet, collision::CollisionBody{rad});
 		context.templateReg.emplace<render::RenderBody>(bullet, render::RenderBody{model, color, rad});
+		context.templateReg.emplace<render::Glowing>(bullet, render::Glowing{color, rad * 0.75f, 2.0f});
+		context.templateReg.emplace<render::tag::Transparent>(bullet);
 		context.templateReg.emplace<lifetime::DisappearBound>(bullet, lazerBound * -1, lazerBound);
 		context.templateReg.emplace<sound::HitSound>(bullet, sound::RANDOM_LAZER_HIT, 0.3f);
 		context.templateReg.emplace<collision::tag::SingleCollisionPerFrame>(bullet);

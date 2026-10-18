@@ -23,6 +23,8 @@ private:
     ui::FloatSliderWidget m_screenShakeWidget;
     ui::FloatSliderWidget m_volumeWidget;
     ui::FloatSliderWidget m_sensitivityWidget;
+    ui::FloatSliderWidget m_bloomIntensityWidget;
+    ui::FloatSliderWidget m_bloomRadiusWidget;
     ui::TextButtonWidget m_backWidget;
 
     void drawSettingsUI(EngineState &nextState);

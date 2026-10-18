@@ -23,6 +23,7 @@ public:
 
 	void render(float dt, const Camera3D &camera);
 	void Render(float dt, const Camera3D &camera) { render(dt, camera); }
+	const RenderTexture2D &getSceneTarget() const { return m_sceneTarget; }
 
 private:
 	Camera3D m_camera{};
@@ -31,11 +32,22 @@ private:
 	Shader m_lightedShader{};
 	Shader m_skyboxShader{};
 	Shader m_defaultShader{};
-	Shader m_instancedShader{};
 	Shader m_instancedLightedShader{};
+	Shader m_bloomShader{};
+	RenderTexture2D m_sceneTarget{};
+
+	int m_bloomRenderSizeLoc = 0;
+	int m_bloomIntensLoc = 0;
+	int m_bloomRadiusLoc = 0;
+	int m_isShadedLoc = 0;
+	int m_glowIntensityLoc = 0;
+	int m_instIsShadedLoc = 0;
+	int m_instGlowIntensityLoc = 0;
 	
 	int m_lightPosLoc = 0;
 	int m_lightColorLoc = 0;
+	int m_instLightPosLoc = 0;
+	int m_instLightColorLoc = 0;
 	int m_ambientStrengthLoc = 0;
 	int m_normalMapAvailableLoc = 0;
 	int m_instancedNormalMapAvailableLoc = 0;
@@ -50,6 +62,7 @@ private:
 		uint64_t key = 0;
 		Color color{255, 255, 255, 255};
 		bool shaded = false;
+		float glowIntensity = 0.0f;
 		std::vector<Matrix> transforms;
 	};
 
@@ -64,11 +77,13 @@ private:
 	void loadShaderWithFallback();
 	void setupShaderUniforms();
 	void updateFrustum();
+	void updateRenderTarget();
 	StrechDat getStrech(entt::entity entity) const;
 	bool isEntityVisible(entt::entity entity, const physics::Position &pos, const render::RenderBody &body, StrechDat &strech) const;
-	void drawEntityModel(const physics::Position &pos, const render::RenderBody &body, StrechDat strech = {1.0f, {0,0,0}});
+	void drawEntityModel(const physics::Position &pos, const render::RenderBody &body, StrechDat strech = {1.0f, {0,0,0}}, bool isShaded = false, float glowIntensity = 0.0f);
 	void drawTrails();
 	void drawEntitiesBatched();
+	void drawTransparentEntities();
 	void drawEntitiesWithShader();
 	void drawEntitiesWithSkyboxShader();
 	void drawEntitiesWithoutShader();

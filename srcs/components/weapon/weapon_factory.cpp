@@ -280,6 +280,11 @@ static void assembleProjectileTags(
 	}
 	if (getBoolDef(def, "isLazer", false)) {
 		context.templateReg.emplace_or_replace<weapon::tag::Lazer>(bullet);
+		const auto *body = context.templateReg.try_get<render::RenderBody>(bullet);
+		const float rad = (body != nullptr) ? body->scale.x : 0.05f;
+		const Color glowCol = (body != nullptr) ? body->color : GREEN;
+		context.templateReg.emplace_or_replace<render::Glowing>(bullet, render::Glowing{glowCol, rad * 0.75f, 2.0f});
+		context.templateReg.emplace_or_replace<render::tag::Transparent>(bullet);
 	}
 	if (getBoolDef(def, "syncModelRot", false)) {
 		context.templateReg.emplace_or_replace<render::tag::VelocitySyncModelRot>(bullet);
