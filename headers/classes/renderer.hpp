@@ -24,6 +24,7 @@ public:
 	void render(float dt, const Camera3D &camera);
 	void Render(float dt, const Camera3D &camera) { render(dt, camera); }
 	const RenderTexture2D &getSceneTarget() const { return m_sceneTarget; }
+	const RenderTexture2D &getBloomTarget() const { return m_bloomTarget; }
 
 private:
 	Camera3D m_camera{};
@@ -35,8 +36,9 @@ private:
 	Shader m_instancedLightedShader{};
 	Shader m_bloomShader{};
 	RenderTexture2D m_sceneTarget{};
+	RenderTexture2D m_bloomTarget{};
 
-	int m_bloomRenderSizeLoc = 0;
+	int m_bloomTexelSizeLoc = 0;
 	int m_bloomIntensLoc = 0;
 	int m_bloomRadiusLoc = 0;
 	int m_isShadedLoc = 0;

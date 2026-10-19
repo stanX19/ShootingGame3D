@@ -81,6 +81,7 @@ EngineState Game::run() {
         m_context.hudManager.setObservedEntity(m_context.currentPlayer);
         m_context.hudManager.update(dt, m_context);
         BeginDrawing();
+        ClearBackground(BLACK);
         m_renderer.render(dt, m_context.hudManager.getRenderingCamera());
         m_hudRenderer.renderAll(dt);
         EndDrawing();

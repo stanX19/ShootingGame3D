@@ -342,6 +342,7 @@ int main() {
 		});
 
 		BeginDrawing();
+		ClearBackground(BLACK);
 		runProfiled<SYS_RENDERER_RENDER>(metrics, isProfiling, [&]() {
 			renderer.render(dt, context.hudManager.getRenderingCamera());
 		});

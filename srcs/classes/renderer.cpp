@@ -54,6 +54,12 @@ Renderer::~Renderer()
 		UnloadRenderTexture(m_sceneTarget);
 		m_sceneTarget = RenderTexture2D{};
 	}
+
+	if (m_bloomTarget.id > 0)
+	{
+		UnloadRenderTexture(m_bloomTarget);
+		m_bloomTarget = RenderTexture2D{};
+	}
 }
 
 void Renderer::loadDefaultShader()
@@ -125,7 +131,7 @@ void Renderer::setupShaderUniforms()
 
 	if (m_bloomShader.id > 0)
 	{
-		m_bloomRenderSizeLoc = GetShaderLocation(m_bloomShader, "renderSize");
+		m_bloomTexelSizeLoc = GetShaderLocation(m_bloomShader, "texelSize");
 		m_bloomIntensLoc = GetShaderLocation(m_bloomShader, "bloomIntensity");
 		m_bloomRadiusLoc = GetShaderLocation(m_bloomShader, "bloomRadius");
 	}
@@ -149,8 +155,17 @@ void Renderer::updateRenderTarget()
 		return;
 	if (m_sceneTarget.id > 0)
 		UnloadRenderTexture(m_sceneTarget);
+	if (m_bloomTarget.id > 0)
+		UnloadRenderTexture(m_bloomTarget);
+
 	m_sceneTarget = LoadRenderTexture(screenWidth, screenHeight);
 	SetTextureWrap(m_sceneTarget.texture, TEXTURE_WRAP_CLAMP);
+
+	const int bloomWidth = std::max(1, screenWidth / 4);
+	const int bloomHeight = std::max(1, screenHeight / 4);
+	m_bloomTarget = LoadRenderTexture(bloomWidth, bloomHeight);
+	SetTextureFilter(m_bloomTarget.texture, TEXTURE_FILTER_BILINEAR);
+	SetTextureWrap(m_bloomTarget.texture, TEXTURE_WRAP_CLAMP);
 }
 
 bool Renderer::isEntityVisible(entt::entity entity, const physics::Position &pos, const render::RenderBody &body, StrechDat &strech) const
@@ -194,23 +209,51 @@ void Renderer::render(float dt, const Camera3D &camera)
 	EndMode3D();
 	EndTextureMode();
 
-	if (m_bloomShader.id > 0)
+	const float bloomIntensity = m_context.config.settings.bloomIntensity;
+	if (m_bloomShader.id == 0 || bloomIntensity <= 0.001f)
 	{
-		const Vector2 renderSize = { static_cast<float>(m_sceneTarget.texture.width), static_cast<float>(m_sceneTarget.texture.height) };
-		const float bloomIntensity = m_context.config.settings.bloomIntensity;
-		const float bloomRadius = m_context.config.settings.bloomRadius;
-		SetShaderValue(m_bloomShader, m_bloomRenderSizeLoc, &renderSize, SHADER_UNIFORM_VEC2);
-		SetShaderValue(m_bloomShader, m_bloomIntensLoc, &bloomIntensity, SHADER_UNIFORM_FLOAT);
-		SetShaderValue(m_bloomShader, m_bloomRadiusLoc, &bloomRadius, SHADER_UNIFORM_FLOAT);
-		BeginShaderMode(m_bloomShader);
+		ClearBackground(BLACK);
+		rlDisableColorBlend();
+		DrawTextureRec(m_sceneTarget.texture,
+			Rectangle{0.0f, 0.0f, static_cast<float>(m_sceneTarget.texture.width), static_cast<float>(-m_sceneTarget.texture.height)},
+			Vector2{0.0f, 0.0f}, WHITE);
+		rlDrawRenderBatchActive();
+		rlEnableColorBlend();
+		return;
 	}
+
+	const Vector2 texelSize = { 1.0f / m_sceneTarget.texture.width, 1.0f / m_sceneTarget.texture.height };
+	const float bloomRadius = m_context.config.settings.bloomRadius;
+	SetShaderValue(m_bloomShader, m_bloomTexelSizeLoc, &texelSize, SHADER_UNIFORM_VEC2);
+	SetShaderValue(m_bloomShader, m_bloomIntensLoc, &bloomIntensity, SHADER_UNIFORM_FLOAT);
+	SetShaderValue(m_bloomShader, m_bloomRadiusLoc, &bloomRadius, SHADER_UNIFORM_FLOAT);
+
+	BeginTextureMode(m_bloomTarget);
+	ClearBackground(Color{0, 0, 0, 0});
+	rlDisableColorBlend();
+	BeginShaderMode(m_bloomShader);
+	DrawTexturePro(m_sceneTarget.texture,
+		Rectangle{0.0f, 0.0f, static_cast<float>(m_sceneTarget.texture.width), static_cast<float>(-m_sceneTarget.texture.height)},
+		Rectangle{0.0f, 0.0f, static_cast<float>(m_bloomTarget.texture.width), static_cast<float>(m_bloomTarget.texture.height)},
+		Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+	EndShaderMode();
+	rlEnableColorBlend();
+	EndTextureMode();
+
+	ClearBackground(BLACK);
 	rlDisableColorBlend();
 	DrawTextureRec(m_sceneTarget.texture,
 		Rectangle{0.0f, 0.0f, static_cast<float>(m_sceneTarget.texture.width), static_cast<float>(-m_sceneTarget.texture.height)},
 		Vector2{0.0f, 0.0f}, WHITE);
+	rlDrawRenderBatchActive();
 	rlEnableColorBlend();
-	if (m_bloomShader.id > 0)
-		EndShaderMode();
+
+	rlSetBlendMode(BLEND_ADDITIVE);
+	DrawTexturePro(m_bloomTarget.texture,
+		Rectangle{0.0f, 0.0f, static_cast<float>(m_bloomTarget.texture.width), static_cast<float>(-(m_bloomTarget.texture.height))},
+		Rectangle{0.0f, 0.0f, static_cast<float>(m_sceneTarget.texture.width), static_cast<float>(m_sceneTarget.texture.height)},
+		Vector2{0.0f, 0.0f}, 0.0f, WHITE);
+	rlSetBlendMode(BLEND_ALPHA);
 }
 
 void Renderer::drawTrails()

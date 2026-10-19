@@ -1,6 +1,6 @@
 {
-    "bloomIntensity": 1.0,
-    "bloomRadius": 4.099999904632568,
+    "bloomIntensity": 1.3000000715255737,
+    "bloomRadius": 5.0,
     "controlSensitivity": 0.4899999797344208,
     "controlSensitivityCurve": "smoothstep",
     "screenShakeMagnitude": 0.5,
