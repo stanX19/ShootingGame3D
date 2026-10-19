@@ -70,9 +70,6 @@ namespace {
 
 		bool aIsDead = aHp && aHp->value <= 0.0f;
 		bool bIsDead = bHp && bHp->value <= 0.0f;
-
-		if (aIsDead || bIsDead)
-			return;
 				
 		const float distSqr = Vector3DistanceSqr(b.pos, a.pos);
 		if (distSqr < 0.0001f)
@@ -90,7 +87,7 @@ namespace {
 		if (aIsStatic && bIsStatic)
 			return;
 
-		float collisionElasticity = evt.context->config.physics.collisionElasticity;
+		float collisionElasticity = (aIsDead || bIsDead) ? 0.0f : evt.context->config.physics.collisionElasticity;
 		float invMassA = (aVel && !aIsStatic) ? (1.0f / aMass->value) : 0.0f;
 		float invMassB = (bVel && !bIsStatic) ? (1.0f / bMass->value) : 0.0f;
 		if (invMassA + invMassB <= 0.0f)
@@ -103,8 +100,8 @@ namespace {
 		if (Vector3LengthSqr(impulse) > MAX_IMPULSE_MAGNITUDE * MAX_IMPULSE_MAGNITUDE)
 			impulse = Vector3Normalize(impulse) * MAX_IMPULSE_MAGNITUDE;
 		
-		if (aVel && !aIsDead && !aIsStatic) aVel->value -= impulse * invMassA;
-		if (bVel && !bIsDead && !bIsStatic) bVel->value += impulse * invMassB;
+		if (aVel && !aIsStatic) aVel->value -= impulse * invMassA;
+		if (bVel && !bIsStatic) bVel->value += impulse * invMassB;
 
 		// Handle rotation changes
 		if (!aRot || !bRot)
@@ -119,7 +116,7 @@ namespace {
 		float roughness = evt.context->config.physics.roughness;
 		float maxKick = evt.context->config.physics.maxAngularKick;
 
-		if (aVel && !aIsDead && !aIsStatic) {
+		if (aVel && !aIsStatic) {
 			// A's kick is proportional to B's mass ratio
 			float aKick = (bMass->value / aMass->value) * torqueMagnitude * roughness;
 			aKick = std::min(aKick, maxKick);
@@ -127,7 +124,7 @@ namespace {
 			aRot->value = QuaternionMultiply(aSpin, aRot->value);
 		}
 
-		if (bVel && !bIsDead && !bIsStatic) {
+		if (bVel && !bIsStatic) {
 			// B's kick is proportional to A's mass ratio (opposite direction)
 			float bKick = (aMass->value / bMass->value) * torqueMagnitude * roughness;
 			bKick = std::min(bKick, maxKick);

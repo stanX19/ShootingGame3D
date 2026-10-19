@@ -64,25 +64,9 @@ namespace {
 		}
 	}
 
-	void updateVictimVelocity(const event::KillEvent& evt) {
-		if (evt.context->registry.any_of<weapon::tag::Energy>(evt.killer.id))
-			return;
-		if (evt.context->registry.any_of<weapon::tag::Lazer, weapon::tag::Kinetic>(evt.victim.id))
-			return;
-
-		auto [victimVelPtr, victimBodyPtr] = evt.context->registry.try_get<physics::Velocity, collision::CollisionBody>(evt.victim.id);
-		collision::CollisionBody* killerBodyPtr = evt.context->registry.try_get<collision::CollisionBody>(evt.killer.id);
-
-		if (victimVelPtr && victimBodyPtr && killerBodyPtr) {
-			if (victimBodyPtr->radius * 1.2f < killerBodyPtr->radius) {
-				victimVelPtr->value = evt.killer.vel;
-			}
-		}
-	}
 	// need a better name for the function below
 	void handleVictimPhysics(const event::KillEvent& evt) {
 		fixVictimPosition(evt);
-		updateVictimVelocity(evt);
 	}
 
 	entt::entity resolveEffectiveKiller(const event::KillEvent& evt) {
