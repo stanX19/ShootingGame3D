@@ -1,5 +1,5 @@
 {
-	"collisionElasticity": 0.05,
+	"collisionElasticity": 1.0,
 	"maxAngularKick": 0.25,
 	"roughness": 1.5
 }
