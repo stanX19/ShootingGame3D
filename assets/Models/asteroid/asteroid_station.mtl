@@ -1,0 +1,9 @@
+newmtl asteroid_station
+Ka 0.060000 0.070000 0.080000
+Kd 0.920000 0.940000 0.960000
+Ks 0.620000 0.660000 0.720000
+Ns 48.000000
+map_Kd asteroid_station.png
+bump asteroid_station_normal.png
+Ke 1.000000 1.000000 1.000000
+map_Ke asteroid_station_emission.png

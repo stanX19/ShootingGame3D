@@ -5,6 +5,7 @@
 #include "asteroid_faceted.hpp"
 #include "asteroid_ring.hpp"
 #include "asteroid_trench.hpp"
+#include "asteroid_station.hpp"
 
 #include <filesystem>
 #include <iostream>
@@ -17,7 +18,8 @@ namespace {
 		Big,
 		Faceted,
 		Ring,
-		Trench
+		Trench,
+		Station
 	};
 
 	struct Options {
@@ -74,8 +76,10 @@ namespace {
 						options.profile = Profile::Ring;
 					} else if (std::string_view(value) == "trench" || std::string_view(value) == "claw") {
 						options.profile = Profile::Trench;
+					} else if (std::string_view(value) == "station") {
+						options.profile = Profile::Station;
 					} else {
-						throw std::invalid_argument("Profile must be small, big, faceted, ring, cavern, trench, or claw");
+						throw std::invalid_argument("Profile must be small, big, faceted, ring, cavern, trench, claw, or station");
 					}
 					options.singleProfile = true;
 					continue;
@@ -116,11 +120,28 @@ namespace {
 	}
 }
 
+static int generateStationProfile(const Options& options) {
+	if (options.latitudeSegments != 0 || options.longitudeSegments != 0)
+		throw std::invalid_argument("Station topology is authored; latitude and longitude overrides do not apply");
+	auto settings = gen_model::asteroid::station::settings();
+	if (options.textureWidth != 0)
+		settings.textureWidth = options.textureWidth;
+	if (options.textureHeight != 0)
+		settings.textureHeight = options.textureHeight;
+	const std::string basename = options.basename.empty() ? "asteroid_station" : options.basename;
+	const auto station = gen_model::asteroid::station::generate(settings);
+	gen_model::writeAsteroidAssets(station.asset, options.outputDirectory, basename);
+	std::cout << "Generated " << basename << " in " << options.outputDirectory.string() << '\n';
+	return 0;
+}
+
 int main(int argc, char** argv) {
 	try {
 		const Options options = parseOptions(argc, argv);
 		const std::filesystem::path outputDirectory = options.outputDirectory;
 		if (options.singleProfile) {
+			if (options.profile == Profile::Station)
+				return generateStationProfile(options);
 			const auto settings = applyOverrides(options);
 			const std::string defaultBasename =
 				options.profile == Profile::Big ? "asteroid_big"
@@ -144,7 +165,8 @@ int main(int argc, char** argv) {
 		const auto clawAsset = gen_model::asteroid::trench::generate();
 		gen_model::writeAsteroidAssets(clawAsset, outputDirectory, "asteroid_trench");
 		gen_model::writeAsteroidAssets(clawAsset, outputDirectory, "asteroid_claw");
-		std::cout << "Generated small, big, faceted, ring/cavern, and trench/claw asteroid assets in " << outputDirectory.string() << '\n';
+		gen_model::writeAsteroidAssets(gen_model::asteroid::station::generate().asset, outputDirectory, "asteroid_station");
+		std::cout << "Generated small, big, faceted, ring/cavern, trench/claw, and station asteroid assets in " << outputDirectory.string() << '\n';
 		return 0;
 	} catch (const std::exception& error) {
 		std::cerr << "gen_model: " << error.what() << '\n';

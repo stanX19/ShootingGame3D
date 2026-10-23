@@ -50,6 +50,7 @@ namespace gen_model::gen_types {
 		MeshData mesh;
 		TextureData texture;
 		TextureData normalMap;
+		TextureData emissionMap;
 	};
 } // namespace gen_model::gen_types
 

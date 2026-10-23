@@ -22,6 +22,7 @@ CFLAGS := -std=c++20 -Wall -Wextra -Werror -MMD -MP
 GEN_MODEL_IFLAGS := -I$(ROOT_DIR)/scripts -I$(ROOT_DIR)/includes -I$(ROOT_DIR)/includes/raylib
 COLLISION_IFLAGS := -I$(ROOT_DIR)/scripts
 LFLAGS := -L$(ROOT_DIR)/includes/raylib -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+GEN_MODEL_ARGS ?=
 
 GEN_MODEL_CORE_SRCS := \
 	$(GEN_MODEL_DIR)/gen_types.cpp \
@@ -31,6 +32,9 @@ GEN_MODEL_CORE_SRCS := \
 	$(GEN_MODEL_DIR)/asteroid_faceted.cpp \
 	$(GEN_MODEL_DIR)/asteroid_ring.cpp \
 	$(GEN_MODEL_DIR)/asteroid_trench.cpp \
+	$(GEN_MODEL_DIR)/asteroid_station.cpp \
+	$(GEN_MODEL_DIR)/asteroid_station_mesh.cpp \
+	$(GEN_MODEL_DIR)/asteroid_station_texture.cpp \
 	$(GEN_MODEL_DIR)/spaceship_mesh.cpp \
 	$(GEN_MODEL_DIR)/spaceship_topology.cpp \
 	$(GEN_MODEL_DIR)/spaceship_design.cpp \
@@ -65,7 +69,7 @@ COLLISION_BIN := $(COLLISION_OBJDIR)/gen_collision
 all: gen_model
 
 gen_model: $(GEN_MODEL_BIN)
-	@cd "$(ROOT_DIR)" && "$(GEN_MODEL_BIN)"
+	@cd "$(ROOT_DIR)" && "$(GEN_MODEL_BIN)" $(GEN_MODEL_ARGS)
 
 gen_spaceships: $(SPACESHIP_BIN)
 	@cd "$(ROOT_DIR)" && "$(SPACESHIP_BIN)"

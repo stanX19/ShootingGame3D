@@ -19,8 +19,16 @@
 			"sizeCategory": 4,
 			"minSize": 400.0,
 			"maxSize": 450.0,
-			"budget": 1,
+			"budget": 0,
 			"modelPath": "assets/Models/asteroid/asteroid_cavern.obj",
+			"damage": 50.0
+		},
+		"stationPort": {
+			"sizeCategory": 4,
+			"minSize": 400.0,
+			"maxSize": 450.0,
+			"budget": 1,
+			"modelPath": "assets/Models/asteroid/asteroid_station.obj",
 			"damage": 50.0
 		},
 		"bigRound": {

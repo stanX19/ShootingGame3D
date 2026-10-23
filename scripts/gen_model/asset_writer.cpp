@@ -47,7 +47,7 @@ namespace gen_model {
 			}
 		}
 
-		void writeMtl(const std::filesystem::path& path, const std::string& modelName) {
+		void writeMtl(const std::filesystem::path& path, const std::string& modelName, const bool hasEmissionMap) {
 			std::ofstream output(path);
 			if (!output) {
 				throw std::runtime_error("Unable to write MTL: " + path.string());
@@ -59,6 +59,9 @@ namespace gen_model {
 					<< "Ns 48.000000\n"
 					<< "map_Kd " << modelName << ".png\n"
 					<< "bump " << modelName << "_normal.png\n";
+			if (hasEmissionMap)
+				output << "Ke 1.000000 1.000000 1.000000\n"
+					<< "map_Ke " << modelName << "_emission.png\n";
 			if (!output) {
 				throw std::runtime_error("Unable to finish MTL: " + path.string());
 			}
@@ -86,15 +89,25 @@ namespace gen_model {
 			if (asset.mesh.positions.empty() || asset.mesh.triangles.empty() || asset.texture.rgba.empty() || asset.normalMap.rgba.empty()) {
 				throw std::invalid_argument("Cannot write an empty model asset");
 			}
+			const bool hasEmissionMap = !asset.emissionMap.rgba.empty();
+			if (hasEmissionMap && (asset.emissionMap.width != asset.texture.width
+				|| asset.emissionMap.height != asset.texture.height
+				|| asset.emissionMap.width <= 0 || asset.emissionMap.height <= 0
+				|| asset.emissionMap.rgba.size() != static_cast<std::size_t>(asset.emissionMap.width)
+					* static_cast<std::size_t>(asset.emissionMap.height) * 4)) {
+				throw std::invalid_argument("Emission map must match the albedo dimensions and RGBA buffer");
+			}
 			spaceship::topology::requireNoCoplanarZFighting(asset.mesh);
 			std::filesystem::create_directories(outputDirectory);
 			if (basename.empty()) {
 				throw std::invalid_argument("Model asset basename cannot be empty");
 			}
 			writeObj(asset.mesh, outputDirectory / (basename + ".obj"), basename, flipTextureV);
-			writeMtl(outputDirectory / (basename + ".mtl"), basename);
+			writeMtl(outputDirectory / (basename + ".mtl"), basename, hasEmissionMap);
 			writePng(asset.texture, outputDirectory / (basename + ".png"));
 			writePng(asset.normalMap, outputDirectory / (basename + "_normal.png"));
+			if (hasEmissionMap)
+				writePng(asset.emissionMap, outputDirectory / (basename + "_emission.png"));
 		}
 		void writeCollisionObj(
 			const gen_types::MeshData& mesh,
