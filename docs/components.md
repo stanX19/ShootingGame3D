@@ -14,7 +14,7 @@ Every ECS component belongs to a cohesive domain header under `headers/component
 |---|---|---|---|---|
 | `physics.hpp` | `physics` | `Position`, `Velocity`, `ScalarAcceleration`, `Rotation`, `PrevRotation`, `RotationVelocity`, `Mass`, `ImpulseRequest` | `VelocitySyncRot` | Pure Newtonian kinematic & physical state. |
 | `identity.hpp` | `identity` | `Name` | `Spaceship`, `Asteroid` | Entity identification and macro archetype classification. |
-| `spaceship.hpp` | `spaceship` | `MaxSpeed`, `TurnSpeed`, `TargetVelocity`, `TargetRotation`, `MoveTarget` | `AIMoveControl`, `Suicidal` | Vehicle flight envelope and steering control targets. |
+| `spaceship.hpp` | `spaceship` | `MaxSpeed`, `TurnSpeed`, `TargetVelocity`, `TargetRotation`, `MoveTarget`, `AIMoveControl` | *(none)* | Vehicle flight envelope and steering control targets. |
 | `combat.hpp` | `combat` | `HP`, `HPRegen`, `EnergyShield`, `EnergyShieldRegen`, `Damage`, `DelayedDamage`, `DamageContributors` | `Targetable` | Vitality, health regeneration, and damage payloads. |
 | `weapon.hpp` | `weapon` | `Weapon`, `Ammo`, `AmmoRegen`, `AmmoReload`, `AimDirection`, `AimTarget`, `ChargedWeapon`, `ExtendFireDuration`, `ExtendFireRequest`, `JustFired`, `WeaponCooldown`, `WeaponName`, `WeaponParent` | `IsWeapon`, `AIControlledAim`, `PlayerControlledFire`, `AIControlledFire`, `Bullet`, `Missile`, `Kinetic`, `Energy`, `Lazer`, etc. | Weapon state, aiming, ammunition, and projectile tags. |
 | `render.hpp` | `render` | `RenderBody`, `ModelStrech`, `RadiusExpand`, `Glowing` | `LightSource`, `Shaded`, `SkyBox`, `RotationSyncModel`, `AimDirectionSyncModel`, `VelocitySyncModelRot` | Visual meshes, rendering transforms, and model sync tags. |
@@ -35,7 +35,7 @@ Every ECS component belongs to a cohesive domain header under `headers/component
 Single-field wrapper components must name their payload member `.value` (e.g. `Position::value`, `Velocity::value`, `HP::value`, `Name::value`). Never introduce ad-hoc abbreviations such as `.val`. This naming consistency enables generic and reflective utilities to inspect and manipulate components uniformly without special-casing.
 
 ### Behavioral Tag Semantics (No Vanity Tags)
-- Tags must strictly represent **mechanical capabilities or behavioral contracts** within systems (e.g. `tag::AIMoveControl`, `tag::Suicidal`, `tag::Targetable`).
+- Tags must strictly represent **mechanical capabilities or behavioral contracts** within systems (e.g. `tag::Targetable`, `tag::SingleCollisionPerFrame`).
 - Never introduce tags for marketing labels, difficulties, or balance tiers (e.g. `tag::EliteUnit`). Ship tier distinctions belong in data/JSON configs (`assets/config/units.json`), not in the ECS component signature.
 
 ### Spawner Dispatch Tables

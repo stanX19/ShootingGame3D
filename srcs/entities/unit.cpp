@@ -76,7 +76,7 @@ void addEnemyControlTags(GameContext& context, entt::entity entity) {
 	context.registry.emplace<spaceship::MoveTarget>(entity);
 	context.registry.emplace<weapon::tag::AIControlledAim>(entity);
 	context.registry.emplace<weapon::tag::AIControlledFire>(entity);
-	context.registry.emplace<spaceship::tag::AIMoveControl>(entity);
+	context.registry.emplace<spaceship::AIMoveControl>(entity, spaceship::AIMoveControl::Type::OBSTACLE_AVOIDANCE);
 }
 
 unit::SpawnParams makeSpawnParams(

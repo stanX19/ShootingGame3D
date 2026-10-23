@@ -172,7 +172,7 @@ namespace {
 		context.registry.emplace_or_replace<spaceship::MoveTarget>(context.currentPlayer);
 		context.registry.emplace_or_replace<weapon::tag::AIControlledAim>(context.currentPlayer);
 		context.registry.emplace_or_replace<weapon::tag::AIControlledFire>(context.currentPlayer);
-		context.registry.emplace_or_replace<spaceship::tag::AIMoveControl>(context.currentPlayer);
+		context.registry.emplace_or_replace<spaceship::AIMoveControl>(context.currentPlayer);
 	}
 }
 
@@ -302,7 +302,7 @@ int main() {
 
 		// --- Frame Simulation Probes (O(1) inlined enum index, zero allocation) ---
 		runProfiled<SYS_PLAYER_RESPAWN>(metrics, isProfiling, [&]() { sysPlayerRespawn.update(context, dt); });
-		if (context.registry.valid(context.currentPlayer) && !context.registry.all_of<spaceship::tag::AIMoveControl>(context.currentPlayer)) {
+		if (context.registry.valid(context.currentPlayer) && !context.registry.all_of<spaceship::AIMoveControl>(context.currentPlayer)) {
 			attachPlayerAutopilot(context);
 		}
 		runProfiled<SYS_AI_FIND_TARGET>(metrics, isProfiling, [&]() { sysAiFindTarget.update(context, dt); });

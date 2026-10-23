@@ -102,8 +102,7 @@ namespace
 		context.templateReg.emplace<physics::Rotation>(missile);
 		context.templateReg.emplace<physics::tag::VelocitySyncRot>(missile);
 		context.templateReg.emplace<spaceship::MoveTarget>(missile);
-		context.templateReg.emplace<spaceship::tag::AIMoveControl>(missile);
-		context.templateReg.emplace<spaceship::tag::Suicidal>(missile);
+		context.templateReg.emplace<spaceship::AIMoveControl>(missile, spaceship::AIMoveControl::Type::MISSILE_SUICIDAL);
 		context.templateReg.emplace<weapon::tag::Missile>(missile);
 		context.templateReg.emplace<lifetime::Lifespan>(missile, lifetime::Lifespan{lifespan});
 		context.templateReg.emplace<sound::DeathSound>(missile, sound::RANDOM_EXPLOSION, std::min(1.0f, rad / 1.0f * 0.5f));

@@ -12,8 +12,8 @@
 namespace {
 
 void setupPlayerControlledUnit(GameContext &context, entt::entity unit) {
-	if (context.registry.all_of<spaceship::tag::AIMoveControl>(unit)) {
-		context.registry.remove<spaceship::tag::AIMoveControl>(unit);
+	if (context.registry.all_of<spaceship::AIMoveControl>(unit)) {
+		context.registry.remove<spaceship::AIMoveControl>(unit);
 	}
 	if (context.registry.all_of<weapon::tag::AIControlledFire>(unit)) {
 		context.registry.remove<weapon::tag::AIControlledFire>(unit);

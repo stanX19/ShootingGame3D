@@ -177,6 +177,20 @@ t_model_id resolveProjectileModel(
 	return context.modelManager.createSphere(8, 8);
 }
 
+static spaceship::AIMoveControl::Type resolveProjectileAIMoveType(const nlohmann::json &def) {
+	if (getBoolDef(def, "suicidal", false)) {
+		return spaceship::AIMoveControl::Type::MISSILE_SUICIDAL;
+	}
+	const std::string aiTypeStr = getStringDef(def, "aiType", "");
+	if (aiTypeStr == "suicidal" || aiTypeStr == "missile_suicidal") {
+		return spaceship::AIMoveControl::Type::MISSILE_SUICIDAL;
+	}
+	if (aiTypeStr == "obstacle_avoidance") {
+		return spaceship::AIMoveControl::Type::OBSTACLE_AVOIDANCE;
+	}
+	return spaceship::AIMoveControl::Type::SPACESHIP;
+}
+
 void assembleProjectileGuidance(
 	GameContext &context,
 	entt::entity bulletTemplate,
@@ -187,11 +201,8 @@ void assembleProjectileGuidance(
 	context.templateReg.emplace_or_replace<spaceship::MoveTarget>(bulletTemplate);
 	context.templateReg.emplace_or_replace<physics::Rotation>(bulletTemplate);
 	context.templateReg.emplace_or_replace<physics::tag::VelocitySyncRot>(bulletTemplate);
-	context.templateReg.emplace_or_replace<spaceship::tag::AIMoveControl>(bulletTemplate);
-
-	if (getBoolDef(def, "suicidal", false)) {
-		context.templateReg.emplace_or_replace<spaceship::tag::Suicidal>(bulletTemplate);
-	}
+	const spaceship::AIMoveControl::Type moveType = resolveProjectileAIMoveType(def);
+	context.templateReg.emplace_or_replace<spaceship::AIMoveControl>(bulletTemplate, moveType);
 }
 
 void assembleProjectileDeathEffects(

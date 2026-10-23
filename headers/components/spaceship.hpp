@@ -27,10 +27,14 @@ namespace spaceship {
 		entt::entity entity = entt::null;
 	};
 
-	namespace tag {
-		struct AIMoveControl {};
-		struct Suicidal {};
-	} // namespace tag
+	struct AIMoveControl {
+		enum class Type {
+			SPACESHIP,
+			MISSILE_SUICIDAL,
+			OBSTACLE_AVOIDANCE
+		};
+		Type value = Type::SPACESHIP;
+	};
 
 } // namespace spaceship
 
