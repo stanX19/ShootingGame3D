@@ -31,6 +31,7 @@ public:
     void drawCrosshair();
     void drawMainUIFrame();
     void drawCursorArrow();
+    void drawWarpStagingGuidance();
     void drawCollisionWarning();
     void drawMissileWarning();
     void drawDamageNumbers(const Camera3D &camera);

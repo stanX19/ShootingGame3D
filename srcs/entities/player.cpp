@@ -1,6 +1,9 @@
 #include "entities.hpp"
 #include "components/faction.hpp"
 #include "components/camera.hpp"
+#include "components/warp.hpp"
+#include "systems.hpp"
+#include "game_utils.hpp"
 #include "utils.hpp"
 
 #include <stdexcept>
@@ -50,10 +53,13 @@ void addPlayerControlTags(GameContext& context, entt::entity player) {
 } // namespace
 
 entt::entity spawnPlayer(GameContext& context) {
-	return spawnPlayer(
-		context,
-		Vector3{0, 0, -context.config.ARENA_SIZE * 0.5f}
-	);
+	const faction::Faction factionVal{faction::FAC_BLUE};
+	const Vector3 stagingPos = game_utils::getFactionStagingPoint(context, factionVal);
+	const entt::entity player = spawnPlayer(context, stagingPos);
+	const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, factionVal);
+	const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, factionVal);
+	context.registry.emplace<warp::WarpStaging>(player, warp::WarpStaging{stagingBounds, destBounds, 20.0f});
+	return player;
 }
 
 entt::entity spawnPlayer(GameContext& context, Vector3 pos) {

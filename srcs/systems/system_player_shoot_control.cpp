@@ -1,6 +1,7 @@
 #include "systems.hpp"
 #include "game_context.hpp"
 #include "components/weapon.hpp"
+#include "components/warp.hpp"
 #include <array>
 #include <vector>
 
@@ -23,6 +24,10 @@ void systems::PlayerShootControl::update(GameContext &context, [[maybe_unused]] 
 
 	for (auto player : playerView)
 	{
+		if (context.registry.all_of<warp::Warp>(player)) {
+			continue;
+		}
+
 		std::vector<entt::entity> weaponEntities;
 
 		bool globalFire = IsKeyDown(KEY_SPACE) || IsMouseButtonDown(MOUSE_LEFT_BUTTON);

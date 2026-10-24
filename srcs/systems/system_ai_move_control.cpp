@@ -5,6 +5,7 @@
 #include "components/identity.hpp"
 #include "components/collision.hpp"
 #include "components/weapon.hpp"
+#include "components/warp.hpp"
 #include "utils/math_utils.hpp"
 #include "utils/vector_rotation_utils.hpp"
 #include "utils/algorithm_utils.hpp"
@@ -252,6 +253,10 @@ void systems::AiMoveControl::update(GameContext &context, float dt)
 
 	for (auto [entity, position, rotation, velocity, turnSpeed, target, aiControl] : view.each())
 	{
+		if (context.registry.any_of<warp::Warp, warp::WarpStaging>(entity)) {
+			continue;
+		}
+
 		Vector3 targetPos = Vector3Zeros;
 		Vector3 targetVel = Vector3Zeros;
 		if (context.registry.valid(target.entity) && context.registry.all_of<physics::Position>(target.entity)) {

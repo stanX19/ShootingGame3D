@@ -44,6 +44,8 @@ EngineState Game::run() {
         m_context.soundManager.updateMusic();
 
         // --- Update systems ---
+        m_systemWarpStaging.update(m_context, dt);
+        m_systemWarp.update(m_context, dt);
         m_systemPlayerMoveControl.update(m_context, dt);
         m_systemPlayerRespawn.update(m_context, dt);
         m_systemAiFindTarget.update(m_context, dt);
@@ -53,6 +55,7 @@ EngineState Game::run() {
 
         // move before weapon fire, bullets will spawn with initial movement instead
         m_systemEntityMovement.update(m_context, dt);
+        m_systemSoftBoundary.update(m_context, dt);
         m_systemEntityAnchor.update(m_context, dt);
 
         m_systemAmmoReload.update(m_context, dt);

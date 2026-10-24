@@ -1,9 +1,13 @@
 #include "game_utils.hpp"
 #include "game_context.hpp"
+#include "systems.hpp"
 #include "components/physics.hpp"
 #include "components/identity.hpp"
 #include "components/faction.hpp"
+#include "components/collision.hpp"
+#include "components/warp.hpp"
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 Vector3 game_utils::randomPosOffCombat(Vector3 playerPos, float combatDist) {
@@ -69,23 +73,19 @@ Vector3 game_utils::randomPosInField(float arenaSize)
 	return Vector3{x, y, z};
 }
 
-Vector3 game_utils::getFactionSpawnPoint(const GameContext& context, faction::Faction faction) {
+Vector3 game_utils::getFactionStagingPoint(const GameContext& context, faction::Faction faction) {
 	const float halfArena = context.config.ARENA_SIZE * 0.5f;
 	const float zSign = (faction.value == faction::FAC_RED) ? +1.0f : -1.0f;
+	const float stagingDist = context.config.ARENA_SIZE * FactionSpawnRatios::STAGING_ARENA_RATIO;
+	return Vector3{
+		randomFloat(-0.3f * halfArena, 0.3f * halfArena),
+		randomFloat(-0.1f * halfArena, 0.1f * halfArena),
+		zSign * stagingDist
+	};
+}
 
-	const float minXRatio = -0.8f;
-	const float maxXRatio = +0.8f;
-	const float minYRatio = -0.2f;
-	const float maxYRatio = +0.2f;
-
-	const float minZDistRatio = 0.5f;
-	const float maxZDistRatio = 0.9f;
-
-	const float zA = zSign * (minZDistRatio * halfArena);
-	const float zB = zSign * (maxZDistRatio * halfArena);
-
-	const float startZ = std::min(zA, zB);
-	const float endZ = std::max(zA, zB);
+Vector3 game_utils::getFactionSpawnPoint(const GameContext& context, faction::Faction faction) {
+	const BoundingBox bounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, faction);
 
 	std::vector<Vector3> threats;
 	threats.reserve(8);
@@ -98,8 +98,8 @@ Vector3 game_utils::getFactionSpawnPoint(const GameContext& context, faction::Fa
 	}
 
 	return game_utils::randomPosInBoxOffThreats(
-		Vector3{minXRatio * halfArena, minYRatio * halfArena, startZ},
-		Vector3{maxXRatio * halfArena, maxYRatio * halfArena, endZ},
+		bounds.min,
+		bounds.max,
 		threats,
 		static_cast<float>(context.config.COMBAT_DIST)
 	);

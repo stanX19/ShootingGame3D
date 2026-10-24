@@ -6,6 +6,7 @@
 #include "components/spaceship.hpp"
 #include "components/identity.hpp"
 #include "components/weapon.hpp"
+#include "components/warp.hpp"
 #include "utils/algorithm_utils.hpp"
 #include "raymath.h"
 #include <algorithm>
@@ -17,6 +18,12 @@ void systems::HudWarning::update(GameContext &context, const float dt)
 	const entt::entity targetEntity = (observed != entt::null) ? observed : context.currentPlayer;
 
 	if (targetEntity == entt::null || !context.registry.valid(targetEntity)) {
+		context.hudManager.clearWarnings();
+		context.hudManager.clearWarningToasts();
+		return;
+	}
+
+	if (context.registry.any_of<warp::Warp, warp::WarpStaging>(targetEntity)) {
 		context.hudManager.clearWarnings();
 		context.hudManager.clearWarningToasts();
 		return;

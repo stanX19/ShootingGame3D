@@ -8,6 +8,7 @@
 #include "components/weapon.hpp"
 #include "components/faction.hpp"
 #include "components/camera.hpp"
+#include "components/warp.hpp"
 
 namespace {
 
@@ -65,12 +66,16 @@ void systems::PlayerRespawn::update(GameContext &context, float dt) {
 		m_redeployToast.reset();
 	}
 	const faction::Faction playerFaction{faction::FAC_BLUE};
-	const Vector3 spawnPos = game_utils::getFactionSpawnPoint(context, playerFaction);
+	const Vector3 stagingPos = game_utils::getFactionStagingPoint(context, playerFaction);
 
+	entt::entity playerUnit = entt::null;
 	if (context.config.settings.spawnRandomUnitOnRespawn) {
-		const entt::entity unit = spawnRandomUnit(context, spawnPos, playerFaction);
-		setupPlayerControlledUnit(context, unit);
+		playerUnit = spawnRandomUnit(context, stagingPos, playerFaction);
+		setupPlayerControlledUnit(context, playerUnit);
 	} else {
-		spawnPlayer(context, spawnPos);
+		playerUnit = spawnPlayer(context, stagingPos);
 	}
+	const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, playerFaction);
+	const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, playerFaction);
+	context.registry.emplace<warp::WarpStaging>(playerUnit, warp::WarpStaging{stagingBounds, destBounds, 20.0f});
 }

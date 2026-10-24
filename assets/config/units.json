@@ -31,11 +31,19 @@
 			"modelPath": "assets/Models/asteroid/asteroid_station.obj",
 			"damage": 50.0
 		},
+		"orbitalShipyard": {
+			"sizeCategory": 4,
+			"minSize": 400.0,
+			"maxSize": 450.0,
+			"budget": 0,
+			"modelPath": "assets/Models/station/orbital_shipyard.obj",
+			"damage": 50.0
+		},
 		"bigRound": {
 			"sizeCategory": 3,
 			"minSize": 200.0,
 			"maxSize": 250.0,
-			"budget": 1,
+			"budget": 0,
 			"modelPath": "assets/Models/asteroid/asteroid_big.obj",
 			"damage": 50.0
 		},

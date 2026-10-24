@@ -1,0 +1,34 @@
+newmtl hull
+Kd 1 1 1
+map_Kd hull.png
+bump hull_normal.png
+Ke 0 0 0
+map_Ke hull_emission.png
+
+newmtl light
+Kd 1 1 1
+map_Kd light.png
+bump light_normal.png
+Ke 0 0 0
+map_Ke light_emission.png
+
+newmtl dark
+Kd 1 1 1
+map_Kd dark.png
+bump dark_normal.png
+Ke 0 0 0
+map_Ke dark_emission.png
+
+newmtl orange
+Kd 1 1 1
+map_Kd orange.png
+bump orange_normal.png
+Ke 0 0 0
+map_Ke orange_emission.png
+
+newmtl blue
+Kd 1 1 1
+map_Kd blue.png
+bump blue_normal.png
+Ke 0 0 0
+map_Ke blue_emission.png

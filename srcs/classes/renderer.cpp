@@ -191,7 +191,7 @@ void Renderer::render(float dt, const Camera3D &camera)
 	drawEntitiesWithSkyboxShader();
 
 	const double cameraClipClose = 0.5;
-	const double cameraClipFar = std::max(1000.0, static_cast<double>(m_context.config.ARENA_SIZE) * 2.0);
+	const double cameraClipFar = std::max(1000.0, static_cast<double>(m_context.config.ARENA_SIZE) * 12.0);
 	rlSetClipPlanes(cameraClipClose, cameraClipFar);
 	BeginMode3D(m_camera);
 	updateFrustum();

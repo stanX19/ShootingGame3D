@@ -3,6 +3,7 @@
 #include "components/physics.hpp"
 #include "components/spaceship.hpp"
 #include "components/camera.hpp"
+#include "components/warp.hpp"
 #include "utils/input_utils.hpp"
 #include "utils/vector_rotation_utils.hpp"
 #include <iostream>
@@ -68,47 +69,6 @@ namespace {
 			-Vector2DotProduct(entityFlatRight, mouseDirection),
 			-Vector2DotProduct(entityFlatUp, mouseDirection)
 		};
-	}
-
-	void applySoftBoundary(physics::Position &position, physics::Velocity &velocity, [[maybe_unused]] float dt, GameContext &context) {
-		const float softBoundaryStart = context.config.ARENA_SIZE * 0.99f;
-		const float hardBoundary = context.config.ARENA_SIZE * 1.00f;
-		
-		Vector3 pos = position.value;
-		Vector3 vel = velocity.value;
-		Vector3 totalBoundaryForce = {0.0f, 0.0f, 0.0f};
-		
-		// Check each axis for boundary proximity
-		Vector3 axes[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
-		float positions[3] = {pos.x, pos.y, pos.z};
-		
-		for (int i = 0; i < 3; i++) {
-			float currentPos = positions[i];
-			float absCurrentPos = std::abs(currentPos);
-			
-			if (absCurrentPos < softBoundaryStart)
-				continue ;
-				
-			Vector3 surfaceNormal = axes[i] * (currentPos > 0? -1.0f : 1.0f);
-			float velocityTowardSurface = Vector3DotProduct(vel, surfaceNormal * -1.0f);
-			
-			if (velocityTowardSurface <= 0)
-				continue ;
-				
-			float excess = absCurrentPos - softBoundaryStart;
-			float maxExcess = hardBoundary - softBoundaryStart;
-			float distanceRatio = excess / maxExcess;
-
-			float forceStrength = distanceRatio * velocityTowardSurface;
-
-			totalBoundaryForce += surfaceNormal * forceStrength;
-		}
-		
-		velocity.value += totalBoundaryForce;
-		
-		position.value.x = Clamp(position.value.x, -hardBoundary, hardBoundary);
-		position.value.y = Clamp(position.value.y, -hardBoundary, hardBoundary);
-		position.value.z = Clamp(position.value.z, -hardBoundary, hardBoundary);
 	}
 
 	float calculateTurnSpeed(GameContext &context, float speed, spaceship::TurnSpeed &turnSpeed, float dt) {
@@ -199,10 +159,13 @@ namespace {
 
 void systems::PlayerMoveControl::update(GameContext &context, float dt)
 {
-	if (!context.registry.all_of<physics::Position, physics::Rotation, physics::Velocity, spaceship::MaxSpeed, spaceship::TurnSpeed>(context.currentPlayer))
+	if (!context.registry.all_of<physics::Rotation, physics::Velocity, spaceship::MaxSpeed, spaceship::TurnSpeed>(context.currentPlayer))
 		return ;
 
-	physics::Position &position = context.registry.get<physics::Position>(context.currentPlayer);
+	if (context.registry.all_of<warp::Warp>(context.currentPlayer)) {
+		return;
+	}
+
 	physics::Rotation &rotation = context.registry.get<physics::Rotation>(context.currentPlayer);
 	physics::Velocity &velocity = context.registry.get<physics::Velocity>(context.currentPlayer);
 	spaceship::MaxSpeed &maxSpeed = context.registry.get<spaceship::MaxSpeed>(context.currentPlayer);
@@ -282,7 +245,4 @@ void systems::PlayerMoveControl::update(GameContext &context, float dt)
 	float newSpeed = speed + speedChange;
 	tVel.value = newForward * newSpeed;
 	tRot.value = newRotation;
-
-	// Stay within arena
-	applySoftBoundary(position, velocity, dt, context);
 }

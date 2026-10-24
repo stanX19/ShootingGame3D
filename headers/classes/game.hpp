@@ -41,6 +41,7 @@ private:
     systems::WeaponUpdateFireStatus m_systemWeaponUpdateFireStatus;
 
     systems::EntityMovement m_systemEntityMovement;
+    systems::SoftBoundary m_systemSoftBoundary;
     systems::EntityAnchor m_systemEntityAnchor;
     systems::EntityTransformation m_systemEntityTransformation;
 
@@ -53,6 +54,8 @@ private:
     systems::CameraFollowPlayer m_systemCameraFollowPlayer;
     systems::HudWarning m_systemHudWarning;
 
+    systems::WarpStagingSystem m_systemWarpStaging;
+    systems::WarpSystem m_systemWarp;
     systems::UnitSpawn m_systemUnitSpawn;
     systems::AsteroidRespawn m_systemAsteroidRespawn;
     systems::EntityAnchorRelease m_systemEntityAnchorRelease;

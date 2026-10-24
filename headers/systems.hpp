@@ -4,6 +4,7 @@
 #include "classes/hud_manager.hpp"
 #include "components/weapon.hpp"
 #include "components/camera.hpp"
+#include "components/faction.hpp"
 #include <random>
 
 struct GameContext;
@@ -41,9 +42,31 @@ namespace systems
 	class AiMoveControl : public BaseSystem { public: void update(GameContext &context, float dt) override; };
 	class AiShootControl : public BaseSystem { public: void update(GameContext &context, float dt) override; };
 	class AiFindTarget : public BaseSystem { public: void update(GameContext &context, float dt) override; };
-	class UnitSpawn : public BaseSystem { public: void update(GameContext &context, float dt) override; };
+	class UnitSpawn : public BaseSystem {
+	public:
+		void update(GameContext &context, float dt) override;
+		static BoundingBox getFactionSpawnBounds(float arenaSize, faction::Faction faction);
+		static BoundingBox getFactionStagingBounds(float arenaSize, faction::Faction faction);
+	};
+	class WarpSystem : public BaseSystem { public: void update(GameContext &context, float dt) override; };
+	class WarpStagingSystem : public BaseSystem {
+	public:
+		void update(GameContext &context, float dt) override;
+		static Vector3 calculateWarpDropPoint(
+			const GameContext &context,
+			Vector3 origin,
+			Vector3 direction,
+			const BoundingBox &bounds,
+			float shipRadius,
+			float safeDistance = 70.0f,
+			entt::entity ignoreEntity = entt::null
+		);
+	private:
+		ToastHandle m_stagingToast{};
+	};
 	class ProcessMoveRequest : public BaseSystem { public: void update(GameContext &context, float dt) override; };
 	class EntityMovement : public BaseSystem { public: void update(GameContext &context, float dt) override; };
+	class SoftBoundary : public BaseSystem { public: void update(GameContext &context, float dt) override; };
 	class EntityTransformation : public BaseSystem { public: void update(GameContext &context, float dt) override; };
 	class DetectEntityCollision : public BaseSystem { public: void update(GameContext &context, float dt) override; };
 	class EntityAnchor : public BaseSystem { public: void update(GameContext &context, float dt) override; };

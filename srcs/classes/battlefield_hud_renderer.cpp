@@ -1,5 +1,8 @@
 #include "battlefield_hud_renderer.hpp"
 #include "draw_utils.hpp"
+#include "components/warp.hpp"
+#include "components/physics.hpp"
+#include "utils/vector_rotation_utils.hpp"
 #include <algorithm>
 #include <numeric>
 #include <tuple>
@@ -43,6 +46,7 @@ void BattlefieldHUDRenderer::drawHUD()
     drawAmmoCircle();
     drawCrosshair();
     drawCursorArrow();
+    drawWarpStagingGuidance();
     drawCollisionWarning();
     drawMissileWarning();
 }
@@ -605,6 +609,54 @@ void BattlefieldHUDRenderer::drawCursorArrow()
 
     DrawCircleV(screenCenter, 4.0f, ColorAlpha(SKYBLUE, 0.8f));
     DrawCircleV(screenCenter, 2.0f, WHITE);
+}
+
+void BattlefieldHUDRenderer::drawWarpStagingGuidance() {
+    const auto *staging = m_context.registry.try_get<warp::WarpStaging>(m_context.currentPlayer);
+    if (staging == nullptr) return;
+    const auto *pos = m_context.registry.try_get<physics::Position>(m_context.currentPlayer);
+    const auto *rot = m_context.registry.try_get<physics::Rotation>(m_context.currentPlayer);
+    if (pos == nullptr || rot == nullptr) return;
+
+    // Edge case: if position is inside destinationBounds, all directions valid, no arrows needed
+    const bool insideDest = (pos->value.x >= staging->destinationBounds.min.x && pos->value.x <= staging->destinationBounds.max.x &&
+                             pos->value.y >= staging->destinationBounds.min.y && pos->value.y <= staging->destinationBounds.max.y &&
+                             pos->value.z >= staging->destinationBounds.min.z && pos->value.z <= staging->destinationBounds.max.z);
+    if (insideDest) return;
+
+    const Vector3 fwd = getForwardVector(rot->value);
+    const Ray ray{pos->value, fwd};
+    const RayCollision boxCol = GetRayCollisionBox(ray, staging->destinationBounds);
+    if (boxCol.hit) return; // Crosshair already inside destination box
+
+    // Compute screen direction pointing to destination box center relative to ship orientation
+    const Vector3 destCenter = Vector3Scale(Vector3Add(staging->destinationBounds.min, staging->destinationBounds.max), 0.5f);
+    const Vector2 screenCenter{GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f};
+    const Vector3 toDest = Vector3Subtract(destCenter, pos->value);
+    const Vector3 shipRight = getRightVector(rot->value);
+    const Vector3 shipUp = getUpVector(rot->value);
+    Vector2 dir{
+        -Vector3DotProduct(toDest, shipRight),
+        -Vector3DotProduct(toDest, shipUp)
+    };
+    if (Vector2LengthSqr(dir) < 0.001f) dir = Vector2{0.0f, -1.0f};
+    const Vector2 normDir = Vector2Normalize(dir);
+
+    // Draw animated moving chevron arrows radiating from crosshair toward destination
+    const float arrowSpacing = 35.0f;
+    const float arrowSpeed = 120.0f;
+    const float minRadius = 60.0f;
+    const float maxRadius = 180.0f;
+    const float animCycle = fmod(m_speedAnimationTime * arrowSpeed, arrowSpacing);
+    for (float r = minRadius + animCycle; r <= maxRadius; r += arrowSpacing) {
+        const Vector2 arrowPos = Vector2Add(screenCenter, Vector2Scale(normDir, r));
+        const float alpha = 1.0f - ((r - minRadius) / (maxRadius - minRadius));
+        const float size = 12.0f;
+        const Vector2 arrowTip = Vector2Add(arrowPos, Vector2Scale(normDir, size));
+        const Vector2 arrowLeft = Vector2Add(arrowPos, Vector2Scale(Vector2Rotate(normDir, -2.5f), size * 0.7f));
+        const Vector2 arrowRight = Vector2Add(arrowPos, Vector2Scale(Vector2Rotate(normDir, 2.5f), size * 0.7f));
+        DrawTriangle(arrowTip, arrowLeft, arrowRight, ColorAlpha(ORANGE, alpha * 0.85f));
+    }
 }
 
 void BattlefieldHUDRenderer::drawCollisionWarning()

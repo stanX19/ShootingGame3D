@@ -73,7 +73,12 @@ void systems::CameraFollowPlayer::update(GameContext &context, float dt) {
 	// Select POV based on lookback and aim state
 	camera::CameraPOV pov;
 	float scale = 1.0f;
-	if (lookback) {
+	const auto *customPOV = context.registry.try_get<camera::CustomCameraPOV>(context.currentPlayer);
+	if (customPOV != nullptr) {
+		pov.positionOffset = customPOV->positionOffset;
+		pov.targetOffset = customPOV->targetOffset;
+		pov.fovy = customPOV->fovy;
+	} else if (lookback) {
 		pov = unitCamera->lookBackPOV;
 	} else if (unitCamera->isAiming) {
 		pov = getAimModePOV(context, context.currentPlayer, unitCamera->aimPOV);
@@ -95,7 +100,7 @@ void systems::CameraFollowPlayer::update(GameContext &context, float dt) {
 	camera.target = Vector3Lerp(camera.target, desiredTarget, lerp);
 	camera.up = Vector3Lerp(camera.up, up, lerp * unitCamera->upLerpFactor);
 	
-	camera.fovy = pov.fovy;
+	camera.fovy = Lerp(camera.fovy, pov.fovy, lerp);
 	camera.projection = CAMERA_PERSPECTIVE;
 }
 

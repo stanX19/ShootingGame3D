@@ -11,6 +11,12 @@ namespace camera {
 		float fovy = 45.0f;									// Standard field of view
 	};
 
+	struct CustomCameraPOV {
+		Vector3 positionOffset = {0.0f, 4.0f, -10.0f};
+		Vector3 targetOffset = {0.0f, 2.0f, 10.0f};
+		float fovy = 45.0f;
+	};
+
 	struct UnitCamera {
 		CameraPOV mainPOV = CameraPOV{
 			.positionOffset = {0.0f, 4.0f, -10.0f},
