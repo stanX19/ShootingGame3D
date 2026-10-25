@@ -93,3 +93,26 @@ TEST_CASE("getFactionSpawnPoint aligns vertically with asteroid corridor", "[int
 		CHECK(bluePos.z >= -0.9f * halfArena - 0.01f);
 	}
 }
+
+TEST_CASE("randomPosInBox with seed is 100% deterministic", "[integration][spawn]") {
+	const Vector3 boxMin{-200.0f, -100.0f, 500.0f};
+	const Vector3 boxMax{200.0f, 100.0f, 900.0f};
+
+	const Vector3 p1 = game_utils::randomPosInBox(boxMin, boxMax, 42);
+	const Vector3 p2 = game_utils::randomPosInBox(boxMin, boxMax, 42);
+	const Vector3 p3 = game_utils::randomPosInBox(boxMin, boxMax, 999);
+
+	CHECK(p1.x == p2.x);
+	CHECK(p1.y == p2.y);
+	CHECK(p1.z == p2.z);
+
+	CHECK((p1.x != p3.x || p1.y != p3.y || p1.z != p3.z));
+
+	CHECK(p1.x >= boxMin.x);
+	CHECK(p1.x <= boxMax.x);
+	CHECK(p1.y >= boxMin.y);
+	CHECK(p1.y <= boxMax.y);
+	CHECK(p1.z >= boxMin.z);
+	CHECK(p1.z <= boxMax.z);
+}
+

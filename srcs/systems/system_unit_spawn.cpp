@@ -8,6 +8,7 @@
 #include "components/faction.hpp"
 #include "components/warp.hpp"
 #include "utils/color_utils.hpp"
+#include "utils/vector_rotation_utils.hpp"
 #include <algorithm>
 
 namespace {
@@ -38,6 +39,15 @@ void spawnFactionUnits(GameContext& context, faction::Faction faction, Color bod
 		const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, faction);
 		const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, faction);
 		context.registry.emplace<warp::WarpStaging>(unit, warp::WarpStaging{stagingBounds, destBounds, 20.0f});
+
+		const Vector3 destCenter = game_utils::randomPosInBox(
+			destBounds.min,
+			destBounds.max,
+			static_cast<int>(unit)
+		);
+		const Vector3 toDest = Vector3Subtract(destCenter, stagingPos);
+		const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : Vector3{0.0f, 0.0f, 1.0f};
+		context.registry.emplace_or_replace<physics::Rotation>(unit, vector3ToRotation(aimDir));
 	}
 }
 

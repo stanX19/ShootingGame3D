@@ -18,10 +18,15 @@ namespace game_utils {
 		static constexpr float STAGING_ARENA_RATIO = 5.0f;
 	};
 
+	Vector3 randomPosInField(float arenaSize, int seed);
 	Vector3 randomPosInField(float arenaSize);
+	Vector3 randomPosOffCombat(Vector3 playerPos, float combatDist, int seed);
 	Vector3 randomPosOffCombat(Vector3 playerPos, float combatDist);
+	Vector3 randomPosInBox(Vector3 start, Vector3 end, int seed);
 	Vector3 randomPosInBox(Vector3 start, Vector3 end);
+	Vector3 randomPosInBoxOffCombat(Vector3 start, Vector3 end, Vector3 playerPos, float combatDist, int seed);
 	Vector3 randomPosInBoxOffCombat(Vector3 start, Vector3 end, Vector3 playerPos, float combatDist);
+	Vector3 randomPosInBoxOffThreats(Vector3 start, Vector3 end, const std::vector<Vector3>& threats, float combatDist, int seed);
 	Vector3 randomPosInBoxOffThreats(Vector3 start, Vector3 end, const std::vector<Vector3>& threats, float combatDist);
 	Vector3 getFactionSpawnPoint(const GameContext& context, faction::Faction faction);
 	Vector3 getFactionStagingPoint(const GameContext& context, faction::Faction faction);

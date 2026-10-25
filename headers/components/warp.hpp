@@ -11,7 +11,7 @@ namespace warp {
 		Vector3 direction = {0.0f, 0.0f, 1.0f};
 		float maxSpeed = 3500.0f;
 		float accelTime = 1.0f;
-		float cruiseSpeed = 35.0f;
+		float cruiseSpeed = 30.0f;
 
 		Warp() = default;
 		explicit Warp(
@@ -19,7 +19,7 @@ namespace warp {
 			Vector3 dir = {0.0f, 0.0f, 1.0f},
 			float maxSpd = 3500.0f,
 			float accelT = 1.0f,
-			float cruiseSpd = 35.0f
+			float cruiseSpd = 30.0f
 		) : destination(dest),
 			direction(dir),
 			maxSpeed(maxSpd),

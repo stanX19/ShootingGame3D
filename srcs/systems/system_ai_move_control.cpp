@@ -1,5 +1,6 @@
 #include "systems.hpp"
 #include "game_context.hpp"
+#include "game_utils.hpp"
 #include "components/physics.hpp"
 #include "components/spaceship.hpp"
 #include "components/identity.hpp"
@@ -117,29 +118,21 @@ static AlgorithmResult spaceshipMoveAlgorithm(const AlgorithmContext &ctx) {
 	return AlgorithmResult{targetDir, targetSpeed};
 }
 
-static AlgorithmResult obstacleAvoidancePursuitAlgorithm(const AlgorithmContext &ctx) {
-	const float currentSpeed = Vector3Length(ctx.velocity);
-	const float effectiveSpeed = (currentSpeed > 1.0f) ? currentSpeed : ctx.maxSpeed;
-	constexpr float TARGET_MARGIN = 6.0f;
-	const float safeClearance = ctx.shipRadius + TARGET_MARGIN;
-	const Vector3 pursuitDir = computeTargetPursuitAndFlyby(
-		ctx.position,
-		ctx.rotation,
-		ctx.velocity,
-		ctx.targetPos,
-		ctx.targetVel,
-		effectiveSpeed,
-		safeClearance
-	);
-
-	constexpr float LOOKAHEAD_TIME = 3.5f;
-	const float lookaheadDist = std::max(effectiveSpeed * LOOKAHEAD_TIME, 60.0f);
-	const Vector3 moveDir = (currentSpeed > 2.0f) ? Vector3Normalize(ctx.velocity) : getForwardVector(ctx.rotation);
-
-	float mostUrgentTime = LOOKAHEAD_TIME;
+struct ObstacleThreat {
+	bool found = false;
+	float mostUrgentTime = 3.5f;
 	Vector3 mostUrgentAvoidDir = Vector3Zeros;
-	bool threatFound = false;
+};
 
+static ObstacleThreat evaluateObstacleThreats(
+	const AlgorithmContext &ctx,
+	const Vector3 &pursuitDir,
+	const Vector3 &moveDir,
+	float lookaheadDist,
+	float lookaheadTime
+) {
+	ObstacleThreat threat;
+	threat.mostUrgentTime = lookaheadTime;
 	for (const ObstacleSphere &obs : ctx.obstacles) {
 		if (obs.entity == ctx.selfEntity || obs.entity == ctx.targetEntity) {
 			continue;
@@ -159,34 +152,48 @@ static AlgorithmResult obstacleAvoidancePursuitAlgorithm(const AlgorithmContext 
 		}
 
 		const float colTime = calculateCollisionTime(ctx.position, ctx.velocity, obs.position, obs.velocity, safeRadius);
-		if (colTime < 0.0f || colTime > LOOKAHEAD_TIME) {
+		if (colTime < 0.0f || colTime > lookaheadTime) {
 			continue;
 		}
 
-		if (colTime < mostUrgentTime) {
-			mostUrgentTime = colTime;
-			threatFound = true;
+		if (colTime < threat.mostUrgentTime) {
+			threat.mostUrgentTime = colTime;
+			threat.found = true;
 
 			const Vector3 awayFromCenter = Vector3Normalize(ctx.position - obs.position);
 			const Vector3 obsDir = Vector3Normalize(relPos);
-			Vector3 tangent = pursuitDir - obsDir * Vector3DotProduct(pursuitDir, obsDir);
-			if (Vector3Length(tangent) < 0.01f) {
-				tangent = getUpVector(ctx.rotation);
-			}
-			mostUrgentAvoidDir = Vector3Normalize(Vector3Normalize(tangent) * 0.7f + awayFromCenter * 0.3f);
+			const Vector3 rawTangent = pursuitDir - obsDir * Vector3DotProduct(pursuitDir, obsDir);
+			const Vector3 tangent = (Vector3Length(rawTangent) < 0.01f) ? getUpVector(ctx.rotation) : rawTangent;
+			threat.mostUrgentAvoidDir = Vector3Normalize(Vector3Normalize(tangent) * 0.7f + awayFromCenter * 0.3f);
 		}
 	}
+	return threat;
+}
 
-	if (!threatFound) {
+static AlgorithmResult obstacleAvoidancePursuitAlgorithm(const AlgorithmContext &ctx) {
+	const float currentSpeed = Vector3Length(ctx.velocity);
+	const float effectiveSpeed = (currentSpeed > 1.0f) ? currentSpeed : ctx.maxSpeed;
+	constexpr float TARGET_MARGIN = 6.0f;
+	const float safeClearance = ctx.shipRadius + TARGET_MARGIN;
+	const Vector3 pursuitDir = computeTargetPursuitAndFlyby(
+		ctx.position, ctx.rotation, ctx.velocity, ctx.targetPos, ctx.targetVel, effectiveSpeed, safeClearance
+	);
+
+	constexpr float LOOKAHEAD_TIME = 3.5f;
+	const float lookaheadDist = std::max(effectiveSpeed * LOOKAHEAD_TIME, 60.0f);
+	const Vector3 moveDir = (currentSpeed > 2.0f) ? Vector3Normalize(ctx.velocity) : getForwardVector(ctx.rotation);
+	const ObstacleThreat threat = evaluateObstacleThreats(ctx, pursuitDir, moveDir, lookaheadDist, LOOKAHEAD_TIME);
+
+	if (!threat.found) {
 		const Quaternion targetRotation = vector3ToRotation(pursuitDir);
 		const float angleDiff = angleDifference(targetRotation, ctx.rotation);
 		const float targetSpeed = ctx.maxSpeed * (0.5f + 0.5f * (180.0f - angleDiff) / 180.0f);
 		return AlgorithmResult{pursuitDir, targetSpeed};
 	}
 
-	const float urgency = Clamp(1.0f - (mostUrgentTime / LOOKAHEAD_TIME), 0.0f, 1.0f);
+	const float urgency = Clamp(1.0f - (threat.mostUrgentTime / LOOKAHEAD_TIME), 0.0f, 1.0f);
 	const float blendWeight = urgency * urgency * (3.0f - 2.0f * urgency);
-	const Vector3 blendedDir = Vector3Normalize(Vector3Lerp(pursuitDir, mostUrgentAvoidDir, blendWeight));
+	const Vector3 blendedDir = Vector3Normalize(Vector3Lerp(pursuitDir, threat.mostUrgentAvoidDir, blendWeight));
 
 	const Quaternion targetRotation = vector3ToRotation(blendedDir);
 	const float angleDiff = angleDifference(targetRotation, ctx.rotation);
@@ -241,6 +248,58 @@ static void collectObstacles(const GameContext &context, std::vector<ObstacleSph
 	}
 }
 
+static void handleAiWarpStaging(
+	GameContext &context,
+	entt::entity entity,
+	const Vector3 &pos,
+	const warp::WarpStaging &staging
+) {
+	const Vector3 destCenter = game_utils::randomPosInBox(
+		staging.destinationBounds.min,
+		staging.destinationBounds.max,
+		static_cast<int>(entity)
+	);
+	const Vector3 toDest = Vector3Subtract(destCenter, pos);
+	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : Vector3{0.0f, 0.0f, 1.0f};
+	auto &tRot = context.registry.get_or_emplace<spaceship::TargetRotation>(entity);
+	auto &tVel = context.registry.get_or_emplace<spaceship::TargetVelocity>(entity);
+	tRot.value = vector3ToRotation(aimDir);
+	tVel.value = Vector3Scale(aimDir, staging.launchSpeed * 1.5f);
+}
+
+static void executeAiMovement(
+	GameContext &context,
+	entt::entity entity,
+	float dt,
+	const spaceship::MoveTarget &target,
+	spaceship::AIMoveControl::Type algoType,
+	const Vector3 &pos,
+	const Quaternion &rot,
+	const Vector3 &vel,
+	const std::vector<ObstacleSphere> &obstacles
+) {
+	const auto [targetPosPtr, targetVelPtr] = context.registry.try_get<physics::Position, physics::Velocity>(target.entity);
+	const Vector3 targetPos = (targetPosPtr != nullptr) ? targetPosPtr->value : Vector3Zeros;
+	const Vector3 targetVel = (targetVelPtr != nullptr) ? targetVelPtr->value : Vector3Zeros;
+
+	const auto [maxSpeedPtr, bodyPtr] = context.registry.try_get<spaceship::MaxSpeed, collision::CollisionBody>(entity);
+	const float maxSpeed = (maxSpeedPtr != nullptr) ? maxSpeedPtr->value : 0.0f;
+	const float shipRad = (bodyPtr != nullptr) ? bodyPtr->radius : 1.0f;
+
+	const AlgorithmContext ctx{entity, target.entity, pos, rot, vel, targetPos, targetVel, shipRad, maxSpeed, obstacles};
+	const AlgorithmResult result = applyAlgorithm(algoType, ctx);
+
+	auto &tRot = context.registry.get_or_emplace<spaceship::TargetRotation>(entity);
+	tRot.value = vector3ToRotation(result.targetDir);
+
+	if (maxSpeedPtr != nullptr) {
+		const float speed = Vector3Length(vel);
+		const float newSpeed = Clamp(speed + Clamp(result.targetSpeed - speed, -20.0f * dt, 20.0f * dt), 0.0f, maxSpeed);
+		auto &tVel = context.registry.get_or_emplace<spaceship::TargetVelocity>(entity);
+		tVel.value = getForwardVector(rot) * newSpeed;
+	}
+}
+
 } // namespace
 
 void systems::AiMoveControl::update(GameContext &context, float dt)
@@ -253,54 +312,16 @@ void systems::AiMoveControl::update(GameContext &context, float dt)
 
 	for (auto [entity, position, rotation, velocity, turnSpeed, target, aiControl] : view.each())
 	{
-		if (context.registry.any_of<warp::Warp, warp::WarpStaging>(entity)) {
+		if (context.registry.all_of<warp::Warp>(entity)) {
 			continue;
 		}
 
-		Vector3 targetPos = Vector3Zeros;
-		Vector3 targetVel = Vector3Zeros;
-		if (context.registry.valid(target.entity) && context.registry.all_of<physics::Position>(target.entity)) {
-			targetPos = context.registry.get<physics::Position>(target.entity).value;
-		}
-		if (context.registry.valid(target.entity) && context.registry.all_of<physics::Velocity>(target.entity)) {
-			targetVel = context.registry.get<physics::Velocity>(target.entity).value;
+		const auto *staging = context.registry.try_get<warp::WarpStaging>(entity);
+		if (staging != nullptr) {
+			handleAiWarpStaging(context, entity, position.value, *staging);
+			continue;
 		}
 
-		float maxSpeedVal = 0.0f;
-		const auto *maxSpeedPtr = context.registry.try_get<spaceship::MaxSpeed>(entity);
-		if (maxSpeedPtr != nullptr) {
-			maxSpeedVal = maxSpeedPtr->value;
-		}
-
-		float shipRad = 1.0f;
-		const auto *bodyPtr = context.registry.try_get<collision::CollisionBody>(entity);
-		if (bodyPtr != nullptr) {
-			shipRad = bodyPtr->radius;
-		}
-
-		const AlgorithmContext ctx{
-			entity,
-			target.entity,
-			position.value,
-			rotation.value,
-			velocity.value,
-			targetPos,
-			targetVel,
-			shipRad,
-			maxSpeedVal,
-			s_obstacleCache
-		};
-
-		const AlgorithmResult result = applyAlgorithm(aiControl.value, ctx);
-
-		spaceship::TargetRotation &tRot = context.registry.get_or_emplace<spaceship::TargetRotation>(entity);
-		tRot.value = vector3ToRotation(result.targetDir);
-
-		if (maxSpeedPtr != nullptr) {
-			const float speed = Vector3Length(velocity.value);
-			const float newSpeed = Clamp(speed + Clamp(result.targetSpeed - speed, -20.0f * dt, 20.0f * dt), 0.0f, maxSpeedVal);
-			spaceship::TargetVelocity &tVel = context.registry.get_or_emplace<spaceship::TargetVelocity>(entity);
-			tVel.value = getForwardVector(rotation.value) * newSpeed;
-		}
+		executeAiMovement(context, entity, dt, target, aiControl.value, position.value, rotation.value, velocity.value, s_obstacleCache);
 	}
 }

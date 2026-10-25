@@ -245,7 +245,7 @@ TEST_CASE("WarpStaging safeDistance customizes standoff distance in front of obs
 	const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
 
 	const entt::entity asteroid = context.registry.create();
-	context.registry.emplace<physics::Position>(asteroid, Vector3{0.0f, 0.0f, -700.0f});
+	context.registry.emplace<physics::Position>(asteroid, Vector3{0.0f, 0.0f, -730.0f});
 	context.registry.emplace<collision::CollisionBody>(asteroid, collision::CollisionBody{50.0f});
 
 	const Vector3 origin{0.0f, 0.0f, -10000.0f};
@@ -257,7 +257,33 @@ TEST_CASE("WarpStaging safeDistance customizes standoff distance in front of obs
 	const Vector3 cautiousDrop = systems::WarpStagingSystem::calculateWarpDropPoint(context, origin, forward, destBounds, shipRadius, 70.0f);
 
 	CHECK(recklessDrop.z > cautiousDrop.z);
-	CHECK(recklessDrop.z == Catch::Approx(-770.0f).margin(1.0f));
-	CHECK(cautiousDrop.z == Catch::Approx(-830.0f).margin(1.0f));
+	CHECK(recklessDrop.z == Catch::Approx(-800.0f).margin(1.0f));
+	CHECK(cautiousDrop.z == Catch::Approx(-860.0f).margin(1.0f));
+}
+
+TEST_CASE("WarpStaging constrains ship rotation so forward vector cannot point outside destination bounds", "[integration][warp]") {
+	ensureHeadlessWindow();
+	GameContext context;
+	context.config.ARENA_SIZE = 2000.0f;
+	systems::WarpStagingSystem stagingSystem;
+
+	const faction::Faction blueFaction{faction::FAC_BLUE};
+	const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, blueFaction);
+	const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
+
+	const entt::entity ship = context.registry.create();
+	context.registry.emplace<physics::Position>(ship, Vector3{0.0f, 0.0f, -10000.0f});
+	// Aim 90 degrees away to the right (x = 1, y = 0, z = 0)
+	context.registry.emplace<physics::Rotation>(ship, vector3ToRotation(Vector3{1.0f, 0.0f, 0.0f}));
+	context.registry.emplace<physics::Velocity>(ship, Vector3{0.0f, 0.0f, 0.0f});
+	context.registry.emplace<warp::WarpStaging>(ship, warp::WarpStaging{stagingBounds, destBounds, 20.0f, 70.0f});
+
+	stagingSystem.update(context, 0.016f);
+
+	// The forward vector must have been constrained so that a ray along it hits destBounds
+	const Vector3 fwd = getForwardVector(context.registry.get<physics::Rotation>(ship).value);
+	const Ray ray{Vector3{0.0f, 0.0f, -10000.0f}, fwd};
+	const RayCollision col = GetRayCollisionBox(ray, destBounds);
+	CHECK(col.hit);
 }
 
