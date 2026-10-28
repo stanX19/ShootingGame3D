@@ -3,7 +3,6 @@
 #include "game_utils.hpp"
 #include "components/warp.hpp"
 #include "components/physics.hpp"
-#include "components/camera.hpp"
 #include "components/collision.hpp"
 #include "components/spaceship.hpp"
 #include "utils/bbox_aim_utils.hpp"
@@ -41,16 +40,11 @@ void updateStagingToast(HudManager &hud, ToastHandle &toast, bool aligned) {
 void launchWarp(GameContext &context, entt::entity entity, const Vector3 &dest) {
 	const auto& pos = context.registry.get<physics::Position>(entity);
 	const Vector3 dir = Vector3Normalize(Vector3Subtract(dest, pos.value));
-	context.registry.emplace<warp::Warp>(entity, warp::Warp(dest, dir));
+	context.registry.emplace<warp::Warp>(entity, warp::Warp(dest, dir, context.config.warp.speed));
 	context.registry.remove<warp::WarpStaging>(entity);
 
 	if (entity == context.currentPlayer) {
 		context.soundManager.playImmediate(context.config, "sounds.hyperBoost");
-		context.registry.emplace_or_replace<camera::CustomCameraPOV>(entity, camera::CustomCameraPOV{
-			.positionOffset = {0.0f, 4.0f, -14.0f},
-			.targetOffset = {0.0f, 2.0f, 10.0f},
-			.fovy = 75.0f
-		});
 	}
 }
 

@@ -87,6 +87,14 @@ void systems::CameraFollowPlayer::update(GameContext &context, float dt) {
 		if (colBodyPtr) {
 			scale = colBodyPtr->radius;
 		}
+		const auto *velPtr = context.registry.try_get<physics::Velocity>(context.currentPlayer);
+		if (velPtr != nullptr) {
+			const float currentSpeed = Vector3Length(velPtr->value);
+			const float speedScale = (context.config.warp.speed > 0.0f) ? context.config.warp.speed : 3500.0f;
+			const float fovSlope = (context.config.warp.fov - 45.0f) / speedScale;
+			const float targetFov = 45.0f + currentSpeed * fovSlope;
+			pov.fovy = Clamp(targetFov, 45.0f, 179.0f);
+		}
 	}
 
 	Vector3 desiredPosition = Vector3RotateByQuaternion(pov.positionOffset, rot.value) * scale + pos.value;

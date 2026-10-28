@@ -287,3 +287,69 @@ TEST_CASE("WarpStaging constrains ship rotation so forward vector cannot point o
 	CHECK(col.hit);
 }
 
+TEST_CASE("launchWarp uses GameConfig warp speed and does not emplace CustomCameraPOV", "[integration][warp]") {
+	ensureHeadlessWindow();
+	GameContext context;
+	context.config.ARENA_SIZE = 2000.0f;
+	context.config.warp.speed = 4200.0f;
+	systems::WarpStagingSystem stagingSystem;
+
+	const faction::Faction blueFaction{faction::FAC_BLUE};
+	const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, blueFaction);
+	const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
+
+	const entt::entity player = context.registry.create();
+	context.currentPlayer = player;
+	context.registry.emplace<physics::Position>(player, Vector3{0.0f, 0.0f, -10000.0f});
+	context.registry.emplace<physics::Rotation>(player, vector3ToRotation(Vector3{0.0f, 0.0f, 1.0f}));
+	context.registry.emplace<physics::Velocity>(player, Vector3{0.0f, 0.0f, 25.0f});
+	context.registry.emplace<warp::WarpStaging>(player, warp::WarpStaging{stagingBounds, destBounds, 20.0f, 70.0f});
+
+	stagingSystem.update(context, 0.016f);
+	CHECK(context.registry.all_of<warp::Warp>(player));
+	CHECK(context.registry.get<warp::Warp>(player).maxSpeed == Catch::Approx(4200.0f));
+	CHECK_FALSE(context.registry.all_of<camera::CustomCameraPOV>(player));
+}
+
+TEST_CASE("CameraFollowPlayer scales FOV linearly based on GameConfig warp speed and fov", "[integration][warp]") {
+	ensureHeadlessWindow();
+	GameContext context;
+	context.config.warp.speed = 3500.0f;
+	context.config.warp.fov = 75.0f;
+	systems::CameraFollowPlayer cameraSystem;
+
+	const entt::entity player = context.registry.create();
+	context.currentPlayer = player;
+	context.registry.emplace<physics::Position>(player, Vector3{0.0f, 0.0f, 0.0f});
+	context.registry.emplace<physics::Rotation>(player, vector3ToRotation(Vector3{0.0f, 0.0f, 1.0f}));
+	context.registry.emplace<collision::CollisionBody>(player, collision::CollisionBody{1.0f});
+	camera::emplaceUnitCameraBasic(context.registry, player);
+
+	// 1. Rest: speed = 0 -> FOV = 45 deg
+	context.registry.emplace<physics::Velocity>(player, Vector3{0.0f, 0.0f, 0.0f});
+	context.mainCamera.fovy = 45.0f;
+	cameraSystem.update(context, 1.0f);
+	CHECK(context.mainCamera.fovy == Catch::Approx(45.0f).margin(0.1f));
+
+	// 2. Normal flight: speed = 100 u/s -> FOV = 45.0 + 100 * (30/3500) = ~45.86 deg
+	context.registry.get<physics::Velocity>(player).value = Vector3{0.0f, 0.0f, 100.0f};
+	cameraSystem.update(context, 1.0f);
+	CHECK(context.mainCamera.fovy == Catch::Approx(45.857f).margin(0.1f));
+
+	// 3. Max warp speed: speed = 3500 u/s -> FOV = 75.0 deg
+	context.registry.get<physics::Velocity>(player).value = Vector3{0.0f, 0.0f, 3500.0f};
+	cameraSystem.update(context, 1.0f);
+	CHECK(context.mainCamera.fovy == Catch::Approx(75.0f).margin(0.1f));
+
+	// 4. Deceleration to cruise: speed = 30 u/s -> FOV = ~45.26 deg
+	context.registry.get<physics::Velocity>(player).value = Vector3{0.0f, 0.0f, 30.0f};
+	cameraSystem.update(context, 1.0f);
+	CHECK(context.mainCamera.fovy == Catch::Approx(45.257f).margin(0.1f));
+
+	// 5. Extreme speed: speed = 7000 u/s -> FOV = 45.0 + 7000 * (30/3500) = 105.0 deg
+	context.registry.get<physics::Velocity>(player).value = Vector3{0.0f, 0.0f, 7000.0f};
+	cameraSystem.update(context, 1.0f);
+	CHECK(context.mainCamera.fovy == Catch::Approx(105.0f).margin(0.1f));
+}
+
+

@@ -67,6 +67,11 @@ public:
 	int UNIT_COUNT = 4;
 	float deathBodyLifespan = 0.35f;
 
+	struct WarpConfig {
+		float speed = 3500.0f;
+		float fov = 75.0f;
+	} warp;
+
 	struct KillAttr {
 		float assistThresholdPct = 0.30f;
 		float assistWindowSeconds = 10.0f;

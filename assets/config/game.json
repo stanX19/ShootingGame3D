@@ -8,5 +8,9 @@
 		"assistThresholdPct": 0.10,
 		"assistWindowSeconds": 10.0,
 		"fallbackAttributionWindowSeconds": 10.0
+	},
+	"warp": {
+		"speed": 10000.0,
+		"fov": 75.0
 	}
 }

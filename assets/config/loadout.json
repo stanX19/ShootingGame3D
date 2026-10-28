@@ -2,7 +2,7 @@
     "shipId": "basic",
     "specialWeapon": "nuke",
     "turretWeapons": [
-        "torpedo",
-        "torpedo"
+        "burstSniper",
+        "burstSniper"
     ]
 }

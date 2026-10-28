@@ -5,7 +5,7 @@
 void spawnSunAndStars(GameContext &context, int numStars) {
 	entt::entity sun2 = context.registry.create();
 	const float sunMaxSize = 5000.0f;
-	physics::Position pos = {randomUnitVector3() * (context.config.ARENA_SIZE * 1.414f + sunMaxSize * 1.5f)};
+	physics::Position pos = {randomUnitVector3() * (context.config.ARENA_SIZE * 1.414f + sunMaxSize * 3.0f)};
 	t_model_id sunModel = context.modelManager.loadModel("assets/Models/sun/sun.glb");
 	// t_model_id sunModel = context.modelManager.createSphere(128, 128);
 	float rad = GetRandomValue(sunMaxSize * 0.75f, sunMaxSize);
