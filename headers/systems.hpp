@@ -5,9 +5,11 @@
 #include "components/weapon.hpp"
 #include "components/camera.hpp"
 #include "components/faction.hpp"
+#include "geometry/bbox.hpp"
 #include <random>
 
 struct GameContext;
+namespace config { struct Arena; }
 
 // utils
 bool aimTargetExists(const GameContext &context, const weapon::AimTarget &target);
@@ -45,8 +47,8 @@ namespace systems
 	class UnitSpawn : public BaseSystem {
 	public:
 		void update(GameContext &context, float dt) override;
-		static BoundingBox getFactionSpawnBounds(float arenaSize, faction::Faction faction);
-		static BoundingBox getFactionStagingBounds(float arenaSize, faction::Faction faction);
+		static geometry::BBox getFactionSpawnBounds(const config::Arena &arena, faction::Faction faction);
+		static geometry::BBox getFactionStagingBounds(const config::Arena &arena, faction::Faction faction);
 	};
 	class WarpSystem : public BaseSystem { public: void update(GameContext &context, float dt) override; };
 	class WarpStagingSystem : public BaseSystem {
@@ -56,7 +58,7 @@ namespace systems
 			const GameContext &context,
 			Vector3 origin,
 			Vector3 direction,
-			const BoundingBox &bounds,
+			const geometry::BBox &bounds,
 			float shipRadius,
 			float safeDistance = 70.0f,
 			entt::entity ignoreEntity = entt::null

@@ -6,9 +6,12 @@
 #include <string>
 #include <vector>
 
+geometry::BBox getAsteroidDisappearBound(const GameContext &context) {
+	return context.config.arena.bounds.expanded(Vector3Length(context.config.arena.bounds.getHalfExtents()) * 0.5f);
+}
+
 Vector3 getArenaSizeVec(const GameContext &context) {
-	const float halfArena = context.config.ARENA_SIZE * 1.5f;
-	return Vector3{halfArena, halfArena, halfArena};
+	return context.config.arena.bounds.getHalfExtents() * 1.5f;
 }
 
 static Color getRandomAsteroidColor() {
@@ -75,7 +78,7 @@ void spawnAsteroid(GameContext &context, const Vector3 &pos, const Vector3 &dir,
 	const entt::entity asteroid = spawnBaseAsteroid(context, rad, modelPath, damageVal, computeAsteroidMass(rad));
 	context.registry.emplace<physics::Position>(asteroid, pos);
 	context.registry.emplace<physics::Velocity>(asteroid, Vector3Normalize(dir) * speed);
-	context.registry.emplace<lifetime::DisappearBound>(asteroid, getArenaSizeVec(context) * -1.0f, getArenaSizeVec(context));
+	context.registry.emplace<lifetime::DisappearBound>(asteroid, getAsteroidDisappearBound(context));
 }
 
 void spawnRingAsteroid(GameContext &context, const Vector3 &pos, const Vector3 &dir)
@@ -89,7 +92,8 @@ void spawnRingAsteroid(GameContext &context, const Vector3 &pos, const Vector3 &
 
 void spawnRingAsteroid(GameContext &context, const Vector3 &center, const Vector3 &dir, float radius, const Vector3 &ringNormal, int numAsteroids)
 {
-	const float speed = static_cast<float>(GetRandomValue(3, static_cast<int>(10 * context.config.ARENA_SIZE / 200.0f)));
+	const float arenaRadius = Vector3Length(context.config.arena.bounds.getHalfExtents());
+	const float speed = static_cast<float>(GetRandomValue(3, static_cast<int>(10 * arenaRadius / 200.0f)));
 	const std::string modelPath = context.config.getString(
 		"units.asteroid.modelPath",
 		"assets/Models/asteroid/asteroid_big.obj"
@@ -118,6 +122,6 @@ void spawnRingAsteroid(GameContext &context, const Vector3 &center, const Vector
 		const entt::entity asteroid = spawnBaseAsteroid(context, asteroidRadius, modelPath, damageVal, computeAsteroidMass(asteroidRadius));
 		context.registry.emplace<physics::Position>(asteroid, ringPos);
 		context.registry.emplace<physics::Velocity>(asteroid, Vector3Normalize(dir) * speed);
-		context.registry.emplace<lifetime::DisappearBound>(asteroid, getArenaSizeVec(context) * -1.0f, getArenaSizeVec(context));
+		context.registry.emplace<lifetime::DisappearBound>(asteroid, getAsteroidDisappearBound(context));
 	}
 }

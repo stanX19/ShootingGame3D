@@ -255,12 +255,11 @@ static void handleAiWarpStaging(
 	const warp::WarpStaging &staging
 ) {
 	const Vector3 destCenter = game_utils::randomPosInBox(
-		staging.destinationBounds.min,
-		staging.destinationBounds.max,
+		staging.destinationBounds,
 		static_cast<int>(entity)
 	);
 	const Vector3 toDest = Vector3Subtract(destCenter, pos);
-	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : Vector3{0.0f, 0.0f, 1.0f};
+	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : context.config.arena.battleAxis;
 	auto &tRot = context.registry.get_or_emplace<spaceship::TargetRotation>(entity);
 	auto &tVel = context.registry.get_or_emplace<spaceship::TargetVelocity>(entity);
 	tRot.value = vector3ToRotation(aimDir);

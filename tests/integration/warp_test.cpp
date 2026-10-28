@@ -20,9 +20,12 @@ void ensureHeadlessWindow() {
 
 TEST_CASE("getFactionSpawnBounds defines bounded volume for Blue and Red factions", "[integration][warp]") {
 	ensureHeadlessWindow();
-	const float arenaSize = 2000.0f;
+	const config::Arena arena{
+		.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f}),
+		.battleAxis = Vector3{0.0f, 0.0f, 1.0f}
+	};
 
-	const BoundingBox blueBounds = systems::UnitSpawn::getFactionSpawnBounds(arenaSize, faction::Faction{faction::FAC_BLUE});
+	const geometry::BBox blueBounds = systems::UnitSpawn::getFactionSpawnBounds(arena, faction::Faction{faction::FAC_BLUE});
 	CHECK(blueBounds.min.x == -800.0f);
 	CHECK(blueBounds.max.x == 800.0f);
 	CHECK(blueBounds.min.y == -200.0f);
@@ -30,7 +33,7 @@ TEST_CASE("getFactionSpawnBounds defines bounded volume for Blue and Red faction
 	CHECK(blueBounds.min.z == -900.0f);
 	CHECK(blueBounds.max.z == -800.0f);
 
-	const BoundingBox redBounds = systems::UnitSpawn::getFactionSpawnBounds(arenaSize, faction::Faction{faction::FAC_RED});
+	const geometry::BBox redBounds = systems::UnitSpawn::getFactionSpawnBounds(arena, faction::Faction{faction::FAC_RED});
 	CHECK(redBounds.min.z == 800.0f);
 	CHECK(redBounds.max.z == 900.0f);
 }
@@ -38,9 +41,10 @@ TEST_CASE("getFactionSpawnBounds defines bounded volume for Blue and Red faction
 TEST_CASE("calculateWarpDropPoint strictly clamps to destination bounds", "[integration][warp]") {
 	ensureHeadlessWindow();
 	GameContext context;
-	context.config.ARENA_SIZE = 2000.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
 	const faction::Faction blueFaction{faction::FAC_BLUE};
-	const BoundingBox bounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
+	const geometry::BBox bounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, blueFaction);
 
 	const Vector3 origin{0.0f, 0.0f, -1150.0f};
 	const Vector3 direction{5.0f, 3.0f, 1.0f};
@@ -57,9 +61,10 @@ TEST_CASE("calculateWarpDropPoint strictly clamps to destination bounds", "[inte
 TEST_CASE("calculateWarpDropPoint stops safely in front of obstacles without self-collision", "[integration][warp]") {
 	ensureHeadlessWindow();
 	GameContext context;
-	context.config.ARENA_SIZE = 2000.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
 	const faction::Faction blueFaction{faction::FAC_BLUE};
-	const BoundingBox bounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
+	const geometry::BBox bounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, blueFaction);
 
 	const entt::entity selfShip = context.registry.create();
 	context.registry.emplace<physics::Position>(selfShip, Vector3{0.0f, 0.0f, -1150.0f});
@@ -84,7 +89,8 @@ TEST_CASE("calculateWarpDropPoint stops safely in front of obstacles without sel
 TEST_CASE("getFactionStagingPoint places units at least 5x arena size away in deep space", "[integration][warp]") {
 	ensureHeadlessWindow();
 	GameContext context;
-	context.config.ARENA_SIZE = 2000.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
 
 	const Vector3 blueStaging = game_utils::getFactionStagingPoint(context, faction::Faction{faction::FAC_BLUE});
 	CHECK(blueStaging.z <= -10000.0f);
@@ -133,9 +139,10 @@ TEST_CASE("WarpSystem smoothly decelerates and cleanly exits warp at destination
 TEST_CASE("calculateWarpDropPoint defaults to wall furthest from center and uses aim tolerance", "[integration][warp]") {
 	ensureHeadlessWindow();
 	GameContext context;
-	context.config.ARENA_SIZE = 2000.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
 	const faction::Faction blueFaction{faction::FAC_BLUE};
-	const BoundingBox blueBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
+	const geometry::BBox blueBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, blueFaction);
 
 	// 1. Blue defaults to rear wall (-900)
 	const Vector3 blueOrigin{0.0f, 0.0f, -10000.0f};
@@ -145,7 +152,7 @@ TEST_CASE("calculateWarpDropPoint defaults to wall furthest from center and uses
 
 	// 2. Red defaults to rear wall (+900)
 	const faction::Faction redFaction{faction::FAC_RED};
-	const BoundingBox redBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, redFaction);
+	const geometry::BBox redBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, redFaction);
 	const Vector3 redOrigin{0.0f, 0.0f, 10000.0f};
 	const Vector3 backward{0.0f, 0.0f, -1.0f};
 	const Vector3 redDrop = systems::WarpStagingSystem::calculateWarpDropPoint(context, redOrigin, backward, redBounds, 10.0f);
@@ -164,10 +171,11 @@ TEST_CASE("calculateWarpDropPoint defaults to wall furthest from center and uses
 TEST_CASE("calculateWarpDropPoint respects corner and top-mid aim in presence of staging entities", "[integration][warp]") {
 	ensureHeadlessWindow();
 	GameContext context;
-	context.config.ARENA_SIZE = 2000.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
 	const faction::Faction blueFaction{faction::FAC_BLUE};
-	const BoundingBox blueBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
-	const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, blueFaction);
+	const geometry::BBox blueBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, blueFaction);
+	const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, blueFaction);
 
 	const entt::entity playerShip = context.registry.create();
 	const Vector3 origin{0.0f, 0.0f, -10000.0f};
@@ -203,12 +211,13 @@ TEST_CASE("calculateWarpDropPoint respects corner and top-mid aim in presence of
 TEST_CASE("WarpStaging triggers warp only when aligned with destination and speed reaches threshold", "[integration][warp]") {
 	ensureHeadlessWindow();
 	GameContext context;
-	context.config.ARENA_SIZE = 2000.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
 	systems::WarpStagingSystem stagingSystem;
 
 	const faction::Faction blueFaction{faction::FAC_BLUE};
-	const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, blueFaction);
-	const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
+	const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, blueFaction);
+	const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, blueFaction);
 
 	const entt::entity player = context.registry.create();
 	context.currentPlayer = player;
@@ -240,9 +249,10 @@ TEST_CASE("WarpStaging triggers warp only when aligned with destination and spee
 TEST_CASE("WarpStaging safeDistance customizes standoff distance in front of obstacles", "[integration][warp]") {
 	ensureHeadlessWindow();
 	GameContext context;
-	context.config.ARENA_SIZE = 2000.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
 	const faction::Faction blueFaction{faction::FAC_BLUE};
-	const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
+	const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, blueFaction);
 
 	const entt::entity asteroid = context.registry.create();
 	context.registry.emplace<physics::Position>(asteroid, Vector3{0.0f, 0.0f, -730.0f});
@@ -264,12 +274,13 @@ TEST_CASE("WarpStaging safeDistance customizes standoff distance in front of obs
 TEST_CASE("WarpStaging constrains ship rotation so forward vector cannot point outside destination bounds", "[integration][warp]") {
 	ensureHeadlessWindow();
 	GameContext context;
-	context.config.ARENA_SIZE = 2000.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
 	systems::WarpStagingSystem stagingSystem;
 
 	const faction::Faction blueFaction{faction::FAC_BLUE};
-	const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, blueFaction);
-	const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
+	const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, blueFaction);
+	const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, blueFaction);
 
 	const entt::entity ship = context.registry.create();
 	context.registry.emplace<physics::Position>(ship, Vector3{0.0f, 0.0f, -10000.0f});
@@ -283,20 +294,21 @@ TEST_CASE("WarpStaging constrains ship rotation so forward vector cannot point o
 	// The forward vector must have been constrained so that a ray along it hits destBounds
 	const Vector3 fwd = getForwardVector(context.registry.get<physics::Rotation>(ship).value);
 	const Ray ray{Vector3{0.0f, 0.0f, -10000.0f}, fwd};
-	const RayCollision col = GetRayCollisionBox(ray, destBounds);
+	const RayCollision col = GetRayCollisionBox(ray, destBounds.toRaylib());
 	CHECK(col.hit);
 }
 
 TEST_CASE("launchWarp uses GameConfig warp speed and does not emplace CustomCameraPOV", "[integration][warp]") {
 	ensureHeadlessWindow();
 	GameContext context;
-	context.config.ARENA_SIZE = 2000.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
 	context.config.warp.speed = 4200.0f;
 	systems::WarpStagingSystem stagingSystem;
 
 	const faction::Faction blueFaction{faction::FAC_BLUE};
-	const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, blueFaction);
-	const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, blueFaction);
+	const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, blueFaction);
+	const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, blueFaction);
 
 	const entt::entity player = context.registry.create();
 	context.currentPlayer = player;

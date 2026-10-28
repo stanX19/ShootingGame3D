@@ -1,8 +1,10 @@
 {
-    "shipId": "basic",
-    "specialWeapon": "nuke",
+    "shipId": "interceptor_quad",
+    "specialWeapon": "swarm",
     "turretWeapons": [
-        "burstSniper",
-        "burstSniper"
+        "lazerBasic",
+        "lazerBasic",
+        "lazerBasic",
+        "lazerBasic"
     ]
 }

@@ -76,10 +76,9 @@ namespace
 	entt::entity createMissileTemplate(GameContext &context, const GameConfig &weaponCfg, float rad, float mass)
 	{
 		const auto &cfg = context.config;
-		const float arenaSize = cfg.getFloat("game.arenaSize", 2000.0f);
 		const float lifespan = cfg.getFloat("weapons.missile.lifespan", 20.0f);
 		const float bodyDamage = cfg.getFloat("weapons.missile.bodyDamage", 2.5f);
-		const Vector3 missileBound = {arenaSize * 2, arenaSize * 2, arenaSize * 2};
+		const geometry::BBox missileBound = cfg.arena.bounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
 
 		entt::entity missile = context.templateReg.create();
 		const t_model_id model = context.modelManager.loadModel("assets/Models/missile/missile.glb");
@@ -90,7 +89,7 @@ namespace
 		context.templateReg.emplace<collision::CollisionBody>(missile, collision::CollisionBody{rad});
 		context.templateReg.emplace<combat::Damage>(missile, combat::Damage{bodyDamage});
 		context.templateReg.emplace<render::RenderBody>(missile, render::RenderBody{model, color, rad});
-		context.templateReg.emplace<lifetime::DisappearBound>(missile, missileBound * -1, missileBound);
+		context.templateReg.emplace<lifetime::DisappearBound>(missile, missileBound);
 		context.templateReg.emplace<effect::HasSimpleTrail>(
 			missile,
 			rad * 0.8f,

@@ -37,8 +37,7 @@ namespace
 	entt::entity createBulletTemplate(GameContext &context, float rad, Color color)
 	{
 		const auto &cfg = context.config;
-		const float arenaSize = cfg.getFloat("game.arenaSize", 2000.0f);
-		const Vector3 lazerBound = {arenaSize * 2, arenaSize * 2, arenaSize * 2};
+		const geometry::BBox lazerBound = cfg.arena.bounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
 
 		entt::entity bullet = context.templateReg.create();
 		const t_model_id model = getBulletModel(context);
@@ -51,7 +50,7 @@ namespace
 		context.templateReg.emplace<render::RenderBody>(bullet, render::RenderBody{model, color, rad});
 		context.templateReg.emplace<render::Glowing>(bullet, render::Glowing{color, rad * 0.75f, 2.0f});
 		context.templateReg.emplace<render::tag::Transparent>(bullet);
-		context.templateReg.emplace<lifetime::DisappearBound>(bullet, lazerBound * -1, lazerBound);
+		context.templateReg.emplace<lifetime::DisappearBound>(bullet, lazerBound);
 		context.templateReg.emplace<sound::HitSound>(bullet, sound::RANDOM_LAZER_HIT, 0.3f);
 		context.templateReg.emplace<collision::tag::SingleCollisionPerFrame>(bullet);
 		return bullet;

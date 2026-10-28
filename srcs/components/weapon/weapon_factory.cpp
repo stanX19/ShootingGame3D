@@ -350,8 +350,7 @@ entt::entity assembleProjectileTemplate(
 	const nlohmann::json &def
 ) {
 	const auto &cfg = context.config;
-	const float arenaBound = cfg.ARENA_SIZE + cfg.COMBAT_DIST * 2.0f;
-	const Vector3 disappearBound = {arenaBound, arenaBound, arenaBound};
+	const geometry::BBox disappearBound = cfg.arena.bounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
 
 	const entt::entity bullet = context.templateReg.create();
 	const float radius = getFloatDef(def, "radius", 0.05f);
@@ -375,7 +374,7 @@ entt::entity assembleProjectileTemplate(
 	if (hasLifespan) {
 		context.templateReg.emplace_or_replace<lifetime::Lifespan>(bullet, lifetime::Lifespan{lifespan});
 	}
-	context.templateReg.emplace_or_replace<lifetime::DisappearBound>(bullet, disappearBound * -1.0f, disappearBound);
+	context.templateReg.emplace_or_replace<lifetime::DisappearBound>(bullet, disappearBound);
 
 	const std::string hitSoundPath = getStringDef(def, "hitSound", "");
 	const std::string hitSoundType = getStringDef(def, "hitSoundType", "");

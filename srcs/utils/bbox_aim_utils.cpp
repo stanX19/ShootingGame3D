@@ -130,6 +130,14 @@ static int findMostViolatedSilhouettePlane(Vector3 normFwd, const SilhouettePlan
 utils::geometry::BBoxAimIntersection utils::geometry::calculateBBoxAimIntersection(
 	const Vector3 &shipPosition,
 	const Vector3 &shipForward,
+	const ::geometry::BBox &destinationBounds
+) {
+	return utils::geometry::calculateBBoxAimIntersection(shipPosition, shipForward, destinationBounds.toRaylib());
+}
+
+utils::geometry::BBoxAimIntersection utils::geometry::calculateBBoxAimIntersection(
+	const Vector3 &shipPosition,
+	const Vector3 &shipForward,
 	const BoundingBox &destinationBounds
 ) {
 	if (isPointInsideBox(shipPosition, destinationBounds)) {

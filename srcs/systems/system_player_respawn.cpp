@@ -76,12 +76,12 @@ void systems::PlayerRespawn::update(GameContext &context, float dt) {
 	} else {
 		playerUnit = spawnPlayer(context, stagingPos);
 	}
-	const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, playerFaction);
-	const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, playerFaction);
+	const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, playerFaction);
+	const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, playerFaction);
 	context.registry.emplace<warp::WarpStaging>(playerUnit, warp::WarpStaging{stagingBounds, destBounds, 20.0f});
 
-	const Vector3 destCenter = Vector3Scale(Vector3Add(destBounds.min, destBounds.max), 0.5f);
+	const Vector3 destCenter = destBounds.getCenter();
 	const Vector3 toDest = Vector3Subtract(destCenter, stagingPos);
-	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : Vector3{0.0f, 0.0f, 1.0f};
+	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : context.config.arena.battleAxis;
 	context.registry.emplace_or_replace<physics::Rotation>(playerUnit, vector3ToRotation(aimDir));
 }

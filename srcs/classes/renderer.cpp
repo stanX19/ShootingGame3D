@@ -191,7 +191,8 @@ void Renderer::render(float dt, const Camera3D &camera)
 	drawEntitiesWithSkyboxShader();
 
 	const double cameraClipClose = 0.5;
-	const double cameraClipFar = std::max(1000.0, static_cast<double>(m_context.config.ARENA_SIZE) * 12.0);
+	const float arenaRadius = Vector3Length(m_context.config.arena.bounds.getHalfExtents());
+	const double cameraClipFar = std::max(1000.0, static_cast<double>(arenaRadius) * 14.0);
 	rlSetClipPlanes(cameraClipClose, cameraClipFar);
 	BeginMode3D(m_camera);
 	updateFrustum();
@@ -632,88 +633,99 @@ void Renderer::drawEnergyShield()
 	}
 }
 
+static void drawBoundaryFaceGrid(
+	const geometry::BBox &bounds,
+	Vector3 playerPos,
+	Vector3 planeCenter,
+	Vector3 toBoundaryUnit,
+	float intensity
+) {
+	Vector3 right, up;
+	if (std::abs(toBoundaryUnit.y) < 0.9f) {
+		right = Vector3Normalize(Vector3CrossProduct(toBoundaryUnit, {0, 1, 0}));
+	} else {
+		right = Vector3Normalize(Vector3CrossProduct(toBoundaryUnit, {1, 0, 0}));
+	}
+	up = Vector3Normalize(Vector3CrossProduct(right, toBoundaryUnit));
+
+	const float gridSize = 200.0f;
+	const float gridTileSize = 20.0f;
+	const int linesPerSide = static_cast<int>(gridSize / gridTileSize) + 1;
+	const float halfGrid = gridSize * 0.5f;
+
+	const Vector3 playerProjection = playerPos * (Vector3Ones - toBoundaryUnit * toBoundaryUnit);
+	const float rightOffset = fmodf(Vector3DotProduct(playerProjection, right), gridTileSize);
+	const float upOffset = fmodf(Vector3DotProduct(playerProjection, up), gridTileSize);
+
+	const float alpha = intensity * 0.3f;
+	const Color warningColor = ColorAlpha(WHITE, alpha);
+
+	for (int i = 0; i < linesPerSide; i++) {
+		const float linePos = (i * gridTileSize) - halfGrid - upOffset;
+		const Vector3 lineStart = bounds.clamp(planeCenter + right * (-halfGrid - rightOffset) + up * linePos);
+		const Vector3 lineEnd = bounds.clamp(planeCenter + right * (halfGrid - rightOffset) + up * linePos);
+		DrawLine3D(lineStart, lineEnd, warningColor);
+	}
+
+	for (int i = 0; i < linesPerSide; i++) {
+		const float linePos = (i * gridTileSize) - halfGrid - rightOffset;
+		const Vector3 lineStart = bounds.clamp(planeCenter + right * linePos + up * (-halfGrid - upOffset));
+		const Vector3 lineEnd = bounds.clamp(planeCenter + right * linePos + up * (halfGrid - upOffset));
+		DrawLine3D(lineStart, lineEnd, warningColor);
+	}
+}
+
 void Renderer::drawBoundaryWarning()
 {
 	if (!m_context.registry.valid(m_context.currentPlayer))
 		return;
 	
 	const auto posPtr = m_context.registry.try_get<physics::Position>(m_context.currentPlayer);
-	if (!posPtr)
+	if (posPtr == nullptr)
 		return;
 	
 	const Vector3 playerPos = posPtr->value;
-	
-	const float softBoundaryStart = m_context.config.ARENA_SIZE * 0.5f;
-	const float hardBoundary = m_context.config.ARENA_SIZE;
-	const float warningZone = hardBoundary - softBoundaryStart;
+	const geometry::BBox &bounds = m_context.config.arena.bounds;
+	const Vector3 center = bounds.getCenter();
+	const Vector3 halfExtents = bounds.getHalfExtents();
 	
 	const Vector3 axes[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
-	const float positions[3] = {playerPos.x, playerPos.y, playerPos.z};
+	const float playerCoords[3] = {playerPos.x, playerPos.y, playerPos.z};
+	const float centerCoords[3] = {center.x, center.y, center.z};
+	const float halfExtentCoords[3] = {halfExtents.x, halfExtents.y, halfExtents.z};
+	const float minCoords[3] = {bounds.min.x, bounds.min.y, bounds.min.z};
+	const float maxCoords[3] = {bounds.max.x, bounds.max.y, bounds.max.z};
 	
 	for (int axis = 0; axis < 3; axis++) {
-		const float currentPos = positions[axis];
-		const float absCurrentPos = std::abs(currentPos);
-		
-		if (absCurrentPos < softBoundaryStart)
+		const float currentPos = playerCoords[axis];
+		const float softBoundaryStart = halfExtentCoords[axis] * 0.5f;
+		const float warningZone = halfExtentCoords[axis] - softBoundaryStart;
+		if (warningZone <= 0.0f)
 			continue;
 
-		const float excess = absCurrentPos - softBoundaryStart;
+		float excess = 0.0f;
+		float direction = 0.0f;
+		float boundaryCoord = 0.0f;
+
+		if (currentPos > centerCoords[axis] + softBoundaryStart) {
+			excess = currentPos - (centerCoords[axis] + softBoundaryStart);
+			direction = 1.0f;
+			boundaryCoord = maxCoords[axis];
+		} else if (currentPos < centerCoords[axis] - softBoundaryStart) {
+			excess = (centerCoords[axis] - softBoundaryStart) - currentPos;
+			direction = -1.0f;
+			boundaryCoord = minCoords[axis];
+		} else {
+			continue;
+		}
+
 		const float intensity = std::min(1.0f, excess / warningZone);
-		
 		if (intensity <= 0.0f)
 			continue;
 		
-		const Vector3 toBoundaryUnit = axes[axis] * (currentPos > 0 ? 1.0f : -1.0f);
-		
-		const Vector3 planeCenter = playerPos * (Vector3Ones - toBoundaryUnit * toBoundaryUnit) + toBoundaryUnit * hardBoundary;
-		Vector3 right, up;
-		
-		// Generate perpendicular vectors for the grid plane
-		if (std::abs(toBoundaryUnit.y) < 0.9f) {
-			right = Vector3Normalize(Vector3CrossProduct(toBoundaryUnit, {0, 1, 0}));
-		} else {
-			right = Vector3Normalize(Vector3CrossProduct(toBoundaryUnit, {1, 0, 0}));
-		}
-		up = Vector3Normalize(Vector3CrossProduct(right, toBoundaryUnit));
-		
-		// Grid parameters
-		const float gridSize = 200.0f;  // Total grid size
-		const float gridTileSize = 20.0f;
-		const int linesPerSide = (int)(gridSize / gridTileSize) + 1;
-		const float halfGrid = gridSize * 0.5f;
-		const Vector3 boundVec = {m_context.config.ARENA_SIZE, m_context.config.ARENA_SIZE, m_context.config.ARENA_SIZE};
-
-		// Calculate grid offset and snap to grid tile size
-		const Vector3 playerProjection = playerPos * (Vector3Ones - toBoundaryUnit * toBoundaryUnit);
-		const float rightOffset = fmodf(Vector3DotProduct(playerProjection, right), gridTileSize);
-		const float upOffset = fmodf(Vector3DotProduct(playerProjection, up), gridTileSize);
-		
-		const float alpha = intensity * 0.3f;
-		const Color warningColor = ColorAlpha(WHITE, alpha);
-		
-		// Draw horizontal grid lines
-		for (int i = 0; i < linesPerSide; i++) {
-			const float linePos = (i * gridTileSize) - halfGrid - upOffset;
-			
-			Vector3 lineStart = planeCenter + right * (-halfGrid - rightOffset) + up * linePos;
-			Vector3 lineEnd = planeCenter + right * (halfGrid - rightOffset) + up * linePos;
-			
-			lineStart = Vector3Clamp(lineStart, boundVec * -1, boundVec);
-			lineEnd = Vector3Clamp(lineEnd, boundVec * -1, boundVec);
-			DrawLine3D(lineStart, lineEnd, warningColor);
-		}
-		
-		// Draw vertical grid lines
-		for (int i = 0; i < linesPerSide; i++) {
-			const float linePos = (i * gridTileSize) - halfGrid - rightOffset;
-			
-			Vector3 lineStart = planeCenter + right * linePos + up * (-halfGrid - upOffset);
-			Vector3 lineEnd = planeCenter + right * linePos + up * (halfGrid - upOffset);
-			
-			lineStart = Vector3Clamp(lineStart, boundVec * -1, boundVec);
-			lineEnd = Vector3Clamp(lineEnd, boundVec * -1, boundVec);
-			DrawLine3D(lineStart, lineEnd, warningColor);
-		}
+		const Vector3 toBoundaryUnit = axes[axis] * direction;
+		const Vector3 planeCenter = playerPos * (Vector3Ones - toBoundaryUnit * toBoundaryUnit) + axes[axis] * boundaryCoord;
+		drawBoundaryFaceGrid(bounds, playerPos, planeCenter, toBoundaryUnit, intensity);
 	}
 }
 

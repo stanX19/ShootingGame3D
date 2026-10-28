@@ -36,47 +36,94 @@ void spawnFactionUnits(GameContext& context, faction::Faction faction, Color bod
 		const Vector3 stagingPos = game_utils::getFactionStagingPoint(context, faction);
 		const entt::entity unit = spawnRandomUnit(context, stagingPos, faction);
 		applyFactionTags(context, unit, faction, bodyColor);
-		const BoundingBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.ARENA_SIZE, faction);
-		const BoundingBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, faction);
+		const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, faction);
+		const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, faction);
 		context.registry.emplace<warp::WarpStaging>(unit, warp::WarpStaging{stagingBounds, destBounds, 20.0f});
 
-		const Vector3 destCenter = game_utils::randomPosInBox(
-			destBounds.min,
-			destBounds.max,
-			static_cast<int>(unit)
-		);
+		const Vector3 destCenter = game_utils::randomPosInBox(destBounds, static_cast<int>(unit));
 		const Vector3 toDest = Vector3Subtract(destCenter, stagingPos);
-		const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : Vector3{0.0f, 0.0f, 1.0f};
+		const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : context.config.arena.battleAxis;
 		context.registry.emplace_or_replace<physics::Rotation>(unit, vector3ToRotation(aimDir));
 	}
 }
 
 } // namespace
 
-BoundingBox systems::UnitSpawn::getFactionSpawnBounds(float arenaSize, faction::Faction faction) {
-	const float halfArena = arenaSize * 0.5f;
-	const float zSign = (faction.value == faction::FAC_RED) ? +1.0f : -1.0f;
-	const float minXRatio = game_utils::FactionSpawnRatios::MIN_X;
-	const float maxXRatio = game_utils::FactionSpawnRatios::MAX_X;
-	const float minYRatio = game_utils::FactionSpawnRatios::MIN_Y;
-	const float maxYRatio = game_utils::FactionSpawnRatios::MAX_Y;
-	const float minZDistRatio = game_utils::FactionSpawnRatios::MIN_Z;
-	const float maxZDistRatio = game_utils::FactionSpawnRatios::MAX_Z;
-	const float zA = zSign * (minZDistRatio * halfArena);
-	const float zB = zSign * (maxZDistRatio * halfArena);
-	return BoundingBox{
-		Vector3{minXRatio * halfArena, minYRatio * halfArena, std::min(zA, zB)},
-		Vector3{maxXRatio * halfArena, maxYRatio * halfArena, std::max(zA, zB)}
+geometry::BBox systems::UnitSpawn::getFactionSpawnBounds(const config::Arena &arena, faction::Faction faction) {
+	const Vector3 center = arena.bounds.getCenter();
+	const Vector3 half = arena.bounds.getHalfExtents();
+	const Vector3 &axis = arena.battleAxis;
+
+	int axisIdx = 2;
+	if (std::abs(axis.x) >= std::abs(axis.y) && std::abs(axis.x) >= std::abs(axis.z)) {
+		axisIdx = 0;
+	} else if (std::abs(axis.y) >= std::abs(axis.z)) {
+		axisIdx = 1;
+	}
+
+	const float axisSign = ((axisIdx == 0 ? axis.x : (axisIdx == 1 ? axis.y : axis.z)) >= 0.0f) ? 1.0f : -1.0f;
+	const float factionSign = (faction.value == faction::FAC_RED) ? +1.0f : -1.0f;
+	const float netSign = axisSign * factionSign;
+
+	const float halfBattleAxis = (axisIdx == 0 ? half.x : (axisIdx == 1 ? half.y : half.z));
+	const float distA = netSign * (game_utils::FactionSpawnRatios::MIN_Z * halfBattleAxis);
+	const float distB = netSign * (game_utils::FactionSpawnRatios::MAX_Z * halfBattleAxis);
+	const float minBattle = std::min(distA, distB);
+	const float maxBattle = std::max(distA, distB);
+
+	if (axisIdx == 0) {
+		return geometry::BBox{
+			Vector3{center.x + minBattle, center.y + game_utils::FactionSpawnRatios::MIN_Y * half.y, center.z + game_utils::FactionSpawnRatios::MIN_X * half.z},
+			Vector3{center.x + maxBattle, center.y + game_utils::FactionSpawnRatios::MAX_Y * half.y, center.z + game_utils::FactionSpawnRatios::MAX_X * half.z}
+		};
+	} else if (axisIdx == 1) {
+		return geometry::BBox{
+			Vector3{center.x + game_utils::FactionSpawnRatios::MIN_X * half.x, center.y + minBattle, center.z + game_utils::FactionSpawnRatios::MIN_Y * half.z},
+			Vector3{center.x + game_utils::FactionSpawnRatios::MAX_X * half.x, center.y + maxBattle, center.z + game_utils::FactionSpawnRatios::MAX_Y * half.z}
+		};
+	}
+	return geometry::BBox{
+		Vector3{center.x + game_utils::FactionSpawnRatios::MIN_X * half.x, center.y + game_utils::FactionSpawnRatios::MIN_Y * half.y, center.z + minBattle},
+		Vector3{center.x + game_utils::FactionSpawnRatios::MAX_X * half.x, center.y + game_utils::FactionSpawnRatios::MAX_Y * half.y, center.z + maxBattle}
 	};
 }
 
-BoundingBox systems::UnitSpawn::getFactionStagingBounds(float arenaSize, faction::Faction faction) {
-	const float zSign = (faction.value == faction::FAC_RED) ? +1.0f : -1.0f;
-	const float stagingDist = arenaSize * game_utils::FactionSpawnRatios::STAGING_ARENA_RATIO;
+geometry::BBox systems::UnitSpawn::getFactionStagingBounds(const config::Arena &arena, faction::Faction faction) {
+	const Vector3 center = arena.bounds.getCenter();
+	const Vector3 half = arena.bounds.getHalfExtents();
+	const Vector3 &axis = arena.battleAxis;
+
+	int axisIdx = 2;
+	if (std::abs(axis.x) >= std::abs(axis.y) && std::abs(axis.x) >= std::abs(axis.z)) {
+		axisIdx = 0;
+	} else if (std::abs(axis.y) >= std::abs(axis.z)) {
+		axisIdx = 1;
+	}
+
+	const float axisSign = ((axisIdx == 0 ? axis.x : (axisIdx == 1 ? axis.y : axis.z)) >= 0.0f) ? 1.0f : -1.0f;
+	const float factionSign = (faction.value == faction::FAC_RED) ? +1.0f : -1.0f;
+	const float netSign = axisSign * factionSign;
+
+	const float halfBattleAxis = (axisIdx == 0 ? half.x : (axisIdx == 1 ? half.y : half.z));
 	const float halfDepth = 600.0f;
-	return BoundingBox{
-		Vector3{-0.5f * arenaSize, -0.3f * arenaSize, zSign * stagingDist - halfDepth},
-		Vector3{+0.5f * arenaSize, +0.3f * arenaSize, zSign * stagingDist + halfDepth}
+	const float stagingCenterDist = halfBattleAxis * (2.0f * game_utils::FactionSpawnRatios::STAGING_ARENA_RATIO) + halfDepth;
+	if (axisIdx == 0) {
+		const float stagingX = center.x + netSign * stagingCenterDist;
+		return geometry::BBox{
+			Vector3{stagingX - halfDepth, center.y - 0.6f * half.y, center.z - 1.0f * half.z},
+			Vector3{stagingX + halfDepth, center.y + 0.6f * half.y, center.z + 1.0f * half.z}
+		};
+	} else if (axisIdx == 1) {
+		const float stagingY = center.y + netSign * stagingCenterDist;
+		return geometry::BBox{
+			Vector3{center.x - 1.0f * half.x, stagingY - halfDepth, center.z - 1.0f * half.z},
+			Vector3{center.x + 1.0f * half.x, stagingY + halfDepth, center.z + 1.0f * half.z}
+		};
+	}
+	const float stagingZ = center.z + netSign * stagingCenterDist;
+	return geometry::BBox{
+		Vector3{center.x - 1.0f * half.x, center.y - 0.6f * half.y, stagingZ - halfDepth},
+		Vector3{center.x + 1.0f * half.x, center.y + 0.6f * half.y, stagingZ + halfDepth}
 	};
 }
 

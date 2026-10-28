@@ -62,7 +62,7 @@ static float findClosestObstacleStopDistance(
 			continue;
 		}
 		const auto& pos = view.get<physics::Position>(entity);
-		if (std::abs(pos.value.z) > context.config.ARENA_SIZE) {
+		if (!context.config.arena.bounds.contains(pos.value)) {
 			continue;
 		}
 		const auto& body = view.get<collision::CollisionBody>(entity);
@@ -88,7 +88,7 @@ static void applyRotationConstraint(
 	GameContext &context,
 	entt::entity entity,
 	const Vector3 &pos,
-	const BoundingBox &destBounds,
+	const geometry::BBox &destBounds,
 	const utils::geometry::BBoxAimIntersection &aimCol,
 	physics::Rotation &rot
 ) {
@@ -112,7 +112,7 @@ Vector3 systems::WarpStagingSystem::calculateWarpDropPoint(
 	const GameContext &context,
 	Vector3 origin,
 	Vector3 direction,
-	const BoundingBox &bounds,
+	const geometry::BBox &bounds,
 	float shipRadius,
 	float safeDistance,
 	entt::entity ignoreEntity
@@ -133,18 +133,14 @@ Vector3 systems::WarpStagingSystem::calculateWarpDropPoint(
 	}
 
 	Vector3 candidate = Vector3Add(ray.position, Vector3Scale(ray.direction, targetDist));
-	candidate.x = Clamp(candidate.x, bounds.min.x, bounds.max.x);
-	candidate.y = Clamp(candidate.y, bounds.min.y, bounds.max.y);
-	candidate.z = Clamp(candidate.z, bounds.min.z, bounds.max.z);
+	candidate = bounds.clamp(candidate);
 	return candidate;
 }
 
 void systems::WarpStagingSystem::update(GameContext &context, [[maybe_unused]] float dt) {
 	auto view = context.registry.view<const warp::WarpStaging, physics::Position, physics::Rotation, const physics::Velocity>();
 	for (auto [entity, staging, pos, rot, vel] : view.each()) {
-		pos.value.x = Clamp(pos.value.x, staging.stagingBounds.min.x, staging.stagingBounds.max.x);
-		pos.value.y = Clamp(pos.value.y, staging.stagingBounds.min.y, staging.stagingBounds.max.y);
-		pos.value.z = Clamp(pos.value.z, staging.stagingBounds.min.z, staging.stagingBounds.max.z);
+		pos.value = staging.stagingBounds.clamp(pos.value);
 
 		// 1. Evaluate current ship alignment against destination bounds
 		const Vector3 currentFwd = getForwardVector(rot.value);

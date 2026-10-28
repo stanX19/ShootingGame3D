@@ -1,5 +1,9 @@
 {
-	"arenaSize": 2500,
+	"arena": {
+		"center": [0.0, 0.0, 0.0],
+		"size": [5000.0, 3000.0, 5000.0],
+		"battleAxis": [0.0, 0.0, 1.0]
+	},
 	"combatDist": 1750,
 	"unitCount": 4,
 	"deathBodyLifespan": 0.35,
@@ -10,7 +14,7 @@
 		"fallbackAttributionWindowSeconds": 10.0
 	},
 	"warp": {
-		"speed": 10000.0,
+		"speed": 100000.0,
 		"fov": 75.0
 	}
 }

@@ -26,9 +26,10 @@ EngineState GameMenu::run()
 		spawnInitialMenuScene(m_context);
 
 	// Basic camera setup for menu background
-	float arenaSize = m_context.config.ARENA_SIZE;
-	m_context.mainCamera.position = Vector3{arenaSize, arenaSize, arenaSize};
-	m_context.mainCamera.target = Vector3{0.0f, 0.0f, 0.0f};
+	const Vector3 center = m_context.config.arena.bounds.getCenter();
+	const float arenaRadius = Vector3Length(m_context.config.arena.bounds.getHalfExtents());
+	m_context.mainCamera.position = center + Vector3{arenaRadius, arenaRadius, arenaRadius};
+	m_context.mainCamera.target = center;
 	m_context.mainCamera.up = Vector3{0.0f, 1.0f, 0.0f};
 	m_context.mainCamera.fovy = 45.0f;
 	m_context.mainCamera.projection = CAMERA_PERSPECTIVE;
@@ -40,8 +41,8 @@ EngineState GameMenu::run()
 		float dt = GetFrameTime();
 
 		float time = (float)GetTime() * 0.02f;
-		m_context.mainCamera.position.x = m_context.config.ARENA_SIZE * cosf(time);
-		m_context.mainCamera.position.z = m_context.config.ARENA_SIZE * sinf(time);
+		m_context.mainCamera.position.x = center.x + arenaRadius * cosf(time);
+		m_context.mainCamera.position.z = center.z + arenaRadius * sinf(time);
 
 		BeginDrawing();
 		ClearBackground(BLACK);

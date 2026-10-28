@@ -29,6 +29,14 @@ Vector3 game_utils::randomPosOffCombat(Vector3 playerPos, float combatDist) {
 	return game_utils::randomPosOffCombat(playerPos, combatDist, std::rand());
 }
 
+Vector3 game_utils::randomPosInBox(const geometry::BBox &box, int seed) {
+	return game_utils::randomPosInBox(box.min, box.max, seed);
+}
+
+Vector3 game_utils::randomPosInBox(const geometry::BBox &box) {
+	return game_utils::randomPosInBox(box.min, box.max, std::rand());
+}
+
 Vector3 game_utils::randomPosInBox(Vector3 start, Vector3 end, int seed) {
 	std::mt19937 rng(static_cast<unsigned int>(seed));
 	std::uniform_real_distribution<float> distX(std::min(start.x, end.x), std::max(start.x, end.x));
@@ -102,32 +110,13 @@ Vector3 game_utils::randomPosInBoxOffCombat(Vector3 start, Vector3 end, Vector3 
 	return game_utils::randomPosInBoxOffCombat(start, end, playerPos, combatDist, std::rand());
 }
 
-Vector3 game_utils::randomPosInField(float arenaSize, int seed)
-{
-	std::mt19937 rng(static_cast<unsigned int>(seed));
-	const float half = arenaSize * 0.5f - 5.0f;
-	std::uniform_real_distribution<float> dist(-half, half);
-	return Vector3{dist(rng), dist(rng), dist(rng)};
-}
-
-Vector3 game_utils::randomPosInField(float arenaSize)
-{
-	return game_utils::randomPosInField(arenaSize, std::rand());
-}
-
 Vector3 game_utils::getFactionStagingPoint(const GameContext& context, faction::Faction faction) {
-	const float halfArena = context.config.ARENA_SIZE * 0.5f;
-	const float zSign = (faction.value == faction::FAC_RED) ? +1.0f : -1.0f;
-	const float stagingDist = context.config.ARENA_SIZE * FactionSpawnRatios::STAGING_ARENA_RATIO;
-	return Vector3{
-		randomFloat(-0.3f * halfArena, 0.3f * halfArena),
-		randomFloat(-0.1f * halfArena, 0.1f * halfArena),
-		zSign * stagingDist
-	};
+	const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, faction);
+	return game_utils::randomPosInBox(stagingBounds);
 }
 
 Vector3 game_utils::getFactionSpawnPoint(const GameContext& context, faction::Faction faction) {
-	const BoundingBox bounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.ARENA_SIZE, faction);
+	const geometry::BBox bounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, faction);
 
 	std::vector<Vector3> threats;
 	threats.reserve(8);

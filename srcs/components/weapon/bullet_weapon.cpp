@@ -30,7 +30,7 @@ namespace
 	entt::entity createBulletTemplate(GameContext &context, const GameConfig &weaponCfg)
 	{
 		const auto &cfg = context.config;
-		const Vector3 bulletBound = {cfg.ARENA_SIZE + cfg.COMBAT_DIST * 2, cfg.ARENA_SIZE + cfg.COMBAT_DIST * 2, cfg.ARENA_SIZE + cfg.COMBAT_DIST * 2};
+		const geometry::BBox bulletBound = cfg.arena.bounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
 
 		entt::entity bullet = context.templateReg.create();
 		context.templateReg.emplace<weapon::tag::Bullet>(bullet);
@@ -38,7 +38,7 @@ namespace
 		context.templateReg.emplace<render::tag::VelocitySyncModelRot>(bullet);
 		context.templateReg.emplace<weapon::tag::Kinetic>(bullet);
 		context.templateReg.emplace<render::ModelStrech>(bullet, 1.0f);
-		context.templateReg.emplace<lifetime::DisappearBound>(bullet, bulletBound * -1, bulletBound);
+		context.templateReg.emplace<lifetime::DisappearBound>(bullet, bulletBound);
 		context.templateReg.emplace<sound::HitSound>(bullet, sound::RANDOM_BULLET_HIT, 0.4f);
 		context.templateReg.emplace<collision::tag::SingleCollisionPerFrame>(bullet);
 

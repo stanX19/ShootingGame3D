@@ -1,6 +1,7 @@
 #pragma once
 
 #include "includes.hpp"
+#include "geometry/bbox.hpp"
 
 namespace utils::geometry {
 
@@ -16,6 +17,12 @@ namespace utils::geometry {
 		Vector3 closestEdgeStart{0.0f, 0.0f, 0.0f};
 		Vector3 closestEdgeEnd{0.0f, 0.0f, 0.0f};
 	};
+
+	BBoxAimIntersection calculateBBoxAimIntersection(
+		const Vector3 &shipPosition,
+		const Vector3 &shipForward,
+		const ::geometry::BBox &destinationBounds
+	);
 
 	BBoxAimIntersection calculateBBoxAimIntersection(
 		const Vector3 &shipPosition,

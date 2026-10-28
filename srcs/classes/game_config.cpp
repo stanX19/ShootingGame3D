@@ -4,7 +4,24 @@
 #include <sstream>
 #include <stdexcept>
 
-#include "raylib.h"
+
+static Vector3 parseVector3Json(const nlohmann::json& node, Vector3 defaultVal) {
+	if (node.is_array() && node.size() >= 3) {
+		return Vector3{
+			node[0].is_number() ? node[0].get<float>() : defaultVal.x,
+			node[1].is_number() ? node[1].get<float>() : defaultVal.y,
+			node[2].is_number() ? node[2].get<float>() : defaultVal.z
+		};
+	}
+	if (node.is_object()) {
+		return Vector3{
+			node.value("x", defaultVal.x),
+			node.value("y", defaultVal.y),
+			node.value("z", defaultVal.z)
+		};
+	}
+	return defaultVal;
+}
 
 void GameConfig::init(std::initializer_list<RootSource> sources) {
 	init(std::vector<RootSource>(sources));
@@ -70,7 +87,27 @@ void GameConfig::init(const std::vector<RootSource>& sources) {
 }
 
 void GameConfig::initConstants() {
-	ARENA_SIZE = getFloat("game.arenaSize", 2000.0f);
+	arena.bounds = geometry::BBox::fromCenterSize(Vector3Zeros, Vector3{5000.0f, 3000.0f, 5000.0f});
+	arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
+	if (m_config.contains("game") && m_config["game"].is_object()) {
+		const auto& gameJson = m_config["game"];
+		if (gameJson.contains("arena") && gameJson["arena"].is_object()) {
+			const auto& arenaJson = gameJson["arena"];
+			if (arenaJson.contains("min") && arenaJson.contains("max")) {
+				arena.bounds.min = parseVector3Json(arenaJson["min"], Vector3{-2500.0f, -1500.0f, -2500.0f});
+				arena.bounds.max = parseVector3Json(arenaJson["max"], Vector3{2500.0f, 1500.0f, 2500.0f});
+			} else {
+				const Vector3 center = parseVector3Json(arenaJson.value("center", nlohmann::json::array({0.0f, 0.0f, 0.0f})), Vector3Zeros);
+				const Vector3 size = parseVector3Json(arenaJson.value("size", nlohmann::json::array({5000.0f, 3000.0f, 5000.0f})), Vector3{5000.0f, 3000.0f, 5000.0f});
+				arena.bounds = geometry::BBox::fromCenterSize(center, size);
+			}
+			const Vector3 axis = parseVector3Json(arenaJson.value("battleAxis", nlohmann::json::array({0.0f, 0.0f, 1.0f})), Vector3{0.0f, 0.0f, 1.0f});
+			arena.battleAxis = (Vector3LengthSqr(axis) > 1e-4f) ? Vector3Normalize(axis) : Vector3{0.0f, 0.0f, 1.0f};
+		} else if (gameJson.contains("arenaSize") && gameJson["arenaSize"].is_number()) {
+			const float size = gameJson["arenaSize"].get<float>();
+			arena.bounds = geometry::BBox::fromCenterSize(Vector3Zeros, Vector3{size * 2.0f, size * 2.0f, size * 2.0f});
+		}
+	}
 	COMBAT_DIST = getInt("game.combatDist", 1000);
 	UNIT_COUNT = getInt("game.unitCount", 4);
 	deathBodyLifespan = getFloat("game.deathBodyLifespan", 0.35f);

@@ -66,7 +66,8 @@ TEST_CASE("getFactionSpawnPoint aligns vertically with asteroid corridor", "[int
 	ensureHeadlessWindow();
 
 	GameContext context;
-	context.config.ARENA_SIZE = 2500.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2500.0f, 2500.0f, 2500.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
 	context.config.COMBAT_DIST = 1750;
 
 	const float halfArena = 1250.0f;

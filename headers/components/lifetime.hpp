@@ -2,6 +2,7 @@
 #define COMPONENTS_LIFETIME_HPP
 
 #include "includes.hpp"
+#include "geometry/bbox.hpp"
 
 namespace lifetime {
 
@@ -12,6 +13,10 @@ namespace lifetime {
 	struct DisappearBound {
 		Vector3 start;
 		Vector3 end;
+
+		DisappearBound() = default;
+		DisappearBound(Vector3 s, Vector3 e) : start(s), end(e) {}
+		explicit DisappearBound(const geometry::BBox &box) : start(box.min), end(box.max) {}
 	};
 
 } // namespace lifetime

@@ -6,9 +6,9 @@
 #include "components/warp.hpp"
 #include "systems.hpp"
 
-TEST_CASE("Universal SoftBoundary repels and clamps AI and Player spaceships inside ARENA_SIZE", "[integration][boundary]") {
+TEST_CASE("Universal SoftBoundary repels and clamps AI and Player spaceships inside arena bounds", "[integration][boundary]") {
 	GameContext context;
-	context.config.ARENA_SIZE = 2000.0f;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{4000.0f, 4000.0f, 4000.0f});
 	systems::SoftBoundary boundarySystem;
 
 	// 1. AI spaceship flying outward near boundary (+X)
@@ -51,8 +51,8 @@ TEST_CASE("Universal SoftBoundary repels and clamps AI and Player spaceships ins
 	context.registry.emplace<identity::tag::Spaceship>(stagingShip);
 	context.registry.emplace<physics::Position>(stagingShip, Vector3{0.0f, 0.0f, -10000.0f});
 	context.registry.emplace<physics::Velocity>(stagingShip, Vector3{0.0f, 0.0f, 20.0f});
-	const BoundingBox stagingBounds{{-200.0f, -200.0f, -10200.0f}, {200.0f, 200.0f, -9800.0f}};
-	const BoundingBox destBounds{{-800.0f, -200.0f, -900.0f}, {800.0f, 200.0f, -500.0f}};
+	const geometry::BBox stagingBounds{{-200.0f, -200.0f, -10200.0f}, {200.0f, 200.0f, -9800.0f}};
+	const geometry::BBox destBounds{{-800.0f, -200.0f, -900.0f}, {800.0f, 200.0f, -500.0f}};
 	context.registry.emplace<warp::WarpStaging>(stagingShip, warp::WarpStaging{stagingBounds, destBounds});
 
 	boundarySystem.update(context, 0.016f);

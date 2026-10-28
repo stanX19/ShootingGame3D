@@ -118,8 +118,7 @@ EngineState GameHangar::run()
 {
 	spawnPreviewShip();
 
-	float arenaSize = m_context.config.ARENA_SIZE;
-	m_context.mainCamera.position = Vector3{arenaSize, arenaSize, arenaSize};
+	m_context.mainCamera.position = Vector3{0.0f, 0.0f, 100.0f};
 	m_context.mainCamera.target = Vector3{0.0f, 0.0f, 0.0f};
 	m_context.mainCamera.up = Vector3{0.0f, 1.0f, 0.0f};
 	m_context.mainCamera.fovy = 30.0f;

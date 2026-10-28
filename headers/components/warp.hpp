@@ -3,6 +3,7 @@
 
 #include "includes.hpp"
 #include "components/faction.hpp"
+#include "geometry/bbox.hpp"
 
 namespace warp {
 
@@ -28,15 +29,15 @@ namespace warp {
 	};
 
 	struct WarpStaging {
-		BoundingBox stagingBounds;
-		BoundingBox destinationBounds;
+		geometry::BBox stagingBounds;
+		geometry::BBox destinationBounds;
 		float launchSpeed = 20.0f;
 		float safeDistance = 70.0f;
 
 		WarpStaging() = default;
 		WarpStaging(
-			BoundingBox staging,
-			BoundingBox dest,
+			geometry::BBox staging,
+			geometry::BBox dest,
 			float speed = 20.0f,
 			float safeDist = 70.0f
 		) : stagingBounds(staging),

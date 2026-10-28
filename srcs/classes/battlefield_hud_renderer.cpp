@@ -619,18 +619,16 @@ void BattlefieldHUDRenderer::drawWarpStagingGuidance() {
     if (pos == nullptr || rot == nullptr) return;
 
     // Edge case: if position is inside destinationBounds, all directions valid, no arrows needed
-    const bool insideDest = (pos->value.x >= staging->destinationBounds.min.x && pos->value.x <= staging->destinationBounds.max.x &&
-                             pos->value.y >= staging->destinationBounds.min.y && pos->value.y <= staging->destinationBounds.max.y &&
-                             pos->value.z >= staging->destinationBounds.min.z && pos->value.z <= staging->destinationBounds.max.z);
+    const bool insideDest = staging->destinationBounds.contains(pos->value);
     if (insideDest) return;
 
     const Vector3 fwd = getForwardVector(rot->value);
     const Ray ray{pos->value, fwd};
-    const RayCollision boxCol = GetRayCollisionBox(ray, staging->destinationBounds);
+    const RayCollision boxCol = GetRayCollisionBox(ray, staging->destinationBounds.toRaylib());
     if (boxCol.hit) return; // Crosshair already inside destination box
 
     // Compute screen direction pointing to destination box center relative to ship orientation
-    const Vector3 destCenter = Vector3Scale(Vector3Add(staging->destinationBounds.min, staging->destinationBounds.max), 0.5f);
+    const Vector3 destCenter = staging->destinationBounds.getCenter();
     const Vector2 screenCenter{GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f};
     const Vector3 toDest = Vector3Subtract(destCenter, pos->value);
     const Vector3 shipRight = getRightVector(rot->value);

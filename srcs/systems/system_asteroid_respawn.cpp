@@ -30,9 +30,10 @@ static bool isHazardPositionClear(
 }
 
 static Vector3 computeArenaBoundarySpawnPos(const GameContext &context) {
-	const float halfArena = context.config.ARENA_SIZE * 0.5f;
-	const float spawnRadius = halfArena * 0.9f;
-	return randomUnitVector3() * spawnRadius;
+	const Vector3 center = context.config.arena.bounds.getCenter();
+	const float arenaRadius = Vector3Length(context.config.arena.bounds.getHalfExtents());
+	const float spawnRadius = arenaRadius * 0.45f;
+	return center + randomUnitVector3() * spawnRadius;
 }
 
 static bool tryPickHazardPlacement(
@@ -41,12 +42,13 @@ static bool tryPickHazardPlacement(
 	Vector3 &outPos,
 	Vector3 &outDir
 ) {
+	const Vector3 center = context.config.arena.bounds.getCenter();
 	for (int attempt = 0; attempt < MAX_PLACEMENT_RETRIES; ++attempt) {
 		const Vector3 pos = computeArenaBoundarySpawnPos(context);
 		if (!isHazardPositionClear(context, pos, rad)) {
 			continue;
 		}
-		const Vector3 inward = Vector3Scale(pos, -1.0f) + (randomUnitVector3() * 50.0f);
+		const Vector3 inward = Vector3Subtract(center, pos) + (randomUnitVector3() * 50.0f);
 		outPos = pos;
 		outDir = Vector3Normalize(inward);
 		return true;

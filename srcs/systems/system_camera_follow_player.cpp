@@ -18,7 +18,7 @@ namespace {
 		const Quaternion playerRot = context.registry.get<physics::Rotation>(entity).value;
 		const Vector3 playerForward = getForwardVector(playerRot);
 		
-		float closestDist = context.config.ARENA_SIZE * 2;
+		float closestDist = 1e9f;
 		float closestAngle = std::cos(1.0f * DEG2RAD);  // minimum 1.0 degrees
 		entt::entity closestEntity = entt::null;
 		for (auto otherEntity : context.registry.view<physics::Position, combat::tag::Targetable>()) {

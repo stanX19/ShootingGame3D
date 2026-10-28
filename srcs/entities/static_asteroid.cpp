@@ -337,7 +337,7 @@ entt::entity spawnStaticAsteroid(
 	context.registry.emplace<physics::tag::Static>(asteroid);
 	context.registry.emplace<physics::Position>(asteroid, pos);
 	context.registry.emplace<lifetime::DisappearBound>(
-		asteroid, getArenaSizeVec(context) * -1.0f, getArenaSizeVec(context)
+		asteroid, getAsteroidDisappearBound(context)
 	);
 	return asteroid;
 }

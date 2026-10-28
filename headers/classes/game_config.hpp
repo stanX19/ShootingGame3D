@@ -10,8 +10,17 @@
 
 #include "config/spaceship_config.hpp"
 #include "config/unit_config.hpp"
-#include "json.hpp"
-#include "raylib.h"
+#include "geometry/bbox.hpp"
+#include "includes.hpp"
+
+namespace config {
+
+struct Arena {
+	geometry::BBox bounds;
+	Vector3 battleAxis{0.0f, 0.0f, 1.0f};
+};
+
+} // namespace config
 
 class GameConfig {
 public:
@@ -62,7 +71,7 @@ public:
 		return m_unitConfig;
 	}
 
-	float ARENA_SIZE = 2000.0f;
+	config::Arena arena;
 	int COMBAT_DIST = 1000;
 	int UNIT_COUNT = 4;
 	float deathBodyLifespan = 0.35f;
