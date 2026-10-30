@@ -31,9 +31,10 @@ namespace spaceship {
 		enum class Type {
 			SPACESHIP,
 			MISSILE_SUICIDAL,
-			OBSTACLE_AVOIDANCE
+			OBSTACLE_AVOIDANCE,
+			PURSUIT_AVOIDANCE
 		};
-		Type value = Type::SPACESHIP;
+		Type value = Type::PURSUIT_AVOIDANCE;
 	};
 
 } // namespace spaceship

@@ -9,6 +9,7 @@
 #include "utils/vector_rotation_utils.hpp"
 #include <map>
 #include <vector>
+#include <algorithm>
 
 namespace {
 	typedef std::vector<std::tuple<entt::entity, Vector3>> TargetsVector;
@@ -26,6 +27,33 @@ namespace {
 		return ret;
 	}
 
+	float calculateRetaliationThreat(
+		const combat::DamageContributors *contributors,
+		entt::entity target,
+		float currentGameTime
+	) {
+		if (contributors == nullptr || target == entt::null) {
+			return 0.0f;
+		}
+
+		constexpr float THREAT_WINDOW = 8.0f;
+		for (size_t i = 0; i < contributors->count; ++i) {
+			const auto &entry = contributors->entries[i];
+			if (entry.attacker != target) {
+				continue;
+			}
+
+			const float age = currentGameTime - entry.lastHitGameTime;
+			if (age < 0.0f || age > THREAT_WINDOW) {
+				continue;
+			}
+
+			const float recency = 1.0f - (age / THREAT_WINDOW);
+			const float damageScale = std::min(entry.damage / 100.0f, 1.0f);
+			return recency * (0.6f + 0.4f * damageScale);
+		}
+		return 0.0f;
+	}
 
 	// angle: cone angle
 	// minDist: search distance limit
@@ -37,7 +65,10 @@ namespace {
 		float maxDist,  // can be MAXFLOAT
 		float angleWeight = 0.7f,
 		float distWeight = 0.3f,
-		float falloffDist = 50.0f      // distance falloff for scoring
+		float falloffDist = 50.0f,      // distance falloff for scoring
+		const combat::DamageContributors *contributors = nullptr,
+		float currentGameTime = 0.0f,
+		float threatWeight = 0.0f
 	) {
 		entt::entity bestTarget = entt::null;
 		float bestScore = -1.0f / 0.0f;
@@ -58,8 +89,13 @@ namespace {
 			// distance factor decays smoothly regardless of maxDist
 			const float distFactor = 1.0f / (1.0f + dist / falloffDist);
 
+			float threatBonus = 0.0f;
+			if (contributors != nullptr && threatWeight > 0.0f) {
+				threatBonus = calculateRetaliationThreat(contributors, entity, currentGameTime);
+			}
+
 			// weighted combination
-			const float score = angleWeight * dot + distWeight * distFactor;
+			const float score = angleWeight * dot + distWeight * distFactor + threatWeight * threatBonus;
 
 			if (score > bestScore) {
 				bestScore = score;
@@ -82,10 +118,13 @@ void systems::AiFindTarget::update(GameContext &context, [[maybe_unused]] float 
 		if (cache.find(faction.value) == cache.end())
 			cache[faction.value] = searchTargets(targetsView.each(), faction.value);
 
+		const auto *contributors = context.registry.try_get<combat::DamageContributors>(entity);
+
 		aimTarget.entity = findClosestTargetInCone(
 			cache[faction.value], position.value,
 			getForwardVector(rotation.value),
-			360.0f, MAXFLOAT, 0.5f, 0.5f
+			360.0f, MAXFLOAT, 0.2f, 0.8f, 500.0f,
+			contributors, context.gameTime, 1.5f
 		);
 	}
 	
@@ -96,10 +135,15 @@ void systems::AiFindTarget::update(GameContext &context, [[maybe_unused]] float 
 		if (cache.find(faction.value) == cache.end())
 			cache[faction.value] = searchTargets(targetsView.each(), faction.value);
 
+		const auto *owner = context.registry.try_get<identity::Owner>(entity);
+		const entt::entity parentEntity = (owner != nullptr) ? owner->root : entity;
+		const auto *contributors = context.registry.try_get<combat::DamageContributors>(parentEntity);
+
 		aimTarget.entity = findClosestTargetInCone(
 			cache[faction.value], position.value,
 			getForwardVector(rotation.value),
-			90.0f, context.config.COMBAT_DIST
+			90.0f, context.config.COMBAT_DIST, 0.6f, 0.4f, 200.0f,
+			contributors, context.gameTime, 0.8f
 		);
 	}
 }

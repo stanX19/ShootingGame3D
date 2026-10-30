@@ -41,6 +41,41 @@ struct AlgorithmResult {
 	float targetSpeed;
 };
 
+struct TargetKinematics {
+	Vector3 relPos{0.0f, 0.0f, 0.0f};
+	Vector3 dirToTarget{0.0f, 0.0f, 0.0f};
+	Vector3 relVel{0.0f, 0.0f, 0.0f};
+	float distance = 0.0f;
+	float closingSpeed = 0.0f;
+};
+
+static TargetKinematics computeTargetKinematics(
+	const Vector3 &shipPos,
+	const Vector3 &shipVel,
+	const Vector3 &targetPos,
+	const Vector3 &targetVel
+) {
+	TargetKinematics k;
+	k.relPos = targetPos - shipPos;
+	k.distance = Vector3Length(k.relPos);
+	if (k.distance > 0.001f) {
+		k.dirToTarget = k.relPos / k.distance;
+	}
+	k.relVel = shipVel - targetVel;
+	k.closingSpeed = Vector3DotProduct(k.relVel, k.dirToTarget);
+	return k;
+}
+
+static float computeTurnAlignmentFactor(
+	const Vector3 &targetDir,
+	const Quaternion &currentRot,
+	float minFactor = 0.5f
+) {
+	const Quaternion targetRot = vector3ToRotation(targetDir);
+	const float angleDiff = angleDifference(targetRot, currentRot);
+	return minFactor + (1.0f - minFactor) * (180.0f - angleDiff) / 180.0f;
+}
+
 static Vector3 computeTargetPursuitAndFlyby(
 	const Vector3 &shipPos,
 	const Quaternion &shipRot,
@@ -51,39 +86,28 @@ static Vector3 computeTargetPursuitAndFlyby(
 	float safeClearance
 ) {
 	const Vector3 leadDir = calculateLeadDirection(shipPos, targetPos, targetVel, effectiveSpeed);
-
-	const Vector3 relPos = targetPos - shipPos;
-	const float dist = Vector3Length(relPos);
-	if (dist < 0.001f) {
+	const TargetKinematics k = computeTargetKinematics(shipPos, shipVel, targetPos, targetVel);
+	if (k.distance < 0.001f) {
 		return getForwardVector(shipRot);
 	}
-
-	const Vector3 dirToTarget = relPos / dist;
-	const Vector3 relVel = shipVel - targetVel;
-	const float closingSpeed = Vector3DotProduct(relVel, dirToTarget);
-
-	if (closingSpeed <= 1.0f) {
+	if (k.closingSpeed <= 1.0f) {
 		return leadDir;
 	}
 
-	const float distToClearance = dist - safeClearance;
-	const float timeToImpact = distToClearance / closingSpeed;
-
+	const float distToClearance = k.distance - safeClearance;
+	const float timeToImpact = distToClearance / k.closingSpeed;
 	constexpr float FLYBY_HORIZON = 2.5f;
 	constexpr float MIN_HORIZON = 0.5f;
 	if (timeToImpact > FLYBY_HORIZON) {
 		return leadDir;
 	}
 
-	const Vector3 lateralVel = relVel - dirToTarget * closingSpeed;
-	Vector3 lateralDir;
-	if (Vector3Length(lateralVel) > 0.5f) {
-		lateralDir = Vector3Normalize(lateralVel);
-	} else {
-		lateralDir = getUpVector(shipRot);
-	}
+	const Vector3 lateralVel = k.relVel - k.dirToTarget * k.closingSpeed;
+	const Vector3 lateralDir = (Vector3Length(lateralVel) > 0.5f)
+		? Vector3Normalize(lateralVel)
+		: getUpVector(shipRot);
 
-	const Vector3 flybyDir = Vector3Normalize(dirToTarget * 0.35f + lateralDir * 0.85f);
+	const Vector3 flybyDir = Vector3Normalize(k.dirToTarget * 0.35f + lateralDir * 0.85f);
 	const float t = Clamp(1.0f - (timeToImpact - MIN_HORIZON) / (FLYBY_HORIZON - MIN_HORIZON), 0.0f, 1.0f);
 	const float blendWeight = t * t * (3.0f - 2.0f * t);
 
@@ -111,11 +135,8 @@ static AlgorithmResult spaceshipMoveAlgorithm(const AlgorithmContext &ctx) {
 		safeClearance
 	);
 
-	const Quaternion targetRotation = vector3ToRotation(targetDir);
-	const float angleDiff = angleDifference(targetRotation, ctx.rotation);
-	const float targetSpeed = ctx.maxSpeed * (0.5f + 0.5f * (180.0f - angleDiff) / 180.0f);
-
-	return AlgorithmResult{targetDir, targetSpeed};
+	const float alignFactor = computeTurnAlignmentFactor(targetDir, ctx.rotation);
+	return AlgorithmResult{targetDir, ctx.maxSpeed * alignFactor};
 }
 
 struct ObstacleThreat {
@@ -185,23 +206,55 @@ static AlgorithmResult obstacleAvoidancePursuitAlgorithm(const AlgorithmContext 
 	const ObstacleThreat threat = evaluateObstacleThreats(ctx, pursuitDir, moveDir, lookaheadDist, LOOKAHEAD_TIME);
 
 	if (!threat.found) {
-		const Quaternion targetRotation = vector3ToRotation(pursuitDir);
-		const float angleDiff = angleDifference(targetRotation, ctx.rotation);
-		const float targetSpeed = ctx.maxSpeed * (0.5f + 0.5f * (180.0f - angleDiff) / 180.0f);
-		return AlgorithmResult{pursuitDir, targetSpeed};
+		const float align = computeTurnAlignmentFactor(pursuitDir, ctx.rotation);
+		return AlgorithmResult{pursuitDir, ctx.maxSpeed * align};
 	}
 
 	const float urgency = Clamp(1.0f - (threat.mostUrgentTime / LOOKAHEAD_TIME), 0.0f, 1.0f);
 	const float blendWeight = urgency * urgency * (3.0f - 2.0f * urgency);
 	const Vector3 blendedDir = Vector3Normalize(Vector3Lerp(pursuitDir, threat.mostUrgentAvoidDir, blendWeight));
-
-	const Quaternion targetRotation = vector3ToRotation(blendedDir);
-	const float angleDiff = angleDifference(targetRotation, ctx.rotation);
-	const float baseSpeed = ctx.maxSpeed * (0.5f + 0.5f * (180.0f - angleDiff) / 180.0f);
+	const float align = computeTurnAlignmentFactor(blendedDir, ctx.rotation);
 	const float avoidanceThrottle = 1.0f - 0.35f * urgency;
-	const float targetSpeed = baseSpeed * avoidanceThrottle;
 
-	return AlgorithmResult{blendedDir, targetSpeed};
+	return AlgorithmResult{blendedDir, ctx.maxSpeed * align * avoidanceThrottle};
+}
+
+static AlgorithmResult pursuitAvoidanceAlgorithm(const AlgorithmContext &ctx) {
+	const float currentSpeed = Vector3Length(ctx.velocity);
+	const float effectiveSpeed = (currentSpeed > 1.0f) ? currentSpeed : ctx.maxSpeed;
+	const TargetKinematics k = computeTargetKinematics(ctx.position, ctx.velocity, ctx.targetPos, ctx.targetVel);
+	if (k.distance < 0.001f) {
+		return AlgorithmResult{getForwardVector(ctx.rotation), 0.0f};
+	}
+
+	// 1. Stable predictive lead direction
+	const float leadSpeed = (k.distance > 150.0f) ? ctx.maxSpeed : effectiveSpeed;
+	const Vector3 leadDir = calculateLeadDirection(ctx.position, ctx.targetPos, ctx.targetVel, leadSpeed);
+
+	// 2. Smooth collision flyby when on direct collision course (smooth Hermite blend)
+	constexpr float SAFE_DISTANCE = 8.0f;
+	const float timeToImpact = (k.closingSpeed > 2.0f)
+		? ((k.distance - ctx.shipRadius - SAFE_DISTANCE) / k.closingSpeed)
+		: 999.0f;
+	Vector3 targetDir = leadDir;
+	if (timeToImpact < 1.6f && timeToImpact > 0.0f) {
+		const Vector3 flybyDir = Vector3Normalize(k.dirToTarget * 0.4f + getUpVector(ctx.rotation) * 0.8f);
+		const float t = Clamp(1.0f - timeToImpact / 1.6f, 0.0f, 1.0f);
+		targetDir = Vector3Normalize(Vector3Lerp(leadDir, flybyDir, t * t * (3.0f - 2.0f * t)));
+	}
+
+	// 3. Continuous Firing Window Throttle (No State Machine)
+	const float alignment = Vector3DotProduct(getForwardVector(ctx.rotation), leadDir);
+	const float windowFactor = Clamp((alignment + 0.2f) / 1.2f, 0.25f, 1.0f);
+
+	// Continuous standoff pursuit: close distance when far, match target speed at 50m
+	constexpr float OPTIMAL_STANDOFF = 50.0f;
+	const float targetSpeed = Vector3Length(ctx.targetVel);
+	const float approachFactor = Clamp((k.distance - OPTIMAL_STANDOFF) / 100.0f, -0.5f, 1.0f);
+	const float pursuitSpeed = targetSpeed + (ctx.maxSpeed - targetSpeed) * approachFactor;
+
+	const float finalSpeed = Clamp(pursuitSpeed * windowFactor, 0.0f, ctx.maxSpeed);
+	return AlgorithmResult{targetDir, finalSpeed};
 }
 
 static AlgorithmResult applyAlgorithm(
@@ -213,6 +266,8 @@ static AlgorithmResult applyAlgorithm(
 			return missileMoveAlgorithm(ctx);
 		case spaceship::AIMoveControl::Type::OBSTACLE_AVOIDANCE:
 			return obstacleAvoidancePursuitAlgorithm(ctx);
+		case spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE:
+			return pursuitAvoidanceAlgorithm(ctx);
 		case spaceship::AIMoveControl::Type::SPACESHIP:
 		default:
 			return spaceshipMoveAlgorithm(ctx);

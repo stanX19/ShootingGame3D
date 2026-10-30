@@ -49,6 +49,7 @@ namespace systems
 		void update(GameContext &context, float dt) override;
 		static geometry::BBox getFactionSpawnBounds(const config::Arena &arena, faction::Faction faction);
 		static geometry::BBox getFactionStagingBounds(const config::Arena &arena, faction::Faction faction);
+		static void applyFactionTags(GameContext& context, entt::entity entity, faction::Faction faction, Color bodyColor);
 	};
 	class WarpSystem : public BaseSystem { public: void update(GameContext &context, float dt) override; };
 	class WarpStagingSystem : public BaseSystem {

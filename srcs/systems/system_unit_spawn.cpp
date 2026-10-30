@@ -6,20 +6,27 @@
 #include "components/render.hpp"
 #include "components/identity.hpp"
 #include "components/faction.hpp"
+#include "components/spaceship.hpp"
 #include "components/warp.hpp"
 #include "utils/color_utils.hpp"
 #include "utils/vector_rotation_utils.hpp"
 #include <algorithm>
 
-namespace {
-
-void applyFactionTags(GameContext& context, entt::entity entity, faction::Faction faction, Color bodyColor) {
+void systems::UnitSpawn::applyFactionTags(GameContext& context, entt::entity entity, faction::Faction faction, Color bodyColor) {
 	context.registry.emplace_or_replace<faction::Faction>(entity, faction);
 	render::RenderBody* body = context.registry.try_get<render::RenderBody>(entity);
 	if (body) {
 		body->color = bodyColor;
 	}
+	auto* moveCtrl = context.registry.try_get<spaceship::AIMoveControl>(entity);
+	if (moveCtrl != nullptr) {
+		moveCtrl->value = (faction.value == faction::FAC_RED)
+			? spaceship::AIMoveControl::Type::OBSTACLE_AVOIDANCE
+			: spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE;
+	}
 }
+
+namespace {
 
 void spawnFactionUnits(GameContext& context, faction::Faction faction, Color bodyColor) {
 	auto view = context.registry.view<faction::Faction, identity::tag::Spaceship>();
@@ -35,7 +42,7 @@ void spawnFactionUnits(GameContext& context, faction::Faction faction, Color bod
 	for (int i = 0; i < toSpawn; ++i) {
 		const Vector3 stagingPos = game_utils::getFactionStagingPoint(context, faction);
 		const entt::entity unit = spawnRandomUnit(context, stagingPos, faction);
-		applyFactionTags(context, unit, faction, bodyColor);
+		systems::UnitSpawn::applyFactionTags(context, unit, faction, bodyColor);
 		const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, faction);
 		const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, faction);
 		context.registry.emplace<warp::WarpStaging>(unit, warp::WarpStaging{stagingBounds, destBounds, 20.0f});
