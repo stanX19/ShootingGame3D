@@ -13,6 +13,7 @@ public:
     ~SettingsMenu();
 
     EngineState run();
+    void renderFrame(float dt, EngineState &nextState);
 
 private:
     GameContext &m_context;

@@ -27,16 +27,34 @@ A fast-paced 3D space shooting game built using [raylib](https://www.raylib.com/
 | Self Destruct  | `Delete` |
 | Restart        | `R` |
 
-## 📸 Snapshots
+## 📸 Showcase
 
-### Gameplay View
-![Gameplay](assets/snapshots/img_6.png)
+### Intensive space battles
 
-### Intense Shooting
-![Targeting](assets/snapshots/img_7.png)
+![Combat Dogfight - Swarm Engagement & Shield Deflection](assets/snapshots/showcase/combat_dogfight_1.png)
 
-### Game Over Screen
-![Game Over](assets/snapshots/img_4.png)
+![Combat Dogfight - Formation Pursuit in Asteroid Canyon](assets/snapshots/showcase/combat_dogfight_2.png)
+
+![Combat Dogfight - Target Lock & Elimination](assets/snapshots/showcase/combat_dogfight_3.png)
+
+### 3D Hangar & Custom Weapon Loadout
+Customizable ship hulls with modular mount points, diverse with different weapons
+
+![Hangar Custom Loadout Arsenal](assets/snapshots/showcase/hangar_arsenal.png)
+
+#### Variety of Ships
+
+| **Scout** | **Fighter** |
+| :---: | :---: |
+| ![Scout](assets/snapshots/showcase/ships/ship_basic.png) | ![Fighter](assets/snapshots/showcase/ships/ship_fighter.png) |
+| **Interceptor Quad** | **Mothership** |
+| ![Interceptor Quad](assets/snapshots/showcase/ships/ship_interceptor_quad.png) | ![Mothership](assets/snapshots/showcase/ships/ship_mothership.png) |
+
+### Complete UI
+
+| **Settings** | **Main Menu** |
+| :---: | :---: |
+| ![Settings Menu](assets/snapshots/showcase/ui/settings_menu.png) | ![Main Menu](assets/snapshots/showcase/ui/main_menu.png) |
 
 ## Getting Started
 

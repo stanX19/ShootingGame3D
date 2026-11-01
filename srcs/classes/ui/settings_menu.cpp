@@ -57,21 +57,22 @@ SettingsMenu::SettingsMenu(GameContext &context)
 
 SettingsMenu::~SettingsMenu() {}
 
+void SettingsMenu::renderFrame([[maybe_unused]] float dt, EngineState &nextState)
+{
+    BeginDrawing();
+    ClearBackground(BLACK);
+    drawSettingsUI(nextState);
+    EndDrawing();
+}
+
 EngineState SettingsMenu::run()
 {
     EngineState nextState = EngineState::SETTINGS;
 
     while (!WindowShouldClose() && nextState == EngineState::SETTINGS)
     {
-        float dt = GetFrameTime();
-
-        BeginDrawing();
-        ClearBackground(BLACK);
-        
-        drawSettingsUI(nextState);
-        
-        EndDrawing();
-
+        const float dt = GetFrameTime();
+        renderFrame(dt, nextState);
         inputControls(dt, nextState);
     }
     

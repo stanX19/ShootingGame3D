@@ -15,6 +15,7 @@ public:
 
     void reset();
     EngineState run();
+    void step(float dt);
 
 private:
     GameContext &m_context;

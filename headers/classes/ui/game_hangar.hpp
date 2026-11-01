@@ -17,6 +17,16 @@ public:
     ~GameHangar();
 
     EngineState run();
+    void setup();
+    void teardown();
+    void renderFrame(float dt, EngineState &nextState);
+    void selectShipById(const std::string &shipId);
+    void selectTurretWeapon(std::size_t index, const std::string &weaponId);
+    void selectSpecialWeapon(const std::string &weaponId);
+    const std::vector<std::string>& getAvailableShipIds() const;
+    const std::vector<std::string>& getAvailableStandardWeapons() const;
+    const std::vector<std::string>& getAvailableSpecialWeapons() const;
+    std::size_t selectedMountCount() const;
 
 private:
     GameContext &m_context;
@@ -30,7 +40,6 @@ private:
     void cycleTurretWeapon(std::size_t index);
     void cycleShip();
     void resetShipLoadout();
-    std::size_t selectedMountCount() const;
     void prepareTurretButton(std::size_t index, Rectangle bounds);
     void drawShipPanel();
     void drawShipStats(

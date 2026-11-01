@@ -20,7 +20,7 @@ GameMenu::GameMenu(GameContext &context)
 
 GameMenu::~GameMenu() {}
 
-EngineState GameMenu::run()
+void GameMenu::renderFrame(float dt, EngineState &nextState)
 {
 	if (m_context.registry.storage<entt::entity>().empty())
 		spawnInitialMenuScene(m_context);
@@ -28,28 +28,30 @@ EngineState GameMenu::run()
 	// Basic camera setup for menu background
 	const Vector3 center = m_context.config.arena.bounds.getCenter();
 	const float arenaRadius = Vector3Length(m_context.config.arena.bounds.getHalfExtents());
-	m_context.mainCamera.position = center + Vector3{arenaRadius, arenaRadius, arenaRadius};
+	const float time = static_cast<float>(GetTime()) * 0.02f;
+	m_context.mainCamera.position.x = center.x + arenaRadius * cosf(time);
+	m_context.mainCamera.position.y = center.y + arenaRadius * 0.4f;
+	m_context.mainCamera.position.z = center.z + arenaRadius * sinf(time);
 	m_context.mainCamera.target = center;
 	m_context.mainCamera.up = Vector3{0.0f, 1.0f, 0.0f};
 	m_context.mainCamera.fovy = 45.0f;
 	m_context.mainCamera.projection = CAMERA_PERSPECTIVE;
 
+	BeginDrawing();
+	ClearBackground(BLACK);
+	m_renderer.render(dt, m_context.mainCamera);
+	drawMenuUI(nextState);
+	EndDrawing();
+}
+
+EngineState GameMenu::run()
+{
 	EngineState nextState = EngineState::MENU;
 
 	while (!WindowShouldClose() && nextState == EngineState::MENU)
 	{
-		float dt = GetFrameTime();
-
-		float time = (float)GetTime() * 0.02f;
-		m_context.mainCamera.position.x = center.x + arenaRadius * cosf(time);
-		m_context.mainCamera.position.z = center.z + arenaRadius * sinf(time);
-
-		BeginDrawing();
-		ClearBackground(BLACK);
-		m_renderer.render(dt, m_context.mainCamera);
-		drawMenuUI(nextState);
-		EndDrawing();
-
+		const float dt = GetFrameTime();
+		renderFrame(dt, nextState);
 		inputControls(dt, nextState);
 	}
 	return nextState;

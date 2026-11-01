@@ -114,7 +114,7 @@ GameHangar::~GameHangar()
 	destroyPreviewShip();
 }
 
-EngineState GameHangar::run()
+void GameHangar::setup()
 {
 	spawnPreviewShip();
 
@@ -123,30 +123,92 @@ EngineState GameHangar::run()
 	m_context.mainCamera.up = Vector3{0.0f, 1.0f, 0.0f};
 	m_context.mainCamera.fovy = 30.0f;
 	m_context.mainCamera.projection = CAMERA_PERSPECTIVE;
+}
 
+void GameHangar::teardown()
+{
+	destroyPreviewShip();
+}
+
+void GameHangar::renderFrame(float dt, EngineState &nextState)
+{
+	if (!m_context.registry.valid(m_previewPlayer))
+		spawnPreviewShip();
+
+	const auto &selectedDefinition = m_context.config.units().get(m_selectedShipId);
+	const float baseDist = 30.0f * selectedDefinition.stats.collisionRadius;
+	const float currentDist = baseDist * m_zoomFactor;
+
+	m_context.mainCamera.position.x = currentDist * cosf(m_cameraPitch) * sinf(m_cameraYaw);
+	m_context.mainCamera.position.y = currentDist * sinf(m_cameraPitch);
+	m_context.mainCamera.position.z = currentDist * cosf(m_cameraPitch) * cosf(m_cameraYaw);
+
+	BeginDrawing();
+	ClearBackground(BLACK);
+	m_renderer.render(dt, m_context.mainCamera);
+	drawUI(nextState);
+	EndDrawing();
+}
+
+void GameHangar::selectShipById(const std::string &shipId)
+{
+	const auto selected = std::find(m_shipIds.begin(), m_shipIds.end(), shipId);
+	if (selected == m_shipIds.end()) {
+		TraceLog(LOG_WARNING, "HANGAR: selectShipById unknown ship ID: %s", shipId.c_str());
+		return;
+	}
+
+	m_selectedShipId = shipId;
+	m_selectedShipIndex = static_cast<std::size_t>(std::distance(m_shipIds.begin(), selected));
+	m_context.config.setString("loadout.shipId", m_selectedShipId);
+	resetShipLoadout();
+	spawnPreviewShip();
+}
+
+void GameHangar::selectTurretWeapon(std::size_t index, const std::string &weaponId)
+{
+	if (index >= m_context.config.loadout.turretWeapons.size())
+		return;
+	std::vector<std::string> updated = m_context.config.loadout.turretWeapons;
+	updated[index] = weaponId;
+	m_context.config.setStringArray("loadout.turretWeapons", updated);
+	spawnPreviewShip();
+}
+
+void GameHangar::selectSpecialWeapon(const std::string &weaponId)
+{
+	m_context.config.setString("loadout.specialWeapon", weaponId);
+	spawnPreviewShip();
+}
+
+const std::vector<std::string>& GameHangar::getAvailableShipIds() const
+{
+	return m_shipIds;
+}
+
+const std::vector<std::string>& GameHangar::getAvailableStandardWeapons() const
+{
+	return m_standardWeapons;
+}
+
+const std::vector<std::string>& GameHangar::getAvailableSpecialWeapons() const
+{
+	return m_specialWeapons;
+}
+
+EngineState GameHangar::run()
+{
+	setup();
 	EngineState nextState = EngineState::HANGAR;
 
 	while (!WindowShouldClose() && nextState == EngineState::HANGAR)
 	{
-		float dt = GetFrameTime();
+		const float dt = GetFrameTime();
 		inputControls(dt, nextState);
-
-		const auto &selectedDefinition = m_context.config.units().get(m_selectedShipId);
-		const float baseDist = 30.0f * selectedDefinition.stats.collisionRadius;
-		const float currentDist = baseDist * m_zoomFactor;
-
-		m_context.mainCamera.position.x = currentDist * cosf(m_cameraPitch) * sinf(m_cameraYaw);
-		m_context.mainCamera.position.y = currentDist * sinf(m_cameraPitch);
-		m_context.mainCamera.position.z = currentDist * cosf(m_cameraPitch) * cosf(m_cameraYaw);
-
-		BeginDrawing();
-		ClearBackground(BLACK);
-		m_renderer.render(dt, m_context.mainCamera);
-		drawUI(nextState);
-		EndDrawing();
+		renderFrame(dt, nextState);
 	}
 
-	destroyPreviewShip();
+	teardown();
 
 	// Save settings when leaving Hangar
 	if (nextState != EngineState::HANGAR)
