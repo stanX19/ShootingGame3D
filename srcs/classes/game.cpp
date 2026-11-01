@@ -34,7 +34,15 @@ void Game::reset() {
     m_context.soundManager.playImmediate(m_context.config, "sounds.gameStart", 0.25f);
 }
 
-void Game::step(float dt) {
+void Game::onEnter() {
+    m_context.soundManager.playMusic();
+}
+
+void Game::onExit() {
+    m_context.soundManager.stopMusic();
+}
+
+PageTransition Game::update(float dt) {
     m_context.gameTime += dt;
     m_context.soundManager.updateMusic();
 
@@ -78,11 +86,6 @@ void Game::step(float dt) {
     m_systemHudWarning.update(m_context, dt);
     m_context.hudManager.setObservedEntity(m_context.currentPlayer);
     m_context.hudManager.update(dt, m_context);
-    BeginDrawing();
-    ClearBackground(BLACK);
-    m_renderer.render(dt, m_context.hudManager.getRenderingCamera());
-    m_hudRenderer.renderAll(dt);
-    EndDrawing();
 
     m_systemUnitSpawn.update(m_context, dt);
     m_systemAsteroidRespawn.update(m_context, dt);
@@ -92,26 +95,9 @@ void Game::step(float dt) {
     m_systemDelayedDamage.update(m_context, dt);
     m_systemHpCleanup.update(m_context, dt);
     m_systemHpRegen.update(m_context, dt);
-}
 
-EngineState Game::run() {
-    m_context.soundManager.playMusic();
-    EngineState nextState = EngineState::GAME;
-
-    while (!WindowShouldClose() && nextState == EngineState::GAME) {
-        const float dt = GetFrameTime();
-        step(dt);
-        inputControls(dt, nextState);
-    }
-
-    m_context.soundManager.stopMusic();   
-    return nextState;
-}
-
-void Game::inputControls([[maybe_unused]] float dt, EngineState &nextState) {
     if (IsKeyPressed(KEY_ESCAPE)) {
-        nextState = EngineState::MENU;
-        return;
+        return PageTransition::change(EngineState::MENU);
     }
     if (IsKeyPressed(KEY_R)) {
         reset();
@@ -122,4 +108,38 @@ void Game::inputControls([[maybe_unused]] float dt, EngineState &nextState) {
     if (IsKeyPressed(KEY_C)) {
         SetMousePosition(GetScreenWidth() / 2, GetScreenHeight() / 2);
     }
+
+    return PageTransition::none();
+}
+
+void Game::render(float dt) {
+    m_renderer.render(dt, m_context.hudManager.getRenderingCamera());
+    m_hudRenderer.renderAll(dt);
+}
+
+void Game::step(float dt) {
+    update(dt);
+    BeginDrawing();
+    ClearBackground(BLACK);
+    render(dt);
+    EndDrawing();
+}
+
+EngineState Game::run() {
+    onEnter();
+    EngineState nextState = EngineState::GAME;
+
+    while (!WindowShouldClose() && nextState == EngineState::GAME) {
+        const float dt = GetFrameTime();
+        step(dt);
+        const PageTransition transition = update(dt);
+        if (transition.command == NavigationCommand::CHANGE || transition.command == NavigationCommand::PUSH) {
+            nextState = transition.targetState;
+        } else if (transition.command == NavigationCommand::EXIT || transition.command == NavigationCommand::POP) {
+            nextState = EngineState::MENU;
+        }
+    }
+
+    onExit();
+    return nextState;
 }

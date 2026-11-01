@@ -57,12 +57,31 @@ SettingsMenu::SettingsMenu(GameContext &context)
 
 SettingsMenu::~SettingsMenu() {}
 
-void SettingsMenu::renderFrame([[maybe_unused]] float dt, EngineState &nextState)
+void SettingsMenu::render([[maybe_unused]] float dt)
+{
+    drawSettingsUI();
+}
+
+void SettingsMenu::renderFrame(float dt, EngineState &nextState)
 {
     BeginDrawing();
     ClearBackground(BLACK);
-    drawSettingsUI(nextState);
+    render(dt);
     EndDrawing();
+    if (m_pendingTransition.command == NavigationCommand::POP)
+    {
+        nextState = EngineState::MENU;
+    }
+}
+
+void SettingsMenu::onExit()
+{
+    m_context.config.saveChanged();
+}
+
+bool SettingsMenu::isOverlay() const
+{
+    return false;
 }
 
 EngineState SettingsMenu::run()
@@ -73,16 +92,28 @@ EngineState SettingsMenu::run()
     {
         const float dt = GetFrameTime();
         renderFrame(dt, nextState);
-        inputControls(dt, nextState);
+        const PageTransition transition = update(dt);
+        if (transition.command == NavigationCommand::POP)
+        {
+            nextState = EngineState::MENU;
+        }
     }
-    
-    // Save on exit from settings
-    m_context.config.saveChanged();
-    
+    onExit();
     return nextState;
 }
 
-void SettingsMenu::drawSettingsUI(EngineState &nextState)
+PageTransition SettingsMenu::update([[maybe_unused]] float dt)
+{
+    if (IsKeyPressed(KEY_ESCAPE))
+    {
+        return PageTransition::pop();
+    }
+    const PageTransition transition = m_pendingTransition;
+    m_pendingTransition = PageTransition::none();
+    return transition;
+}
+
+void SettingsMenu::drawSettingsUI()
 {
     int screenWidth = GetScreenWidth();
     int screenHeight = GetScreenHeight();
@@ -189,14 +220,10 @@ void SettingsMenu::drawSettingsUI(EngineState &nextState)
     };
     m_backWidget.setBounds(backBounds);
     if (m_backWidget.tickAndDraw()) {
-        nextState = EngineState::MENU;
+        m_pendingTransition = PageTransition::pop();
     }
 }
 
-void SettingsMenu::inputControls([[maybe_unused]] float dt, EngineState &nextState)
+void SettingsMenu::inputControls([[maybe_unused]] float dt)
 {
-    if (IsKeyPressed(KEY_ESCAPE))
-    {
-        nextState = EngineState::MENU;
-    }
 }

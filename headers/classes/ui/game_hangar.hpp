@@ -3,20 +3,23 @@
 
 #include "shoot_3d.hpp"
 #include "renderer.hpp"
+#include "classes/ui/i_page.hpp"
 #include "classes/ui/scrollable_list_widget.hpp"
 #include "classes/ui/text_button_widget.hpp"
 #include <cstddef>
 #include <vector>
 #include <string>
 
-enum class EngineState; // Forward declaration
-
-class GameHangar {
+class GameHangar : public IPage {
 public:
     GameHangar(GameContext &context);
-    ~GameHangar();
+    ~GameHangar() override;
 
     EngineState run();
+    void onEnter() override;
+    void onExit() override;
+    PageTransition update(float dt) override;
+    void render(float dt) override;
     void setup();
     void teardown();
     void renderFrame(float dt, EngineState &nextState);
@@ -32,9 +35,10 @@ private:
     GameContext &m_context;
     Renderer m_renderer;
     entt::entity m_previewPlayer;
+    PageTransition m_pendingTransition = PageTransition::none();
 
-    void drawUI(EngineState &nextState);
-    void inputControls(float dt, EngineState &nextState);
+    void drawUI();
+    void inputControls(float dt);
     void spawnPreviewShip();
     void destroyPreviewShip();
     void cycleTurretWeapon(std::size_t index);

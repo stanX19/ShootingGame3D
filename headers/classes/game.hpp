@@ -4,17 +4,20 @@
 #include "shoot_3d.hpp"
 #include "renderer.hpp"
 #include "battlefield_hud_renderer.hpp"
+#include "classes/ui/i_page.hpp"
 #include "systems.hpp"
 
-enum class EngineState; // Forward declaration
-
-class Game {
+class Game : public IPage {
 public:
     Game(GameContext &context);
-    ~Game();
+    ~Game() override;
 
     void reset();
     EngineState run();
+    void onEnter() override;
+    void onExit() override;
+    PageTransition update(float dt) override;
+    void render(float dt) override;
     void step(float dt);
 
 private:
@@ -66,8 +69,6 @@ private:
     systems::HpCleanup m_systemHpCleanup;
     systems::HpRegen m_systemHpRegen;
     systems::UpdateTrails m_systemUpdateTrails;
-
-    void inputControls([[maybe_unused]] float dt, EngineState &nextState);
 };
 
 #endif // GAME_HPP

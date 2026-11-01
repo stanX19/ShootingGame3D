@@ -2,18 +2,22 @@
 #define SETTINGS_MENU_HPP
 
 #include "shoot_3d.hpp"
-#include "engine.hpp"
+#include "classes/ui/i_page.hpp"
 #include "classes/ui/text_button_widget.hpp"
 #include "classes/ui/float_stepper_widget.hpp"
 #include "classes/ui/float_slider_widget.hpp"
 
-class SettingsMenu {
+class SettingsMenu : public IPage {
 public:
     SettingsMenu(GameContext &context);
-    ~SettingsMenu();
+    ~SettingsMenu() override;
 
     EngineState run();
+    void onExit() override;
+    PageTransition update(float dt) override;
+    void render(float dt) override;
     void renderFrame(float dt, EngineState &nextState);
+    bool isOverlay() const override;
 
 private:
     GameContext &m_context;
@@ -27,9 +31,10 @@ private:
     ui::FloatSliderWidget m_bloomIntensityWidget;
     ui::FloatSliderWidget m_bloomRadiusWidget;
     ui::TextButtonWidget m_backWidget;
+    PageTransition m_pendingTransition = PageTransition::none();
 
-    void drawSettingsUI(EngineState &nextState);
-    void inputControls(float dt, EngineState &nextState);
+    void drawSettingsUI();
+    void inputControls(float dt);
 };
 
 #endif // SETTINGS_MENU_HPP

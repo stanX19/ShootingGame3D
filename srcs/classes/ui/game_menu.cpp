@@ -20,7 +20,7 @@ GameMenu::GameMenu(GameContext &context)
 
 GameMenu::~GameMenu() {}
 
-void GameMenu::renderFrame(float dt, EngineState &nextState)
+void GameMenu::render(float dt)
 {
 	if (m_context.registry.storage<entt::entity>().empty())
 		spawnInitialMenuScene(m_context);
@@ -37,11 +37,24 @@ void GameMenu::renderFrame(float dt, EngineState &nextState)
 	m_context.mainCamera.fovy = 45.0f;
 	m_context.mainCamera.projection = CAMERA_PERSPECTIVE;
 
+	m_renderer.render(dt, m_context.mainCamera);
+	drawMenuUI();
+}
+
+void GameMenu::renderFrame(float dt, EngineState &nextState)
+{
 	BeginDrawing();
 	ClearBackground(BLACK);
-	m_renderer.render(dt, m_context.mainCamera);
-	drawMenuUI(nextState);
+	render(dt);
 	EndDrawing();
+	if (m_pendingTransition.command == NavigationCommand::CHANGE || m_pendingTransition.command == NavigationCommand::PUSH)
+	{
+		nextState = m_pendingTransition.targetState;
+	}
+	else if (m_pendingTransition.command == NavigationCommand::EXIT)
+	{
+		nextState = EngineState::EXIT;
+	}
 }
 
 EngineState GameMenu::run()
@@ -52,12 +65,35 @@ EngineState GameMenu::run()
 	{
 		const float dt = GetFrameTime();
 		renderFrame(dt, nextState);
-		inputControls(dt, nextState);
+		const PageTransition transition = update(dt);
+		if (transition.command == NavigationCommand::CHANGE || transition.command == NavigationCommand::PUSH)
+		{
+			nextState = transition.targetState;
+		}
+		else if (transition.command == NavigationCommand::EXIT)
+		{
+			nextState = EngineState::EXIT;
+		}
 	}
 	return nextState;
 }
 
-void GameMenu::drawMenuUI(EngineState &nextState)
+PageTransition GameMenu::update([[maybe_unused]] float dt)
+{
+	if (IsKeyPressed(KEY_ESCAPE))
+	{
+		return PageTransition::exit();
+	}
+	if (IsKeyPressed(KEY_ENTER))
+	{
+		return PageTransition::change(EngineState::GAME);
+	}
+	const PageTransition transition = m_pendingTransition;
+	m_pendingTransition = PageTransition::none();
+	return transition;
+}
+
+void GameMenu::drawMenuUI()
 {
 	int screenWidth = GetScreenWidth();
 	int screenHeight = GetScreenHeight();
@@ -76,17 +112,17 @@ void GameMenu::drawMenuUI(EngineState &nextState)
 
 	if (m_startButton.tickAndDraw())
 	{
-		nextState = EngineState::GAME;
+		m_pendingTransition = PageTransition::change(EngineState::GAME);
 	}
 
 	if (m_hangarButton.tickAndDraw())
 	{
-		nextState = EngineState::HANGAR;
+		m_pendingTransition = PageTransition::push(EngineState::HANGAR);
 	}
 
 	if (m_settingsButton.tickAndDraw())
 	{
-		nextState = EngineState::SETTINGS;
+		m_pendingTransition = PageTransition::push(EngineState::SETTINGS);
 	}
 
 	const char *hint = "Press ESC to Exit";
@@ -94,14 +130,6 @@ void GameMenu::drawMenuUI(EngineState &nextState)
 	DrawText(hint, screenWidth / 2 - hintWidth / 2, screenHeight * 3 / 4, 20, GRAY);
 }
 
-void GameMenu::inputControls([[maybe_unused]] float dt, EngineState &nextState)
+void GameMenu::inputControls([[maybe_unused]] float dt)
 {
-	if (IsKeyPressed(KEY_ESCAPE))
-	{
-		nextState = EngineState::EXIT;
-	}
-	if (IsKeyPressed(KEY_ENTER))
-	{
-		nextState = EngineState::GAME;
-	}
 }

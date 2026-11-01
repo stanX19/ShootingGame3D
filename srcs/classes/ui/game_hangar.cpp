@@ -130,7 +130,7 @@ void GameHangar::teardown()
 	destroyPreviewShip();
 }
 
-void GameHangar::renderFrame(float dt, EngineState &nextState)
+void GameHangar::render(float dt)
 {
 	if (!m_context.registry.valid(m_previewPlayer))
 		spawnPreviewShip();
@@ -143,11 +143,24 @@ void GameHangar::renderFrame(float dt, EngineState &nextState)
 	m_context.mainCamera.position.y = currentDist * sinf(m_cameraPitch);
 	m_context.mainCamera.position.z = currentDist * cosf(m_cameraPitch) * cosf(m_cameraYaw);
 
+	m_renderer.render(dt, m_context.mainCamera);
+	drawUI();
+}
+
+void GameHangar::renderFrame(float dt, EngineState &nextState)
+{
 	BeginDrawing();
 	ClearBackground(BLACK);
-	m_renderer.render(dt, m_context.mainCamera);
-	drawUI(nextState);
+	render(dt);
 	EndDrawing();
+	if (m_pendingTransition.command == NavigationCommand::POP)
+	{
+		nextState = EngineState::MENU;
+	}
+	else if (m_pendingTransition.command == NavigationCommand::CHANGE || m_pendingTransition.command == NavigationCommand::PUSH)
+	{
+		nextState = m_pendingTransition.targetState;
+	}
 }
 
 void GameHangar::selectShipById(const std::string &shipId)
@@ -196,30 +209,50 @@ const std::vector<std::string>& GameHangar::getAvailableSpecialWeapons() const
 	return m_specialWeapons;
 }
 
-EngineState GameHangar::run()
+void GameHangar::onEnter()
 {
 	setup();
+}
+
+void GameHangar::onExit()
+{
+	teardown();
+	m_context.config.setStringArray("loadout.turretWeapons", m_context.config.loadout.turretWeapons);
+	m_context.config.setString("loadout.specialWeapon", m_context.config.loadout.specialWeapon);
+	m_context.config.setString("loadout.shipId", m_selectedShipId);
+	m_context.config.saveChanged();
+}
+
+EngineState GameHangar::run()
+{
+	onEnter();
 	EngineState nextState = EngineState::HANGAR;
 
 	while (!WindowShouldClose() && nextState == EngineState::HANGAR)
 	{
 		const float dt = GetFrameTime();
-		inputControls(dt, nextState);
 		renderFrame(dt, nextState);
+		const PageTransition transition = update(dt);
+		if (transition.command == NavigationCommand::POP)
+		{
+			nextState = EngineState::MENU;
+		}
 	}
 
-	teardown();
-
-	// Save settings when leaving Hangar
-	if (nextState != EngineState::HANGAR)
-	{
-		m_context.config.setStringArray("loadout.turretWeapons", m_context.config.loadout.turretWeapons);
-		m_context.config.setString("loadout.specialWeapon", m_context.config.loadout.specialWeapon);
-		m_context.config.setString("loadout.shipId", m_selectedShipId);
-		m_context.config.saveChanged();
-	}
-
+	onExit();
 	return nextState;
+}
+
+PageTransition GameHangar::update(float dt)
+{
+	inputControls(dt);
+	if (IsKeyPressed(KEY_ESCAPE))
+	{
+		return PageTransition::pop();
+	}
+	const PageTransition transition = m_pendingTransition;
+	m_pendingTransition = PageTransition::none();
+	return transition;
 }
 
 void GameHangar::cycleWeapon(const std::string &path, std::string &currentWeapon, const std::vector<std::string> &options)
@@ -351,7 +384,7 @@ void GameHangar::drawShipStats(
 		statBars[index].draw(statRowBounds(panelX, statsY, index));
 }
 
-void GameHangar::drawUI(EngineState &nextState)
+void GameHangar::drawUI()
 {
 	int screenWidth = GetScreenWidth();
 	int screenHeight = GetScreenHeight();
@@ -417,7 +450,7 @@ void GameHangar::drawUI(EngineState &nextState)
 	m_backButton.setBounds(btnBack);
 	if (m_backButton.tickAndDraw())
 	{
-		nextState = EngineState::MENU;
+		m_pendingTransition = PageTransition::pop();
 	}
 
 	const char *hint = "Press ESC to Return";
@@ -425,13 +458,8 @@ void GameHangar::drawUI(EngineState &nextState)
 	DrawText(hint, screenWidth / 2 - hintWidth / 2, screenHeight - 120, 20, GRAY);
 }
 
-void GameHangar::inputControls(float dt, EngineState &nextState)
+void GameHangar::inputControls(float dt)
 {
-	if (IsKeyPressed(KEY_ESCAPE))
-	{
-		nextState = EngineState::MENU;
-		return;
-	}
 
 	const Vector2 mousePos = GetMousePosition();
 	const int screenWidth = GetScreenWidth();
