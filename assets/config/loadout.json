@@ -2,9 +2,9 @@
     "shipId": "interceptor_quad",
     "specialWeapon": "swarm",
     "turretWeapons": [
-        "lazerShotgun",
-        "lazerShotgun",
-        "lazerShotgun",
-        "lazerShotgun"
+        "deletor",
+        "deletor",
+        "deletor",
+        "deletor"
     ]
 }

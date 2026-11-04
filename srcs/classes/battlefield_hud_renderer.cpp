@@ -172,7 +172,7 @@ void BattlefieldHUDRenderer::drawTargetable()
             continue;
         float dist = Vector3Distance(pos.value, playerPos);
         faction::FacVal isAlly = faction.value & playerFac;
-        if (dist < m_context.config.COMBAT_DIST * 2.5f)
+        if (entity == targetedEntity || dist < m_context.config.COMBAT_DIST * 2.5f)
             posArr.push_back({entity, pos.value, dist, isAlly});
         else
             allPosArr.push_back({entity, pos.value, dist, isAlly});

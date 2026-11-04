@@ -9,6 +9,7 @@
 #include "components/faction.hpp"
 #include "components/sound.hpp"
 #include "components/collision.hpp"
+#include "components/spaceship.hpp"
 #include "utils/math_utils.hpp"
 #include "utils/vector_rotation_utils.hpp"
 #include "events.hpp"
@@ -124,6 +125,16 @@ void systems::WeaponShoot::shootBullets(GameContext &context, float dt)
 			context.registry.emplace_or_replace<physics::Velocity>(bullet, physics::Velocity{bulletVel});
 			context.registry.emplace_or_replace<identity::Owner>(bullet, identity::Owner{rootShooter});
 			context.registry.emplace_or_replace<faction::Faction>(bullet, faction);
+
+			if (context.registry.all_of<spaceship::MoveTarget>(bullet)) {
+				const auto *aim = context.registry.try_get<weapon::AimTarget>(entity);
+				if ((aim == nullptr || !aimTargetExists(context, *aim)) && rootShooter != entity) {
+					aim = context.registry.try_get<weapon::AimTarget>(rootShooter);
+				}
+				if (aim != nullptr && aimTargetExists(context, *aim)) {
+					context.registry.get<spaceship::MoveTarget>(bullet).entity = aim->entity;
+				}
+			}
 		}
 		context.registry.remove<weapon::tag::IsFiring>(entity);
 	}

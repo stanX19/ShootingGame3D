@@ -48,6 +48,7 @@ void addPlayerControlTags(GameContext& context, entt::entity player) {
 	context.registry.emplace<weapon::tag::AIControlledAim>(player);
 	context.registry.emplace<weapon::tag::PlayerControlledFire>(player);
 	context.registry.emplace<camera::UnitCamera>(player);
+	context.registry.emplace_or_replace<combat::Radar>(player, static_cast<float>(context.config.COMBAT_DIST));
 }
 
 } // namespace

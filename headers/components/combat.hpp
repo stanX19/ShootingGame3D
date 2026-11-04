@@ -114,6 +114,13 @@ namespace combat {
 		}
 	};
 
+	struct Radar {
+		float distance = 1750.0f;
+
+		Radar() = default;
+		explicit Radar(float dist) : distance(dist) {}
+	};
+
 	namespace tag {
 		struct Targetable {};
 	} // namespace tag

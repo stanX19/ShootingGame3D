@@ -174,6 +174,7 @@ SpawnedUnit spawnConfiguredUnit(
 		stats.collisionRadius * effects.deathSoundRadiusScale
 	);
 	context.registry.emplace<identity::Name>(entity, definition.name);
+	context.registry.emplace<combat::Radar>(entity, static_cast<float>(context.config.COMBAT_DIST));
 
 	for (std::size_t index = 0;
 		index < params.loadout.turretWeapons.size()

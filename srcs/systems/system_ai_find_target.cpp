@@ -27,6 +27,55 @@ namespace {
 		return ret;
 	}
 
+	std::vector<std::pair<Vector3, float>> collectFriendlyRadars(
+		const GameContext &context,
+		faction::FacVal myFaction
+	) {
+		std::vector<std::pair<Vector3, float>> radars;
+		auto radarView = context.registry.view<const faction::Faction, const physics::Position, const combat::Radar>();
+		for (auto [entity, fac, pos, radar] : radarView.each()) {
+			if ((fac.value & myFaction) != 0) {
+				radars.push_back({pos.value, radar.distance});
+			}
+		}
+		if (!radars.empty()) {
+			return radars;
+		}
+
+		auto fallbackView = context.registry.view<const faction::Faction, const physics::Position, const weapon::AimTarget>();
+		for (auto [entity, fac, pos, aim] : fallbackView.each()) {
+			if ((fac.value & myFaction) != 0) {
+				radars.push_back({pos.value, static_cast<float>(context.config.COMBAT_DIST)});
+			}
+		}
+		return radars;
+	}
+
+	bool isPositionInRadarRange(
+		const Vector3 &pos,
+		const std::vector<std::pair<Vector3, float>> &radars
+	) {
+		for (const auto &[radarPos, radarDist] : radars) {
+			if (Vector3Distance(radarPos, pos) <= radarDist) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	TargetsVector filterTargetsInRadarRange(
+		const TargetsVector &candidates,
+		const std::vector<std::pair<Vector3, float>> &radars
+	) {
+		TargetsVector visible;
+		for (const auto &[entity, pos] : candidates) {
+			if (isPositionInRadarRange(pos, radars)) {
+				visible.push_back({entity, pos});
+			}
+		}
+		return visible;
+	}
+
 	float calculateRetaliationThreat(
 		const combat::DamageContributors *contributors,
 		entt::entity target,
@@ -110,18 +159,19 @@ namespace {
 
 void systems::AiFindTarget::update(GameContext &context, [[maybe_unused]] float dt){
 	auto targetsView = context.registry.view<const faction::Faction, const physics::Position, combat::tag::Targetable>();
-	std::map<faction::FacVal, TargetsVector> cache;
+	std::map<faction::FacVal, TargetsVector> allTargetsCache;
+	std::map<faction::FacVal, TargetsVector> radarTargetsCache;
 
 	auto moveView = context.registry.view<const faction::Faction, const physics::Position, const physics::Rotation, spaceship::MoveTarget>();
 	for (auto [entity, faction, position, rotation, aimTarget] : moveView.each())
 	{
-		if (cache.find(faction.value) == cache.end())
-			cache[faction.value] = searchTargets(targetsView.each(), faction.value);
+		if (allTargetsCache.find(faction.value) == allTargetsCache.end())
+			allTargetsCache[faction.value] = searchTargets(targetsView.each(), faction.value);
 
 		const auto *contributors = context.registry.try_get<combat::DamageContributors>(entity);
 
 		aimTarget.entity = findClosestTargetInCone(
-			cache[faction.value], position.value,
+			allTargetsCache[faction.value], position.value,
 			getForwardVector(rotation.value),
 			360.0f, MAXFLOAT, 0.2f, 0.8f, 500.0f,
 			contributors, context.gameTime, 1.5f
@@ -132,17 +182,22 @@ void systems::AiFindTarget::update(GameContext &context, [[maybe_unused]] float 
 												weapon::tag::IsWeapon, weapon::tag::AIControlledAim>();
 	for (auto [entity, faction, position, rotation, aimTarget] : aimView.each())
 	{
-		if (cache.find(faction.value) == cache.end())
-			cache[faction.value] = searchTargets(targetsView.each(), faction.value);
+		if (allTargetsCache.find(faction.value) == allTargetsCache.end())
+			allTargetsCache[faction.value] = searchTargets(targetsView.each(), faction.value);
+
+		if (radarTargetsCache.find(faction.value) == radarTargetsCache.end()) {
+			const auto radars = collectFriendlyRadars(context, faction.value);
+			radarTargetsCache[faction.value] = filterTargetsInRadarRange(allTargetsCache[faction.value], radars);
+		}
 
 		const auto *owner = context.registry.try_get<identity::Owner>(entity);
 		const entt::entity parentEntity = (owner != nullptr) ? owner->root : entity;
 		const auto *contributors = context.registry.try_get<combat::DamageContributors>(parentEntity);
 
 		aimTarget.entity = findClosestTargetInCone(
-			cache[faction.value], position.value,
+			radarTargetsCache[faction.value], position.value,
 			getForwardVector(rotation.value),
-			90.0f, context.config.COMBAT_DIST, 0.6f, 0.4f, 200.0f,
+			90.0f, MAXFLOAT, 0.6f, 0.4f, 200.0f,
 			contributors, context.gameTime, 0.8f
 		);
 	}

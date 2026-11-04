@@ -18,9 +18,9 @@ void systems::AiShootControl::update(GameContext &context, [[maybe_unused]] floa
 		
 		const Vector3 targetPos = context.registry.get<physics::Position>(aimTarget.entity).value;
 		const Vector3 toTarget = targetPos - position.value;
-		const float dist = Vector3Length(toTarget);
 
-		if ((dist < context.config.COMBAT_DIST) && Vector3DotProduct(aimDirection.value, Vector3Normalize(toTarget)) > cosf(DEG2RAD * 35.0f)) {
+		const bool isAligned = Vector3DotProduct(aimDirection.value, Vector3Normalize(toTarget)) > cosf(DEG2RAD * 35.0f);
+		if (isAligned) {
 			context.registry.emplace_or_replace<weapon::tag::FireRequest>(entity);
 		} else {
 			context.registry.remove<weapon::tag::FireRequest>(entity);
