@@ -140,8 +140,6 @@ Vector3 systems::WarpStagingSystem::calculateWarpDropPoint(
 void systems::WarpStagingSystem::update(GameContext &context, [[maybe_unused]] float dt) {
 	auto view = context.registry.view<const warp::WarpStaging, physics::Position, physics::Rotation, const physics::Velocity>();
 	for (auto [entity, staging, pos, rot, vel] : view.each()) {
-		pos.value = staging.stagingBounds.clamp(pos.value);
-
 		// 1. Evaluate current ship alignment against destination bounds
 		const Vector3 currentFwd = getForwardVector(rot.value);
 		const auto aimCol = utils::geometry::calculateBBoxAimIntersection(pos.value, currentFwd, staging.destinationBounds);

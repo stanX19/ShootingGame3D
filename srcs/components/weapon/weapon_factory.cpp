@@ -350,7 +350,7 @@ entt::entity assembleProjectileTemplate(
 	const nlohmann::json &def
 ) {
 	const auto &cfg = context.config;
-	const geometry::BBox disappearBound = cfg.arena.bounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
+	const geometry::BBox disappearBound = cfg.globalWorldBounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
 
 	const entt::entity bullet = context.templateReg.create();
 	const float radius = getFloatDef(def, "radius", 0.05f);

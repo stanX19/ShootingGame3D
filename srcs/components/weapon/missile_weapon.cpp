@@ -78,7 +78,7 @@ namespace
 		const auto &cfg = context.config;
 		const float lifespan = cfg.getFloat("weapons.missile.lifespan", 20.0f);
 		const float bodyDamage = cfg.getFloat("weapons.missile.bodyDamage", 2.5f);
-		const geometry::BBox missileBound = cfg.arena.bounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
+		const geometry::BBox missileBound = cfg.globalWorldBounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
 
 		entt::entity missile = context.templateReg.create();
 		const t_model_id model = context.modelManager.loadModel("assets/Models/missile/missile.glb");

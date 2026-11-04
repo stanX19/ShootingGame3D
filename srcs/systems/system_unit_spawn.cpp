@@ -39,17 +39,20 @@ void spawnFactionUnits(GameContext& context, faction::Faction faction, Color bod
 
 	const int reservedSlots = (faction.value == faction::FAC_BLUE && !context.registry.valid(context.currentPlayer)) ? 1 : 0;
 	const int toSpawn = std::max(0, context.config.UNIT_COUNT - factionCount - reservedSlots);
-	for (int i = 0; i < toSpawn; ++i) {
-		const Vector3 stagingPos = game_utils::getFactionStagingPoint(context, faction);
-		const entt::entity unit = spawnRandomUnit(context, stagingPos, faction);
-		systems::UnitSpawn::applyFactionTags(context, unit, faction, bodyColor);
-		const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, faction);
-		const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, faction);
-		context.registry.emplace<warp::WarpStaging>(unit, warp::WarpStaging{stagingBounds, destBounds, 20.0f});
+	const config::Arena *spawnArena = context.config.getSpawnArena(faction);
+	const config::Arena *battleArena = context.config.getPrimaryBattleArena();
+	const geometry::BBox baseBounds = (spawnArena != nullptr) ? spawnArena->bounds : context.config.arena.bounds;
+	const geometry::BBox destBounds = (battleArena != nullptr) ? battleArena->bounds : context.config.arena.bounds;
 
-		const Vector3 destCenter = game_utils::randomPosInBox(destBounds, static_cast<int>(unit));
-		const Vector3 toDest = Vector3Subtract(destCenter, stagingPos);
-		const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : context.config.arena.battleAxis;
+	for (int i = 0; i < toSpawn; ++i) {
+		const Vector3 spawnPos = game_utils::randomPosInBox(baseBounds);
+		const entt::entity unit = spawnRandomUnit(context, spawnPos, faction);
+		systems::UnitSpawn::applyFactionTags(context, unit, faction, bodyColor);
+		context.registry.emplace<warp::WarpStaging>(unit, warp::WarpStaging{baseBounds, destBounds, 20.0f});
+
+		const Vector3 toDest = Vector3Subtract(destBounds.getCenter(), spawnPos);
+		const Vector3 fallbackAxis = (spawnArena != nullptr) ? spawnArena->battleAxis : context.config.arena.battleAxis;
+		const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : fallbackAxis;
 		context.registry.emplace_or_replace<physics::Rotation>(unit, vector3ToRotation(aimDir));
 	}
 }

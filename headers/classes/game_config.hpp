@@ -10,14 +10,37 @@
 
 #include "config/spaceship_config.hpp"
 #include "config/unit_config.hpp"
+#include "components/faction.hpp"
 #include "geometry/bbox.hpp"
 #include "includes.hpp"
 
 namespace config {
 
 struct Arena {
+	enum class Type : uint8_t {
+		BATTLE,
+		PEACE
+	};
+
+	std::string name = "Sector Alpha";
 	geometry::BBox bounds;
+	Type type = Type::BATTLE;
+	faction::FacVal faction = faction::FAC_NONE;
 	Vector3 battleAxis{0.0f, 0.0f, 1.0f};
+
+	bool isWarpableBy(faction::Faction shipFaction) const {
+		if (type == Type::BATTLE) {
+			return true;
+		}
+		if (type == Type::PEACE) {
+			return (faction & shipFaction.value) != 0;
+		}
+		return false;
+	}
+
+	bool contains(const Vector3& point) const {
+		return bounds.contains(point);
+	}
 };
 
 } // namespace config
@@ -32,6 +55,7 @@ public:
 	void init(const std::vector<RootSource>& sources);
 	void init(std::initializer_list<RootSource> sources);
 	void initConstants();
+	void initArenas();
 	bool isLoaded() const { return m_loaded; }
 
 	virtual float getFloat(const std::string& path, float defaultVal) const;
@@ -72,6 +96,13 @@ public:
 	}
 
 	config::Arena arena;
+	std::vector<config::Arena> arenas;
+	geometry::BBox globalWorldBounds;
+
+	const config::Arena* findArenaContaining(const Vector3& pos) const;
+	const config::Arena* getArenaByName(const std::string& name) const;
+	const config::Arena* getSpawnArena(faction::Faction faction) const;
+	const config::Arena* getPrimaryBattleArena() const;
 	int COMBAT_DIST = 1000;
 	int UNIT_COUNT = 4;
 	float deathBodyLifespan = 0.35f;

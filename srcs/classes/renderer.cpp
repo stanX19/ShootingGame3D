@@ -191,7 +191,7 @@ void Renderer::render(float dt, const Camera3D &camera)
 	drawEntitiesWithSkyboxShader();
 
 	const double cameraClipClose = 0.5;
-	const float arenaRadius = Vector3Length(m_context.config.arena.bounds.getHalfExtents());
+	const float arenaRadius = Vector3Length(m_context.config.globalWorldBounds.getHalfExtents());
 	const double cameraClipFar = std::max(1000.0, static_cast<double>(arenaRadius) * 14.0);
 	rlSetClipPlanes(cameraClipClose, cameraClipFar);
 	BeginMode3D(m_camera);
@@ -685,7 +685,13 @@ void Renderer::drawBoundaryWarning()
 		return;
 	
 	const Vector3 playerPos = posPtr->value;
-	const geometry::BBox &bounds = m_context.config.arena.bounds;
+	const config::Arena *arena = m_context.config.findArenaContaining(playerPos);
+	if (arena == nullptr) {
+		arena = m_context.config.getPrimaryBattleArena();
+	}
+	if (arena == nullptr)
+		return;
+	const geometry::BBox &bounds = arena->bounds;
 	const Vector3 center = bounds.getCenter();
 	const Vector3 halfExtents = bounds.getHalfExtents();
 	

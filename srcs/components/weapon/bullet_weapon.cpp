@@ -30,7 +30,7 @@ namespace
 	entt::entity createBulletTemplate(GameContext &context, const GameConfig &weaponCfg)
 	{
 		const auto &cfg = context.config;
-		const geometry::BBox bulletBound = cfg.arena.bounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
+		const geometry::BBox bulletBound = cfg.globalWorldBounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
 
 		entt::entity bullet = context.templateReg.create();
 		context.templateReg.emplace<weapon::tag::Bullet>(bullet);

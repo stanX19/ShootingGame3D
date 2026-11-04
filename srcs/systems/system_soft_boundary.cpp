@@ -8,7 +8,6 @@
 
 void systems::SoftBoundary::update(GameContext &context, [[maybe_unused]] float dt) {
 	const Vector3 axes[3] = {{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
-	const geometry::BBox &bounds = context.config.arena.bounds;
 
 	auto view = context.registry.view<physics::Position, physics::Velocity, identity::tag::Spaceship>(
 		entt::exclude<warp::Warp, warp::WarpStaging>
@@ -17,6 +16,15 @@ void systems::SoftBoundary::update(GameContext &context, [[maybe_unused]] float 
 	for (auto entity : view) {
 		auto &pos = view.get<physics::Position>(entity);
 		auto &vel = view.get<physics::Velocity>(entity);
+
+		const config::Arena *arena = context.config.findArenaContaining(pos.value);
+		if (arena == nullptr) {
+			arena = context.config.findArenaContaining(pos.prevValue);
+		}
+		if (arena == nullptr) {
+			continue;
+		}
+		const geometry::BBox &bounds = arena->bounds;
 
 		const float positions[3] = {pos.value.x, pos.value.y, pos.value.z};
 		Vector3 totalBoundaryForce = {0.0f, 0.0f, 0.0f};

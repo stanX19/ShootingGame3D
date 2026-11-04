@@ -37,7 +37,7 @@ namespace
 	entt::entity createBulletTemplate(GameContext &context, float rad, Color color)
 	{
 		const auto &cfg = context.config;
-		const geometry::BBox lazerBound = cfg.arena.bounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
+		const geometry::BBox lazerBound = cfg.globalWorldBounds.expanded(static_cast<float>(cfg.COMBAT_DIST) * 2.0f);
 
 		entt::entity bullet = context.templateReg.create();
 		const t_model_id model = getBulletModel(context);

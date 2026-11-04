@@ -3,7 +3,9 @@
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
+#include <cmath>
 
+namespace {
 
 static Vector3 parseVector3Json(const nlohmann::json& node, Vector3 defaultVal) {
 	if (node.is_array() && node.size() >= 3) {
@@ -22,6 +24,89 @@ static Vector3 parseVector3Json(const nlohmann::json& node, Vector3 defaultVal) 
 	}
 	return defaultVal;
 }
+
+config::Arena::Type parseArenaType(const std::string& typeStr) {
+	if (typeStr == "PEACE") {
+		return config::Arena::Type::PEACE;
+	}
+	return config::Arena::Type::BATTLE;
+}
+
+faction::FacVal parseArenaFaction(const std::string& facStr) {
+	if (facStr == "BLUE") {
+		return faction::FAC_BLUE;
+	}
+	if (facStr == "RED") {
+		return faction::FAC_RED;
+	}
+	return faction::FAC_NONE;
+}
+
+geometry::BBox parseArenaBounds(const nlohmann::json& item) {
+	if (item.contains("min") && item.contains("max")) {
+		const Vector3 minPt = parseVector3Json(item["min"], Vector3{-2500.0f, -1500.0f, -2500.0f});
+		const Vector3 maxPt = parseVector3Json(item["max"], Vector3{2500.0f, 1500.0f, 2500.0f});
+		return geometry::BBox{minPt, maxPt};
+	}
+	const Vector3 center = parseVector3Json(item.value("center", nlohmann::json::array({0.0f, 0.0f, 0.0f})), Vector3Zeros);
+	const Vector3 size = parseVector3Json(item.value("size", nlohmann::json::array({5000.0f, 3000.0f, 5000.0f})), Vector3{5000.0f, 3000.0f, 5000.0f});
+	return geometry::BBox::fromCenterSize(center, size);
+}
+
+config::Arena parseArenaItem(const nlohmann::json& item) {
+	config::Arena arena;
+	arena.name = item.value("name", "Sector Alpha");
+	arena.type = parseArenaType(item.value("type", "BATTLE"));
+	arena.faction = parseArenaFaction(item.value("faction", "NONE"));
+	arena.bounds = parseArenaBounds(item);
+	const Vector3 axis = parseVector3Json(item.value("battleAxis", nlohmann::json::array({0.0f, 0.0f, 1.0f})), Vector3{0.0f, 0.0f, 1.0f});
+	arena.battleAxis = (Vector3LengthSqr(axis) > 1e-4f) ? Vector3Normalize(axis) : Vector3{0.0f, 0.0f, 1.0f};
+	return arena;
+}
+
+std::vector<config::Arena> parseArenaCluster(const nlohmann::json& gameJson) {
+	std::vector<config::Arena> cluster;
+	if (gameJson.contains("arenas") && gameJson["arenas"].is_array()) {
+		for (const auto& item : gameJson["arenas"]) {
+			if (!item.is_object()) {
+				continue;
+			}
+			cluster.push_back(parseArenaItem(item));
+		}
+		return cluster;
+	}
+	if (gameJson.contains("arena") && gameJson["arena"].is_object()) {
+		cluster.push_back(parseArenaItem(gameJson["arena"]));
+		return cluster;
+	}
+	if (gameJson.contains("arenaSize") && gameJson["arenaSize"].is_number()) {
+		const float size = gameJson["arenaSize"].get<float>();
+		config::Arena fallback;
+		fallback.bounds = geometry::BBox::fromCenterSize(Vector3Zeros, Vector3{size * 2.0f, size * 2.0f, size * 2.0f});
+		cluster.push_back(fallback);
+	}
+	return cluster;
+}
+
+geometry::BBox computeGlobalBounds(const std::vector<config::Arena>& list) {
+	if (list.empty()) {
+		return geometry::BBox::fromCenterSize(Vector3Zeros, Vector3{5000.0f, 3000.0f, 5000.0f});
+	}
+	Vector3 minPt = list.front().bounds.min;
+	Vector3 maxPt = list.front().bounds.max;
+	for (std::size_t i = 1; i < list.size(); ++i) {
+		const auto& b = list[i].bounds;
+		minPt.x = std::min(minPt.x, b.min.x);
+		minPt.y = std::min(minPt.y, b.min.y);
+		minPt.z = std::min(minPt.z, b.min.z);
+		maxPt.x = std::max(maxPt.x, b.max.x);
+		maxPt.y = std::max(maxPt.y, b.max.y);
+		maxPt.z = std::max(maxPt.z, b.max.z);
+	}
+	return geometry::BBox{minPt, maxPt};
+}
+
+} // namespace
 
 void GameConfig::init(std::initializer_list<RootSource> sources) {
 	init(std::vector<RootSource>(sources));
@@ -86,28 +171,23 @@ void GameConfig::init(const std::vector<RootSource>& sources) {
 	initConstants();
 }
 
-void GameConfig::initConstants() {
-	arena.bounds = geometry::BBox::fromCenterSize(Vector3Zeros, Vector3{5000.0f, 3000.0f, 5000.0f});
-	arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
+void GameConfig::initArenas() {
+	arenas.clear();
 	if (m_config.contains("game") && m_config["game"].is_object()) {
-		const auto& gameJson = m_config["game"];
-		if (gameJson.contains("arena") && gameJson["arena"].is_object()) {
-			const auto& arenaJson = gameJson["arena"];
-			if (arenaJson.contains("min") && arenaJson.contains("max")) {
-				arena.bounds.min = parseVector3Json(arenaJson["min"], Vector3{-2500.0f, -1500.0f, -2500.0f});
-				arena.bounds.max = parseVector3Json(arenaJson["max"], Vector3{2500.0f, 1500.0f, 2500.0f});
-			} else {
-				const Vector3 center = parseVector3Json(arenaJson.value("center", nlohmann::json::array({0.0f, 0.0f, 0.0f})), Vector3Zeros);
-				const Vector3 size = parseVector3Json(arenaJson.value("size", nlohmann::json::array({5000.0f, 3000.0f, 5000.0f})), Vector3{5000.0f, 3000.0f, 5000.0f});
-				arena.bounds = geometry::BBox::fromCenterSize(center, size);
-			}
-			const Vector3 axis = parseVector3Json(arenaJson.value("battleAxis", nlohmann::json::array({0.0f, 0.0f, 1.0f})), Vector3{0.0f, 0.0f, 1.0f});
-			arena.battleAxis = (Vector3LengthSqr(axis) > 1e-4f) ? Vector3Normalize(axis) : Vector3{0.0f, 0.0f, 1.0f};
-		} else if (gameJson.contains("arenaSize") && gameJson["arenaSize"].is_number()) {
-			const float size = gameJson["arenaSize"].get<float>();
-			arena.bounds = geometry::BBox::fromCenterSize(Vector3Zeros, Vector3{size * 2.0f, size * 2.0f, size * 2.0f});
-		}
+		arenas = parseArenaCluster(m_config["game"]);
 	}
+	if (arenas.empty()) {
+		config::Arena defaultArena;
+		defaultArena.bounds = geometry::BBox::fromCenterSize(Vector3Zeros, Vector3{5000.0f, 3000.0f, 5000.0f});
+		arenas.push_back(defaultArena);
+	}
+	globalWorldBounds = computeGlobalBounds(arenas);
+	const auto* primary = getPrimaryBattleArena();
+	arena = (primary != nullptr) ? *primary : arenas.front();
+}
+
+void GameConfig::initConstants() {
+	initArenas();
 	COMBAT_DIST = getInt("game.combatDist", 1000);
 	UNIT_COUNT = getInt("game.unitCount", 4);
 	deathBodyLifespan = getFloat("game.deathBodyLifespan", 0.35f);
@@ -373,4 +453,49 @@ void GameConfig::saveChanged() {
 void GameConfig::saveAll() {
 	for (auto& [rootName, file] : m_roots)
 		saveRootJsonFile(rootName, file);
+}
+
+const config::Arena* GameConfig::findArenaContaining(const Vector3& pos) const {
+	for (const auto& a : arenas) {
+		if (a.contains(pos)) {
+			return &a;
+		}
+	}
+	if (arenas.empty() && arena.contains(pos)) {
+		return &arena;
+	}
+	return nullptr;
+}
+
+const config::Arena* GameConfig::getArenaByName(const std::string& name) const {
+	for (const auto& a : arenas) {
+		if (a.name == name) {
+			return &a;
+		}
+	}
+	if (arenas.empty() && arena.name == name) {
+		return &arena;
+	}
+	return nullptr;
+}
+
+const config::Arena* GameConfig::getSpawnArena(faction::Faction faction) const {
+	for (const auto& a : arenas) {
+		if (a.type == config::Arena::Type::PEACE && (a.faction & faction.value) != 0) {
+			return &a;
+		}
+	}
+	return getPrimaryBattleArena();
+}
+
+const config::Arena* GameConfig::getPrimaryBattleArena() const {
+	for (const auto& a : arenas) {
+		if (a.type == config::Arena::Type::BATTLE) {
+			return &a;
+		}
+	}
+	if (!arenas.empty()) {
+		return &arenas.front();
+	}
+	return &arena;
 }

@@ -54,15 +54,18 @@ void addPlayerControlTags(GameContext& context, entt::entity player) {
 
 entt::entity spawnPlayer(GameContext& context) {
 	const faction::Faction factionVal{faction::FAC_BLUE};
-	const Vector3 stagingPos = game_utils::getFactionStagingPoint(context, factionVal);
-	const entt::entity player = spawnPlayer(context, stagingPos);
-	const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, factionVal);
-	const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, factionVal);
-	context.registry.emplace<warp::WarpStaging>(player, warp::WarpStaging{stagingBounds, destBounds, 20.0f});
+	const config::Arena *spawnArena = context.config.getSpawnArena(factionVal);
+	const config::Arena *battleArena = context.config.getPrimaryBattleArena();
+	const geometry::BBox baseBounds = (spawnArena != nullptr) ? spawnArena->bounds : context.config.arena.bounds;
+	const geometry::BBox destBounds = (battleArena != nullptr) ? battleArena->bounds : context.config.arena.bounds;
+	const Vector3 spawnPos = baseBounds.getCenter();
+	const entt::entity player = spawnPlayer(context, spawnPos);
+	context.registry.emplace<warp::WarpStaging>(player, warp::WarpStaging{baseBounds, destBounds, 20.0f});
 
 	const Vector3 destCenter = destBounds.getCenter();
-	const Vector3 toDest = Vector3Subtract(destCenter, stagingPos);
-	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : context.config.arena.battleAxis;
+	const Vector3 toDest = Vector3Subtract(destCenter, spawnPos);
+	const Vector3 fallbackAxis = (spawnArena != nullptr) ? spawnArena->battleAxis : context.config.arena.battleAxis;
+	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : fallbackAxis;
 	context.registry.emplace_or_replace<physics::Rotation>(player, vector3ToRotation(aimDir));
 	return player;
 }
