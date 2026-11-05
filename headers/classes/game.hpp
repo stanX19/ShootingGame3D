@@ -28,6 +28,7 @@ private:
     // Systems
     systems::PlayerMoveControl m_systemPlayerMoveControl;
     systems::PlayerRespawn m_systemPlayerRespawn;
+    systems::TargetPerception m_systemTargetPerception;
     systems::AiFindTarget m_systemAiFindTarget;
     systems::AiMoveControl m_systemAiMoveControl;
     systems::AiShootControl m_systemAiShootControl;

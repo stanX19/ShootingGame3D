@@ -24,6 +24,7 @@ void setupPlayerControlledUnit(GameContext &context, entt::entity unit) {
 	context.registry.emplace_or_replace<weapon::tag::AIControlledAim>(unit);
 	context.registry.emplace_or_replace<weapon::tag::PlayerControlledFire>(unit);
 	context.registry.emplace_or_replace<camera::UnitCamera>(unit);
+	context.registry.emplace_or_replace<combat::Perception>(unit);
 	context.currentPlayer = unit;
 }
 

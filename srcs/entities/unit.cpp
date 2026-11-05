@@ -175,6 +175,7 @@ SpawnedUnit spawnConfiguredUnit(
 	);
 	context.registry.emplace<identity::Name>(entity, definition.name);
 	context.registry.emplace<combat::Radar>(entity, static_cast<float>(context.config.COMBAT_DIST));
+	context.registry.emplace<combat::Perception>(entity);
 
 	for (std::size_t index = 0;
 		index < params.loadout.turretWeapons.size()

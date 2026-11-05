@@ -10,35 +10,55 @@
 #include <iostream>
 
 namespace {
+	entt::entity findClosestVisibleEntity(
+		const combat::Perception &perception,
+		entt::entity selfEntity,
+		const Vector3 &playerPos,
+		const Vector3 &playerForward,
+		float &outClosestDist
+	) {
+		float closestDist = 1e9f;
+		float closestAngle = std::cos(1.0f * DEG2RAD);
+		entt::entity closestEntity = entt::null;
+
+		for (const auto &[otherEntity, otherPos] : perception.visible) {
+			if (otherEntity == selfEntity) {
+				continue;
+			}
+			const Vector3 toOther = Vector3Subtract(otherPos, playerPos);
+			const Vector3 toOtherDir = Vector3Normalize(toOther);
+			const float dot = Vector3DotProduct(playerForward, toOtherDir);
+			if (dot < closestAngle) {
+				continue;
+			}
+			closestAngle = dot;
+			closestDist = Vector3Length(toOther);
+			closestEntity = otherEntity;
+		}
+
+		outClosestDist = closestDist;
+		return closestEntity;
+	}
+
 	camera::CameraPOV getAimModePOV(GameContext &context, entt::entity entity, camera::CameraPOV defaultPOV) {
-		if (!context.registry.valid(entity) && !context.registry.all_of<physics::Position, physics::Rotation>(entity))
+		if (!context.registry.valid(entity) || !context.registry.all_of<physics::Position, physics::Rotation>(entity)) {
 			return defaultPOV;
-		// closest entity in front of the player
+		}
+		const auto *perception = context.registry.try_get<combat::Perception>(entity);
+		if (perception == nullptr) {
+			return defaultPOV;
+		}
+
 		const Vector3 playerPos = context.registry.get<physics::Position>(entity).value;
 		const Quaternion playerRot = context.registry.get<physics::Rotation>(entity).value;
 		const Vector3 playerForward = getForwardVector(playerRot);
-		
-		float closestDist = 1e9f;
-		float closestAngle = std::cos(1.0f * DEG2RAD);  // minimum 1.0 degrees
-		entt::entity closestEntity = entt::null;
-		for (auto otherEntity : context.registry.view<physics::Position, combat::tag::Targetable>()) {
-			if (otherEntity == entity)
-				continue;
-			const physics::Position& otherPosComp = context.registry.get<physics::Position>(otherEntity);
-			const Vector3 toOther = Vector3Subtract(otherPosComp.value, playerPos);
 
-			const Vector3 toOtherDir = Vector3Normalize(toOther);
-			const float dot = Vector3DotProduct(playerForward, toOtherDir);
-			if (dot < closestAngle)
-				continue;
-			closestAngle = dot;
-
-			const float toOtherDist = Vector3Length(toOther);
-			closestDist = toOtherDist;
-			closestEntity = otherEntity;
-		}
-		if (closestEntity == entt::null)
+		float closestDist = 0.0f;
+		const entt::entity closestEntity = findClosestVisibleEntity(*perception, entity, playerPos, playerForward, closestDist);
+		if (closestEntity == entt::null) {
 			return defaultPOV;
+		}
+
 		return camera::CameraPOV{
 			.positionOffset = {0.0f, 0.0f, closestDist * 0.9f},
 			.targetOffset = {0.0f, 0.0f, closestDist * 1.0f},

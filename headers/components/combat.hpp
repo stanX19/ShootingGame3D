@@ -3,6 +3,7 @@
 
 #include "includes.hpp"
 #include <array>
+#include <vector>
 
 namespace combat {
 
@@ -119,6 +120,15 @@ namespace combat {
 
 		Radar() = default;
 		explicit Radar(float dist) : distance(dist) {}
+	};
+
+	struct Perception {
+		struct TargetEntry {
+			entt::entity entity = entt::null;
+			Vector3 position = Vector3Zeros;
+		};
+
+		std::vector<TargetEntry> visible;
 	};
 
 	namespace tag {

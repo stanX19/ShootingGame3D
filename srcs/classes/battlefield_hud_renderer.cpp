@@ -2,6 +2,7 @@
 #include "draw_utils.hpp"
 #include "components/warp.hpp"
 #include "components/physics.hpp"
+#include "components/combat.hpp"
 #include "utils/vector_rotation_utils.hpp"
 #include <algorithm>
 #include <numeric>
@@ -11,6 +12,53 @@
 #include <cstdio>
 
 
+
+namespace {
+
+static void collectVisibleEnemies(
+	const combat::Perception *perception,
+	entt::entity playerEntity,
+	const Vector3 &playerPos,
+	std::vector<std::tuple<entt::entity, Vector3, float, faction::FacVal>> &outArr
+) {
+	if (perception == nullptr) {
+		return;
+	}
+	for (const auto &[entity, pos] : perception->visible) {
+		if (entity == playerEntity) {
+			continue;
+		}
+		const float dist = Vector3Distance(pos, playerPos);
+		outArr.push_back({entity, pos, dist, 0});
+	}
+}
+
+static void collectVisibleAllies(
+	const entt::registry &registry,
+	entt::entity playerEntity,
+	const Vector3 &playerPos,
+	faction::FacVal playerFac,
+	float visualAllyRange,
+	std::vector<std::tuple<entt::entity, Vector3, float, faction::FacVal>> &outArr
+) {
+	auto view = registry.view<const physics::Position, const combat::tag::Targetable, const faction::Faction>();
+	for (auto [entity, pos, faction] : view.each()) {
+		if (entity == playerEntity) {
+			continue;
+		}
+		const faction::FacVal isAlly = faction.value & playerFac;
+		if (isAlly == 0) {
+			continue;
+		}
+		const float dist = Vector3Distance(pos.value, playerPos);
+		if (dist > visualAllyRange) {
+			continue;
+		}
+		outArr.push_back({entity, pos.value, dist, isAlly});
+	}
+}
+
+} // namespace
 
 BattlefieldHUDRenderer::BattlefieldHUDRenderer(Camera3D &camera, GameContext &context)
     : m_camera(camera), m_context(context), m_currentDt(0.0f)
@@ -78,12 +126,12 @@ void BattlefieldHUDRenderer::drawTexts()
     auto playerFacPtr = m_context.registry.try_get<faction::Faction>(m_context.currentPlayer);
 
     if (playerFacPtr) {
-        int allyKill = std::accumulate(m_context.factions.begin(), m_context.factions.end(), 0, [&](int acc, const std::pair<const faction::FacVal, FactionData> &pair) {
+        int allyKill = std::accumulate(m_context.factionManager.begin(), m_context.factionManager.end(), 0, [&](int acc, const auto &pair) {
             if (pair.first != playerFacPtr->value)
                 return acc + pair.second.deaths;
             return acc;
         });
-        int enemyKill = m_context.factions[playerFacPtr->value].deaths;
+        int enemyKill = m_context.factionManager[playerFacPtr->value].deaths;
         char buf[40];
         float screenCenterX = GetScreenWidth() / 2.0f;
         int spacing = 20;
@@ -105,18 +153,23 @@ void BattlefieldHUDRenderer::drawHealthBars()
 	if (!m_context.config.settings.showHPBar)
 		return;
 
-    auto view = m_context.registry.view<physics::Position, collision::CollisionBody, combat::HP, combat::tag::Targetable>();
-    for (auto entity : view)
+    const auto *perception = m_context.registry.try_get<combat::Perception>(m_context.currentPlayer);
+    if (perception == nullptr)
+        return;
+
+    for (const auto &[entity, pos] : perception->visible)
     {
-        auto &pos = view.get<physics::Position>(entity);
-        auto &hp = view.get<combat::HP>(entity);
+        const auto *hpPtr = m_context.registry.try_get<combat::HP>(entity);
+        if (hpPtr == nullptr)
+            continue;
+        const auto &hp = *hpPtr;
         combat::EnergyShield *shieldPtr = m_context.registry.try_get<combat::EnergyShield>(entity);
 
         if (hp.value == hp.maxValue && (!shieldPtr || shieldPtr->hp == shieldPtr->maxHp))
             continue;
-        if (!draw_utils::isInFrontOfCamera(pos.value, m_camera))
+        if (!draw_utils::isInFrontOfCamera(pos, m_camera))
             continue;
-        Vector2 screen = GetWorldToScreen(pos.value, m_camera);
+        Vector2 screen = GetWorldToScreen(pos, m_camera);
 
         screen.y -= 20;
 
@@ -164,27 +217,12 @@ void BattlefieldHUDRenderer::drawTargetable()
         m_blinkTimer = blinkInterval * 3;
     }
     m_prevTargetedEntity = targetedEntity;
-    std::vector<std::tuple<entt::entity, Vector3, float, faction::FacVal>> allPosArr;
     std::vector<std::tuple<entt::entity, Vector3, float, faction::FacVal>> posArr;
-    for (auto [entity, pos, faction] : m_context.registry.view<physics::Position, combat::tag::Targetable, faction::Faction>().each())
-    {
-        if (entity == m_context.currentPlayer)
-            continue;
-        float dist = Vector3Distance(pos.value, playerPos);
-        faction::FacVal isAlly = faction.value & playerFac;
-        if (entity == targetedEntity || dist < m_context.config.COMBAT_DIST * 2.5f)
-            posArr.push_back({entity, pos.value, dist, isAlly});
-        else
-            allPosArr.push_back({entity, pos.value, dist, isAlly});
-    }
-    std::sort(allPosArr.begin(), allPosArr.end(), [&](const auto &p1, const auto &p2) {
-        return std::get<2>(p1) < std::get<2>(p2);
-    });
+    const auto *perception = m_context.registry.try_get<combat::Perception>(m_context.currentPlayer);
+    collectVisibleEnemies(perception, m_context.currentPlayer, playerPos, posArr);
 
-    if (posArr.size() < 3) {
-        int toAdd = std::min(allPosArr.size(), 3 - posArr.size());
-        posArr.insert(posArr.end(), allPosArr.begin(), allPosArr.begin() + toAdd);
-    }
+    const float visualAllyRange = static_cast<float>(m_context.config.COMBAT_DIST) * 1.5f;
+    collectVisibleAllies(m_context.registry, m_context.currentPlayer, playerPos, playerFac, visualAllyRange, posArr);
 
     for (auto [entity, pos, distance, isAlly]: posArr) {
         Vector3 toTarget = pos - playerPos;

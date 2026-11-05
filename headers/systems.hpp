@@ -6,7 +6,9 @@
 #include "components/camera.hpp"
 #include "components/faction.hpp"
 #include "geometry/bbox.hpp"
+#include "components/combat.hpp"
 #include <random>
+#include <map>
 
 struct GameContext;
 namespace config { struct Arena; }
@@ -135,5 +137,12 @@ namespace systems
 		entt::entity m_lastLockOnTarget = entt::null;
 
 		void lockOnSfx(GameContext &context);
+	};
+
+	class TargetPerception : public BaseSystem
+	{
+	public:
+		void update(GameContext &context, float dt) override;
+		static const std::vector<combat::Perception::TargetEntry>* getFactionTargets(const GameContext &context, faction::FacVal faction);
 	};
 } // namespace systems

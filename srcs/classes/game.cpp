@@ -22,7 +22,7 @@ void Game::reset() {
     spawnSunAndStars(m_context);
     spawnMapAsteroids(m_context);
     SetMousePosition(GetScreenWidth() / 2, GetScreenHeight() / 2);
-    m_context.factions.clear();
+    m_context.factionManager.clear();
     m_context.hudManager.reset();
     
     m_context.mainCamera.position = Vector3{ 0.0f, 1.0f, 4.0f };
@@ -49,6 +49,7 @@ PageTransition Game::update(float dt) {
     // --- Update systems ---
     m_systemPlayerMoveControl.update(m_context, dt);
     m_systemPlayerRespawn.update(m_context, dt);
+    m_systemTargetPerception.update(m_context, dt);
     m_systemAiFindTarget.update(m_context, dt);
     m_systemAiMoveControl.update(m_context, dt);
     m_systemAiShootControl.update(m_context, dt);

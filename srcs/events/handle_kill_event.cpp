@@ -34,18 +34,18 @@ namespace {
 	void handleFactionDataUpdate(const event::KillEvent& evt) {
 		if (!evt.context->registry.all_of<identity::tag::Spaceship>(evt.victim.id))
 			return;
-		auto &factions = evt.context->factions;
+		auto &factionManager = evt.context->factionManager;
 		auto killerFacPtr = evt.context->registry.try_get<faction::Faction>(evt.killer.id);
 		auto victimFacPtr = evt.context->registry.try_get<faction::Faction>(evt.victim.id);
 		auto victimScorePtr = evt.context->registry.try_get<score::KilledScore>(evt.victim.id);
 
 		if (killerFacPtr) {
-			auto &killerData = factions[killerFacPtr->value];
+			auto &killerData = factionManager[killerFacPtr->value];
 			killerData.kills += 1;
 			killerData.score += victimScorePtr ? victimScorePtr->value : 0;
 		}
 		if (victimFacPtr) {
-			auto &victimData = factions[victimFacPtr->value];
+			auto &victimData = factionManager[victimFacPtr->value];
 			victimData.deaths += 1;
 		}
 	}

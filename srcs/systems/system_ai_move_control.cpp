@@ -3,6 +3,7 @@
 #include "game_utils.hpp"
 #include "components/physics.hpp"
 #include "components/spaceship.hpp"
+#include "components/faction.hpp"
 #include "components/identity.hpp"
 #include "components/collision.hpp"
 #include "components/weapon.hpp"
@@ -321,6 +322,48 @@ static void handleAiWarpStaging(
 	tVel.value = Vector3Scale(aimDir, staging.launchSpeed * 1.5f);
 }
 
+static Vector3 getFallbackBattleArenaCenter(
+	const GameContext &context,
+	const Vector3 &myPos,
+	faction::FacVal myFaction
+) {
+	const config::Arena *bestArena = nullptr;
+	float bestDistSqr = 1e18f;
+	for (const auto &arena : context.config.arenas) {
+		if (arena.type != config::Arena::Type::BATTLE || (arena.faction & myFaction) != 0) {
+			continue;
+		}
+		const Vector3 center = arena.bounds.getCenter();
+		const float d2 = Vector3DistanceSqr(myPos, center);
+		if (d2 < bestDistSqr) {
+			bestDistSqr = d2;
+			bestArena = &arena;
+		}
+	}
+	if (bestArena != nullptr) {
+		return bestArena->bounds.getCenter();
+	}
+	return context.config.arena.bounds.getCenter();
+}
+
+static std::pair<Vector3, Vector3> resolveTargetTransform(
+	const GameContext &context,
+	entt::entity selfEntity,
+	entt::entity targetEntity,
+	const Vector3 &selfPos
+) {
+	if (targetEntity != entt::null && context.registry.valid(targetEntity)) {
+		const auto [posPtr, velPtr] = context.registry.try_get<physics::Position, physics::Velocity>(targetEntity);
+		if (posPtr != nullptr) {
+			const Vector3 targetVel = (velPtr != nullptr) ? velPtr->value : Vector3Zeros;
+			return {posPtr->value, targetVel};
+		}
+	}
+	const auto *facPtr = context.registry.try_get<faction::Faction>(selfEntity);
+	const faction::FacVal facVal = (facPtr != nullptr) ? facPtr->value : faction::FAC_NONE;
+	return {getFallbackBattleArenaCenter(context, selfPos, facVal), Vector3Zeros};
+}
+
 static void executeAiMovement(
 	GameContext &context,
 	entt::entity entity,
@@ -332,9 +375,7 @@ static void executeAiMovement(
 	const Vector3 &vel,
 	const std::vector<ObstacleSphere> &obstacles
 ) {
-	const auto [targetPosPtr, targetVelPtr] = context.registry.try_get<physics::Position, physics::Velocity>(target.entity);
-	const Vector3 targetPos = (targetPosPtr != nullptr) ? targetPosPtr->value : Vector3Zeros;
-	const Vector3 targetVel = (targetVelPtr != nullptr) ? targetVelPtr->value : Vector3Zeros;
+	const auto [targetPos, targetVel] = resolveTargetTransform(context, entity, target.entity, pos);
 
 	const auto [maxSpeedPtr, bodyPtr] = context.registry.try_get<spaceship::MaxSpeed, collision::CollisionBody>(entity);
 	const float maxSpeed = (maxSpeedPtr != nullptr) ? maxSpeedPtr->value : 0.0f;

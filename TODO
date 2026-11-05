@@ -1,63 +1,34 @@
-3. tags::faction::{
-		ally,
-		enemy,
-		other1,
-		other2,
-	}
-	enemies = registry.view<tag::Targetable>(entt::exclude<MyTag>)
-
-	// abusing std::tuple, std::apply, and fold expression and decltype to iterate through types
-	using AllFactionTags = std::tuple<Ally, Enemy, Neutral, Other1, Other2>;
-	AllFactionTags allFactionTags;
-
-	std::apply([&](auto... tag_type) { ( {
-		enemies registry.view<decltype(tag_type)>(entt::exclude<decltype(tag_type)>)
-	}, ...) }, allFactionTags)
-
 8. aim assist only start when locked, use previous positions instead of straight prediction
-10. make constants be read from .conf files instead of hardcoded
-12. tag::SpaceShip + SpaceshipControl {float foward; quat turnDir} + tag::PlayerControl / tag::AIControl
-15. Realistic physics, no more breaking in vacum
-16. Have another system to assign bitwise faction value
-17. number control for weapon firing
-18. make camera a component for playable entities
-	struct Camera {
-		Camera3d camera;
-		firstPerson = false;
-		alignHorizontal = false;
-	}
-19. enemy dodge asteroids
-25. sound component, sound system
 26. burning effect when hit, burning particle, burning system
-28. ChargedWeapon {
-	float chargeTime; // time to fully charge
-	float cooldownTime; // time after firing to start charging again
-	float currentCharge; // current charge level
-	bool isCharging; // whether the weapon is currently charging
-}
-29 fix missile by using aimtarget component and ai movement system
-	- add weapon componenet with negative bullet velocity so it kills itself
-	- missile should not affect aim circle
-	- missile should not change aim target & only have small vision cone
-30. mass system for physics calculation & death velocity inheritance
-31. cone Trail struct {
-	float radius;
-	float lifespan;
-	Vector3 color;
-	Vector3 prevPos1;
-	Vector3 prevPos2;
-	Vector3 prevPos3;
-}
-32. last enemy hit (record 2 entity uppermost parent and their damage) component for score calculation
+31. cone Trail
 33. killing ally no score
-34. ExplodeOnDeath {lifespan, damage, radius, color}
 35. Multithreading
 36. lobby UI
-37. weapon heat system
-	struct WeaponHeat {
-		float currentHeat;
-		float heatPerShot; // max heat = 1.0f
-		float cooldownRate;
-		float overheatSpreadSin;
-	}
+37. weapon heat component, auto accumulate when fire
+    - weapon invariant can be decided by itself.
+	- E.g. spreed, high cd, more damage
 38. unify shader using if else
+39. seperate all systems hpp into individual systemsXxx.hpp files
+40. missile lock dont simply change target
+41. scout missile: flares like, has radar, lifetime = cd time / 2
+42. central beacon: targetable in center of arena, no hp, for guidance only
+43. accurate arrow indicator in HUD.
+	- now its very inaccurate
+	- player cannot follow it and reach target due to flight mechanics
+	- flares occupy it too much
+44. different weapon classes for diff mounts instead of normal and special
+	- for balancing
+	- example mothership limit to type X, where X only has light weapon mounts
+	- example elite have better weapon mount
+	- example 2 mount only for missile, 2 mount for gun for heavy quad
+45. Thruster{forwardForce, torqueForce} component
+	- the force is total force of all thrusters on ship
+	- forwardForce works on displacement
+	- torqueForce works on rotation
+	- when ship move, it accelerate with force / mass instead
+	- when ship turns, its max turn scales with torqueForce / mass
+46. after [45], add mass to weapons json
+	- not a component but a calculation attribute on ship spawn that adds to their mass
+	- weapons slow down ships; for balancing
+	- makes strategically choosing light weapon or even unmounting viable
+47. SYSTEM_BENCHMARK macro that inserts time benchmarking code into systems so the benchmarking test dont need to reconstruct Game, only need to set macro and then use game's step()

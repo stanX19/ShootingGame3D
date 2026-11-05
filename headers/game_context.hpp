@@ -8,13 +8,7 @@
 #include "components/faction.hpp"
 #include "classes/weapon_registry.hpp"
 #include "classes/hud_manager.hpp"
-#include <map>
-
-struct FactionData {
-	int score;
-	int kills;
-	int deaths;
-};
+#include "classes/faction_manager.hpp"
 
 struct GameContext {
 	GameConfig config;
@@ -23,12 +17,12 @@ struct GameContext {
 	SoundManager soundManager;
 	weapon::WeaponRegistry weaponRegistry;
 	HudManager hudManager;
+	faction::FactionManager factionManager;
 	entt::registry templateReg;
 	entt::registry registry;
 	entt::dispatcher dispatcher;
 	entt::entity currentPlayer = entt::null;
 	Camera3D mainCamera;
-	std::map<faction::FacVal, FactionData> factions;
 	float gameTime = 0.0f;
 };
 
