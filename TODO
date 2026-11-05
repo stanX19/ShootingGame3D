@@ -1,4 +1,3 @@
-8. aim assist only start when locked, use previous positions instead of straight prediction
 26. burning effect when hit, burning particle, burning system
 31. cone Trail
 33. killing ally no score
@@ -32,3 +31,4 @@
 	- weapons slow down ships; for balancing
 	- makes strategically choosing light weapon or even unmounting viable
 47. SYSTEM_BENCHMARK macro that inserts time benchmarking code into systems so the benchmarking test dont need to reconstruct Game, only need to set macro and then use game's step()
+48. Replace all Vector3Scale to `*`, all Vector3Subtract to `-`, all Vector3XXX to its corresponding overloaded operator if exist

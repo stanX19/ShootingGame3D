@@ -18,7 +18,7 @@ public:
     void onExit() override;
     PageTransition update(float dt) override;
     void render(float dt) override;
-    void step(float dt);
+    PageTransition step(float dt);
 
 private:
     GameContext &m_context;

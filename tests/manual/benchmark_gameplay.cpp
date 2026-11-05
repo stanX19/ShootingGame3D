@@ -18,10 +18,13 @@
 namespace {
 	enum SystemId : size_t {
 		SYS_PLAYER_RESPAWN = 0,
+		SYS_TARGET_PERCEPTION,
 		SYS_AI_FIND_TARGET,
 		SYS_AI_MOVE_CONTROL,
 		SYS_AI_SHOOT_CONTROL,
+		SYS_WARP_STAGING,
 		SYS_PROCESS_MOVE_REQUEST,
+		SYS_WARP,
 
 		SYS_AMMO_RELOAD,
 		SYS_BULLET_TARGET_AIM,
@@ -35,6 +38,7 @@ namespace {
 		SYS_WEAPON_UPDATE_FIRE_STATUS,
 
 		SYS_ENTITY_MOVEMENT,
+		SYS_SOFT_BOUNDARY,
 		SYS_ENTITY_ANCHOR,
 		SYS_ENTITY_TRANSFORMATION,
 
@@ -111,10 +115,13 @@ namespace {
 
 	void initMetricNames(SystemMetric (&metrics)[SYS_COUNT]) {
 		metrics[SYS_PLAYER_RESPAWN].name = "playerRespawn";
+		metrics[SYS_TARGET_PERCEPTION].name = "targetPerception";
 		metrics[SYS_AI_FIND_TARGET].name = "aiFindTarget";
 		metrics[SYS_AI_MOVE_CONTROL].name = "aiMoveControl";
 		metrics[SYS_AI_SHOOT_CONTROL].name = "aiShootControl";
+		metrics[SYS_WARP_STAGING].name = "warpStaging";
 		metrics[SYS_PROCESS_MOVE_REQUEST].name = "processMoveRequest";
+		metrics[SYS_WARP].name = "warp";
 
 		metrics[SYS_AMMO_RELOAD].name = "ammoReload";
 		metrics[SYS_BULLET_TARGET_AIM].name = "bulletTargetAim";
@@ -128,6 +135,7 @@ namespace {
 		metrics[SYS_WEAPON_UPDATE_FIRE_STATUS].name = "weaponUpdateFireStatus";
 
 		metrics[SYS_ENTITY_MOVEMENT].name = "entityMovement";
+		metrics[SYS_SOFT_BOUNDARY].name = "softBoundary";
 		metrics[SYS_ENTITY_ANCHOR].name = "entityAnchor";
 		metrics[SYS_ENTITY_TRANSFORMATION].name = "entityTransformation";
 
@@ -223,10 +231,13 @@ int main() {
 	BattlefieldHUDRenderer hudRenderer(context.mainCamera, context);
 
 	systems::PlayerRespawn sysPlayerRespawn;
+	systems::TargetPerception sysTargetPerception;
 	systems::AiFindTarget sysAiFindTarget;
 	systems::AiMoveControl sysAiMoveControl;
 	systems::AiShootControl sysAiShootControl;
+	systems::WarpStagingSystem sysWarpStaging;
 	systems::ProcessMoveRequest sysProcessMoveRequest;
+	systems::WarpSystem sysWarp;
 	systems::AmmoReload sysAmmoReload;
 	systems::BulletTargetAim sysBulletTargetAim;
 	systems::WeaponParentControlAim sysWeaponParentControlAim;
@@ -238,6 +249,7 @@ int main() {
 	systems::WeaponShoot sysWeaponShoot;
 	systems::WeaponUpdateFireStatus sysWeaponUpdateFireStatus;
 	systems::EntityMovement sysEntityMovement;
+	systems::SoftBoundary sysSoftBoundary;
 	systems::EntityAnchor sysEntityAnchor;
 	systems::EntityTransformation sysEntityTransformation;
 	systems::DetectEntityCollision sysDetectEntityCollision;
@@ -305,12 +317,16 @@ int main() {
 		if (context.registry.valid(context.currentPlayer) && !context.registry.all_of<spaceship::AIMoveControl>(context.currentPlayer)) {
 			attachPlayerAutopilot(context);
 		}
+		runProfiled<SYS_TARGET_PERCEPTION>(metrics, isProfiling, [&]() { sysTargetPerception.update(context, dt); });
 		runProfiled<SYS_AI_FIND_TARGET>(metrics, isProfiling, [&]() { sysAiFindTarget.update(context, dt); });
 		runProfiled<SYS_AI_MOVE_CONTROL>(metrics, isProfiling, [&]() { sysAiMoveControl.update(context, dt); });
 		runProfiled<SYS_AI_SHOOT_CONTROL>(metrics, isProfiling, [&]() { sysAiShootControl.update(context, dt); });
+		runProfiled<SYS_WARP_STAGING>(metrics, isProfiling, [&]() { sysWarpStaging.update(context, dt); });
 		runProfiled<SYS_PROCESS_MOVE_REQUEST>(metrics, isProfiling, [&]() { sysProcessMoveRequest.update(context, dt); });
+		runProfiled<SYS_WARP>(metrics, isProfiling, [&]() { sysWarp.update(context, dt); });
 
 		runProfiled<SYS_ENTITY_MOVEMENT>(metrics, isProfiling, [&]() { sysEntityMovement.update(context, dt); });
+		runProfiled<SYS_SOFT_BOUNDARY>(metrics, isProfiling, [&]() { sysSoftBoundary.update(context, dt); });
 		runProfiled<SYS_ENTITY_ANCHOR>(metrics, isProfiling, [&]() { sysEntityAnchor.update(context, dt); });
 
 		runProfiled<SYS_AMMO_RELOAD>(metrics, isProfiling, [&]() { sysAmmoReload.update(context, dt); });

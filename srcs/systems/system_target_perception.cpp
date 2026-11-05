@@ -42,7 +42,7 @@ bool isPositionInRadarRange(
 	const std::vector<std::pair<Vector3, float>> &radars
 ) {
 	for (const auto &[radarPos, radarDist] : radars) {
-		if (Vector3Distance(radarPos, pos) <= radarDist) {
+		if (Vector3DistanceSqr(radarPos, pos) <= radarDist * radarDist) {
 			return true;
 		}
 	}
@@ -100,8 +100,9 @@ void updateEntityPerception(
 	perception.visible.reserve(sharedTargets.size() + candidates.size());
 	perception.visible.insert(perception.visible.end(), sharedTargets.begin(), sharedTargets.end());
 
+	const float sightRangeSqr = sightRange * sightRange;
 	for (const auto &cand : candidates) {
-		if (Vector3Distance(pos, cand.position) > sightRange) {
+		if (Vector3DistanceSqr(pos, cand.position) > sightRangeSqr) {
 			continue;
 		}
 		if (containsEntry(perception.visible, cand.entity)) {

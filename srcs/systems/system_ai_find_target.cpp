@@ -9,6 +9,7 @@
 #include <vector>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace {
 
@@ -54,7 +55,7 @@ entt::entity findClosestTargetInCone(
 	float threatWeight = 0.0f
 ) {
 	entt::entity bestTarget = entt::null;
-	float bestScore = -1.0f / 0.0f;
+	float bestScore = -std::numeric_limits<float>::infinity();
 	const float cosLimit = cosf(DEG2RAD * maxAngle * 0.5f);
 
 	for (const auto &[entity, pos] : targets) {
@@ -86,14 +87,48 @@ entt::entity findClosestTargetInCone(
 	return bestTarget;
 }
 
+static void resolveEntityMoveTarget(
+	const GameContext &context,
+	entt::entity entity,
+	const Vector3 &pos,
+	const Vector3 &forward,
+	spaceship::MoveTarget &moveTarget
+) {
+	const auto *perception = context.registry.try_get<combat::Perception>(entity);
+	if (perception != nullptr) {
+		if (perception->visible.empty()) {
+			moveTarget.entity = entt::null;
+			return;
+		}
+		const auto *contributors = context.registry.try_get<combat::DamageContributors>(entity);
+		moveTarget.entity = findClosestTargetInCone(
+			perception->visible, pos, forward,
+			360.0f, std::numeric_limits<float>::max(), 0.2f, 0.8f, 500.0f,
+			contributors, context.gameTime, 1.5f
+		);
+		return;
+	}
+
+	const auto *fac = context.registry.try_get<faction::Faction>(entity);
+	if (fac == nullptr) {
+		return;
+	}
+	const auto *shared = context.factionManager.getTargets(fac->value);
+	if (shared == nullptr || shared->empty()) {
+		moveTarget.entity = entt::null;
+		return;
+	}
+	if (moveTarget.entity != entt::null && context.registry.valid(moveTarget.entity)) {
+		return;
+	}
+	moveTarget.entity = findClosestTargetInCone(
+		*shared, pos, forward, 90.0f, std::numeric_limits<float>::max(), 0.7f, 0.3f, 200.0f
+	);
+}
+
 } // namespace
 
 void systems::AiFindTarget::update(GameContext &context, [[maybe_unused]] float dt) {
-	auto uninitMoveView = context.registry.view<spaceship::MoveTarget>(entt::exclude<combat::Perception>);
-	for (auto entity : uninitMoveView) {
-		context.registry.emplace<combat::Perception>(entity);
-	}
-
 	if (context.factionManager.emptyTargets()) {
 		systems::TargetPerception fallbackPerception;
 		fallbackPerception.update(context, dt);
@@ -101,19 +136,7 @@ void systems::AiFindTarget::update(GameContext &context, [[maybe_unused]] float 
 
 	auto moveView = context.registry.view<const physics::Position, const physics::Rotation, spaceship::MoveTarget>();
 	for (auto [entity, position, rotation, moveTarget] : moveView.each()) {
-		const auto *perception = context.registry.try_get<combat::Perception>(entity);
-		if (perception == nullptr || perception->visible.empty()) {
-			moveTarget.entity = entt::null;
-			continue;
-		}
-
-		const auto *contributors = context.registry.try_get<combat::DamageContributors>(entity);
-		moveTarget.entity = findClosestTargetInCone(
-			perception->visible, position.value,
-			getForwardVector(rotation.value),
-			360.0f, MAXFLOAT, 0.2f, 0.8f, 500.0f,
-			contributors, context.gameTime, 1.5f
-		);
+		resolveEntityMoveTarget(context, entity, position.value, getForwardVector(rotation.value), moveTarget);
 	}
 
 	auto aimView = context.registry.view<const faction::Faction, const physics::Position, const physics::Rotation,
@@ -129,7 +152,7 @@ void systems::AiFindTarget::update(GameContext &context, [[maybe_unused]] float 
 		aimTarget.entity = findClosestTargetInCone(
 			*targets, position.value,
 			getForwardVector(rotation.value),
-			90.0f, MAXFLOAT, 0.6f, 0.4f, 200.0f,
+			90.0f, std::numeric_limits<float>::max(), 0.6f, 0.4f, 200.0f,
 			contributors, context.gameTime, 0.8f
 		);
 	}

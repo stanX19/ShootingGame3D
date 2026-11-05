@@ -277,29 +277,14 @@ static AlgorithmResult applyAlgorithm(
 
 static void collectObstacles(const GameContext &context, std::vector<ObstacleSphere> &outObstacles) {
 	for (auto [entity, pos, body] : context.registry.view<const physics::Position, const collision::CollisionBody, const identity::tag::Asteroid>().each()) {
-		Vector3 vel = Vector3Zeros;
 		const auto *velPtr = context.registry.try_get<physics::Velocity>(entity);
-		if (velPtr != nullptr) {
-			vel = velPtr->value;
-		}
+		const Vector3 vel = (velPtr != nullptr) ? velPtr->value : Vector3Zeros;
 		outObstacles.push_back(ObstacleSphere{entity, pos.value, vel, body.radius});
 	}
 
 	for (auto [entity, pos, body] : context.registry.view<const physics::Position, const collision::CollisionBody, const identity::tag::Spaceship>().each()) {
-		Vector3 vel = Vector3Zeros;
 		const auto *velPtr = context.registry.try_get<physics::Velocity>(entity);
-		if (velPtr != nullptr) {
-			vel = velPtr->value;
-		}
-		outObstacles.push_back(ObstacleSphere{entity, pos.value, vel, body.radius});
-	}
-
-	for (auto [entity, pos, body] : context.registry.view<const physics::Position, const collision::CollisionBody, const weapon::tag::Missile>().each()) {
-		Vector3 vel = Vector3Zeros;
-		const auto *velPtr = context.registry.try_get<physics::Velocity>(entity);
-		if (velPtr != nullptr) {
-			vel = velPtr->value;
-		}
+		const Vector3 vel = (velPtr != nullptr) ? velPtr->value : Vector3Zeros;
 		outObstacles.push_back(ObstacleSphere{entity, pos.value, vel, body.radius});
 	}
 }
@@ -364,6 +349,36 @@ static std::pair<Vector3, Vector3> resolveTargetTransform(
 	return {getFallbackBattleArenaCenter(context, selfPos, facVal), Vector3Zeros};
 }
 
+static void executeMissileMovement(
+	GameContext &context,
+	entt::entity entity,
+	const spaceship::MoveTarget &target,
+	const Vector3 &pos,
+	const Quaternion &rot,
+	const Vector3 &vel
+) {
+	if (target.entity == entt::null || !context.registry.valid(target.entity)) {
+		return;
+	}
+	const auto [posPtr, velPtr] = context.registry.try_get<physics::Position, physics::Velocity>(target.entity);
+	if (posPtr == nullptr) {
+		return;
+	}
+
+	const Vector3 targetVel = (velPtr != nullptr) ? velPtr->value : Vector3Zeros;
+	const auto *maxSpeedPtr = context.registry.try_get<spaceship::MaxSpeed>(entity);
+	const float speed = Vector3Length(vel);
+	const float maxSpeed = (maxSpeedPtr != nullptr) ? maxSpeedPtr->value : speed;
+	const Vector3 leadDir = calculateLeadDirection(pos, posPtr->value, targetVel, speed > 1.0f ? speed : maxSpeed);
+
+	auto &tRot = context.registry.get_or_emplace<spaceship::TargetRotation>(entity);
+	tRot.value = vector3ToRotation(leadDir);
+	if (maxSpeedPtr != nullptr) {
+		auto &tVel = context.registry.get_or_emplace<spaceship::TargetVelocity>(entity);
+		tVel.value = getForwardVector(rot) * maxSpeed;
+	}
+}
+
 static void executeAiMovement(
 	GameContext &context,
 	entt::entity entity,
@@ -375,6 +390,11 @@ static void executeAiMovement(
 	const Vector3 &vel,
 	const std::vector<ObstacleSphere> &obstacles
 ) {
+	if (algoType == spaceship::AIMoveControl::Type::MISSILE) {
+		executeMissileMovement(context, entity, target, pos, rot, vel);
+		return;
+	}
+
 	const auto [targetPos, targetVel] = resolveTargetTransform(context, entity, target.entity, pos);
 
 	const auto [maxSpeedPtr, bodyPtr] = context.registry.try_get<spaceship::MaxSpeed, collision::CollisionBody>(entity);

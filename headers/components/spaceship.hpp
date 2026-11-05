@@ -30,7 +30,8 @@ namespace spaceship {
 	struct AIMoveControl {
 		enum class Type {
 			SPACESHIP,
-			MISSILE_SUICIDAL,
+			MISSILE,
+			MISSILE_SUICIDAL = MISSILE,
 			OBSTACLE_AVOIDANCE,
 			PURSUIT_AVOIDANCE
 		};

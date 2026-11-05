@@ -118,12 +118,13 @@ void Game::render(float dt) {
     m_hudRenderer.renderAll(dt);
 }
 
-void Game::step(float dt) {
-    update(dt);
+PageTransition Game::step(float dt) {
+    const PageTransition transition = update(dt);
     BeginDrawing();
     ClearBackground(BLACK);
     render(dt);
     EndDrawing();
+    return transition;
 }
 
 EngineState Game::run() {
@@ -132,8 +133,7 @@ EngineState Game::run() {
 
     while (!WindowShouldClose() && nextState == EngineState::GAME) {
         const float dt = GetFrameTime();
-        step(dt);
-        const PageTransition transition = update(dt);
+        const PageTransition transition = step(dt);
         if (transition.command == NavigationCommand::CHANGE || transition.command == NavigationCommand::PUSH) {
             nextState = transition.targetState;
         } else if (transition.command == NavigationCommand::EXIT || transition.command == NavigationCommand::POP) {

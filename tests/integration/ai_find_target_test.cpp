@@ -16,6 +16,7 @@ TEST_CASE("AiFindTarget: Damaged ship prioritizes rear attacker over forward tar
 	context.registry.emplace<physics::Position>(enemy, Vector3{0.0f, 0.0f, 0.0f});
 	context.registry.emplace<physics::Rotation>(enemy, QuaternionIdentity());
 	context.registry.emplace<spaceship::MoveTarget>(enemy);
+	context.registry.emplace<combat::Perception>(enemy);
 
 	// Distant Blue ship in front at +Z = 2000m
 	const entt::entity forwardShip = context.registry.create();
@@ -50,6 +51,7 @@ TEST_CASE("AiFindTarget: Close rear target beats distant forward target even wit
 	context.registry.emplace<physics::Position>(enemy, Vector3{0.0f, 0.0f, 0.0f});
 	context.registry.emplace<physics::Rotation>(enemy, QuaternionIdentity());
 	context.registry.emplace<spaceship::MoveTarget>(enemy);
+	context.registry.emplace<combat::Perception>(enemy);
 
 	// Very distant ship ahead at 2500m
 	const entt::entity distantShip = context.registry.create();
@@ -80,6 +82,7 @@ TEST_CASE("AiFindTarget: Threat bonus expires after threat window", "[integratio
 	context.registry.emplace<physics::Position>(enemy, Vector3{0.0f, 0.0f, 0.0f});
 	context.registry.emplace<physics::Rotation>(enemy, QuaternionIdentity());
 	context.registry.emplace<spaceship::MoveTarget>(enemy);
+	context.registry.emplace<combat::Perception>(enemy);
 
 	// Ship A at 300m ahead
 	const entt::entity shipAhead = context.registry.create();
@@ -104,3 +107,35 @@ TEST_CASE("AiFindTarget: Threat bonus expires after threat window", "[integratio
 	// Since threat expired, shipAhead (closer and ahead) wins over oldAttacker (behind and further)
 	CHECK(target->entity == shipAhead);
 }
+
+TEST_CASE("AiFindTarget: Missile without perception queries faction shared targets", "[integration][ai]") {
+	GameContext context;
+	context.gameTime = 5.0f;
+
+	// Red missile flying along +Z
+	const entt::entity missile = context.registry.create();
+	context.registry.emplace<faction::Faction>(missile, faction::Faction{faction::FAC_RED});
+	context.registry.emplace<physics::Position>(missile, Vector3{0.0f, 0.0f, 0.0f});
+	context.registry.emplace<physics::Rotation>(missile, QuaternionIdentity());
+	context.registry.emplace<spaceship::AIMoveControl>(missile, spaceship::AIMoveControl{spaceship::AIMoveControl::Type::MISSILE});
+	context.registry.emplace<spaceship::MoveTarget>(missile);
+
+	// Blue target ahead in shared radar list
+	const entt::entity blueTarget = context.registry.create();
+	context.registry.emplace<faction::Faction>(blueTarget, faction::Faction{faction::FAC_BLUE});
+	context.registry.emplace<physics::Position>(blueTarget, Vector3{0.0f, 0.0f, 1500.0f});
+	context.registry.emplace<combat::tag::Targetable>(blueTarget);
+
+	std::vector<combat::Perception::TargetEntry> sharedTargets{
+		combat::Perception::TargetEntry{blueTarget, Vector3{0.0f, 0.0f, 1500.0f}}
+	};
+	context.factionManager.setTargets(faction::FAC_RED, sharedTargets);
+
+	systems::AiFindTarget sysAiFindTarget;
+	sysAiFindTarget.update(context, 0.016f);
+
+	const auto *target = context.registry.try_get<spaceship::MoveTarget>(missile);
+	REQUIRE(target != nullptr);
+	CHECK(target->entity == blueTarget);
+}
+

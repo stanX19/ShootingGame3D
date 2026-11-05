@@ -114,7 +114,7 @@ namespace {
 class BenchmarkRenderer {
 public:
 	static void renderInstrumented(Renderer &renderer, BattlefieldHUDRenderer &hudRenderer, float dt, RenderMetric (&metrics)[PROBE_COUNT], bool profiling, size_t &frameCulled, size_t &frameDrawn) {
-		renderer.currentDt = dt;
+		renderer.m_currentDt = dt;
 		frameCulled = 0;
 		frameDrawn = 0;
 
@@ -129,7 +129,7 @@ public:
 		});
 
 		runRenderProbe<PROBE_BEGIN_MODE_3D>(metrics, profiling, [&]() {
-			BeginMode3D(renderer.camera);
+			BeginMode3D(renderer.m_camera);
 			renderer.updateFrustum();
 		});
 
@@ -141,10 +141,10 @@ public:
 		uint64_t unshadedCullNanos = 0;
 		uint64_t unshadedDrawNanos = 0;
 		{
-			auto view = renderer.context.registry.view<Position, RenderBody>(entt::exclude<tag::Shaded, tag::SkyBox>);
+			auto view = renderer.m_context.registry.view<physics::Position, render::RenderBody>(entt::exclude<render::tag::Shaded, render::tag::SkyBox>);
 			for (auto entity : view) {
-				const Position &pos = view.get<Position>(entity);
-				const RenderBody &body = view.get<RenderBody>(entity);
+				const physics::Position &pos = view.get<physics::Position>(entity);
+				const render::RenderBody &body = view.get<render::RenderBody>(entity);
 				Renderer::StrechDat strech;
 
 				const auto t0 = std::chrono::high_resolution_clock::now();
@@ -162,9 +162,9 @@ public:
 				frameDrawn++;
 
 				const auto t2 = std::chrono::high_resolution_clock::now();
-				Model &model = renderer.context.modelManager.getModel(body.modelID);
+				Model &model = renderer.m_context.modelManager.getModel(body.modelID);
 				for (int i = 0; i < model.materialCount; i++) {
-					model.materials[i].shader = renderer.defaultShader;
+					model.materials[i].shader = renderer.m_defaultShader;
 				}
 				renderer.drawEntityModel(pos, body, strech);
 				const auto t3 = std::chrono::high_resolution_clock::now();
@@ -176,10 +176,10 @@ public:
 		uint64_t shadedCullNanos = 0;
 		uint64_t shadedDrawNanos = 0;
 		{
-			auto view = renderer.context.registry.view<Position, RenderBody, tag::Shaded>();
+			auto view = renderer.m_context.registry.view<physics::Position, render::RenderBody, render::tag::Shaded>();
 			for (auto entity : view) {
-				const Position &pos = view.get<Position>(entity);
-				const RenderBody &body = view.get<RenderBody>(entity);
+				const physics::Position &pos = view.get<physics::Position>(entity);
+				const render::RenderBody &body = view.get<render::RenderBody>(entity);
 				Renderer::StrechDat strech;
 
 				const auto t0 = std::chrono::high_resolution_clock::now();
@@ -197,15 +197,15 @@ public:
 				frameDrawn++;
 
 				const auto t2 = std::chrono::high_resolution_clock::now();
-				Model &model = renderer.context.modelManager.getModel(body.modelID);
+				Model &model = renderer.m_context.modelManager.getModel(body.modelID);
 				bool hasNormalMap = false;
 				for (int i = 0; i < model.materialCount; i++) {
-					model.materials[i].shader = renderer.lightedShader;
+					model.materials[i].shader = renderer.m_lightedShader;
 					if (model.materials[i].maps[MATERIAL_MAP_NORMAL].texture.id != 0) {
 						hasNormalMap = true;
 					}
 				}
-				SetShaderValue(renderer.lightedShader, renderer.normalMapAvailableLoc, &hasNormalMap, SHADER_UNIFORM_INT);
+				SetShaderValue(renderer.m_lightedShader, renderer.m_normalMapAvailableLoc, &hasNormalMap, SHADER_UNIFORM_INT);
 				renderer.drawEntityModel(pos, body, strech);
 				const auto t3 = std::chrono::high_resolution_clock::now();
 				shadedDrawNanos += std::chrono::duration_cast<std::chrono::nanoseconds>(t3 - t2).count();
@@ -383,11 +383,11 @@ int main() {
 			RenderFrameSample s;
 			s.frameIndex = currentFrame;
 			s.frameTimeMs = static_cast<double>(dt) * 1000.0;
-			s.totalRenderBodies = context.registry.storage<RenderBody>().size();
-			s.shadedBodies = context.registry.view<RenderBody, tag::Shaded>().size_hint();
+			s.totalRenderBodies = context.registry.storage<render::RenderBody>().size();
+			s.shadedBodies = context.registry.view<render::RenderBody, render::tag::Shaded>().size_hint();
 			s.unshadedBodies = s.totalRenderBodies > s.shadedBodies ? (s.totalRenderBodies - s.shadedBodies) : 0;
-			s.bulletCount = context.registry.storage<tag::Bullet>().size();
-			s.particleCount = context.registry.view<RenderBody, Lifespan>().size_hint();
+			s.bulletCount = context.registry.storage<weapon::tag::Bullet>().size();
+			s.particleCount = context.registry.view<render::RenderBody, lifetime::Lifespan>().size_hint();
 			s.totalCulled = frameCulled;
 			s.totalDrawn = frameDrawn;
 			samples.push_back(s);
@@ -415,12 +415,12 @@ int main() {
 			DrawText(TextFormat("RENDER PROFILING: %.1fs / %.0fs", benchmarkTimer, BENCHMARK_DURATION), 20, 20, 18, RED);
 			DrawText(TextFormat("FPS: %.1f | Frame: %.2f ms", smoothedFps, dt * 1000.0f), 20, 45, 16, WHITE);
 			DrawText(TextFormat("RenderBodies: %zu (Culled: %zu, Drawn: %zu)",
-				context.registry.storage<RenderBody>().size(),
+				context.registry.storage<render::RenderBody>().size(),
 				frameCulled,
 				frameDrawn), 20, 68, 14, SKYBLUE);
 			DrawText(TextFormat("Bullets: %zu | Particles/Lifespans: %zu",
-				context.registry.storage<tag::Bullet>().size(),
-				context.registry.view<RenderBody, Lifespan>().size_hint()), 20, 90, 13, LIGHTGRAY);
+				context.registry.storage<weapon::tag::Bullet>().size(),
+				context.registry.view<render::RenderBody, lifetime::Lifespan>().size_hint()), 20, 90, 13, LIGHTGRAY);
 		} else {
 			DrawRectangle(10, 10, 480, 85, ColorAlpha(BLACK, 0.85f));
 			DrawText("RENDER BENCHMARK COMPLETE!", 20, 20, 20, GREEN);
