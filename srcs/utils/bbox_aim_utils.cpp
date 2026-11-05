@@ -56,8 +56,8 @@ int collectSilhouettePlanes(
 	bool faceVis[6];
 	computeFaceVisibility(shipPosition, box, faceVis);
 
-	const Vector3 boxCenter = Vector3Scale(Vector3Add(box.min, box.max), 0.5f);
-	const Vector3 toCenter = Vector3Subtract(boxCenter, shipPosition);
+	const Vector3 boxCenter = (box.min + box.max) * 0.5f;
+	const Vector3 toCenter = boxCenter - shipPosition;
 
 	const EdgeDef edgeDefs[12] = {
 		{0, 1, 0, 2}, {2, 3, 0, 3}, {4, 5, 1, 2}, {6, 7, 1, 3},
@@ -73,12 +73,12 @@ int collectSilhouettePlanes(
 		}
 		const Vector3 A = corners[def.v0];
 		const Vector3 B = corners[def.v1];
-		const Vector3 edgeDir = Vector3Subtract(B, A);
-		const Vector3 toA = Vector3Subtract(A, shipPosition);
+		const Vector3 edgeDir = B - A;
+		const Vector3 toA = A - shipPosition;
 		Vector3 normal = Vector3Normalize(Vector3CrossProduct(edgeDir, toA));
 
 		if (Vector3DotProduct(normal, toCenter) < 0.0f) {
-			normal = Vector3Scale(normal, -1.0f);
+			normal = normal * -1.0f;
 		}
 
 		outPlanes[count].start = A;
@@ -96,7 +96,7 @@ static bool projectConeAimPass(Vector3 &clamped, const SilhouettePlane *planes, 
 		if (dot >= 0.0f) {
 			continue;
 		}
-		clamped = Vector3Normalize(Vector3Subtract(clamped, Vector3Scale(planes[i].inwardNormal, dot - 0.001f)));
+		clamped = Vector3Normalize(clamped - (planes[i].inwardNormal * (dot - 0.001f)));
 		anyViolated = true;
 	}
 	return anyViolated;
@@ -157,8 +157,8 @@ utils::geometry::BBoxAimIntersection utils::geometry::calculateBBoxAimIntersecti
 
 	SilhouettePlane planes[12];
 	const int planeCount = collectSilhouettePlanes(shipPosition, destinationBounds, planes);
-	const Vector3 boxCenter = Vector3Scale(Vector3Add(destinationBounds.min, destinationBounds.max), 0.5f);
-	const Vector3 toCenter = Vector3Subtract(boxCenter, shipPosition);
+	const Vector3 boxCenter = (destinationBounds.min + destinationBounds.max) * 0.5f;
+	const Vector3 toCenter = boxCenter - shipPosition;
 
 	if (planeCount == 0 || Vector3DotProduct(normFwd, toCenter) <= 0.0f) {
 		const Vector3 fallbackDir = Vector3Normalize(toCenter);

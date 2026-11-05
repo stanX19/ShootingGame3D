@@ -1,4 +1,4 @@
-#include "systems.hpp"
+#include "systems/system_asteroid_respawn.hpp"
 #include "game_context.hpp"
 #include "components/physics.hpp"
 #include "components/identity.hpp"
@@ -48,7 +48,7 @@ static bool tryPickHazardPlacement(
 		if (!isHazardPositionClear(context, pos, rad)) {
 			continue;
 		}
-		const Vector3 inward = Vector3Subtract(center, pos) + (randomUnitVector3() * 50.0f);
+		const Vector3 inward = (center - pos) + (randomUnitVector3() * 50.0f);
 		outPos = pos;
 		outDir = Vector3Normalize(inward);
 		return true;

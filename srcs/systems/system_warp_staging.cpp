@@ -1,4 +1,4 @@
-#include "systems.hpp"
+#include "systems/system_warp_staging.hpp"
 #include "game_context.hpp"
 #include "game_utils.hpp"
 #include "components/warp.hpp"
@@ -39,7 +39,7 @@ void updateStagingToast(HudManager &hud, ToastHandle &toast, bool aligned) {
 
 void launchWarp(GameContext &context, entt::entity entity, const Vector3 &dest) {
 	const auto& pos = context.registry.get<physics::Position>(entity);
-	const Vector3 dir = Vector3Normalize(Vector3Subtract(dest, pos.value));
+	const Vector3 dir = Vector3Normalize(dest - pos.value);
 	context.registry.emplace<warp::Warp>(entity, warp::Warp(dest, dir, context.config.warp.speed));
 	context.registry.remove<warp::WarpStaging>(entity);
 
@@ -72,7 +72,7 @@ static float findClosestObstacleStopDistance(
 		if (!col.hit) {
 			continue;
 		}
-		const float centerDist = Vector3DotProduct(Vector3Subtract(pos.value, ray.position), ray.direction);
+		const float centerDist = Vector3DotProduct(pos.value - ray.position, ray.direction);
 		if (centerDist <= shipRadius) {
 			continue;
 		}
@@ -132,7 +132,7 @@ Vector3 systems::WarpStagingSystem::calculateWarpDropPoint(
 		targetDist = std::max(50.0f, obstacleStopDist);
 	}
 
-	Vector3 candidate = Vector3Add(ray.position, Vector3Scale(ray.direction, targetDist));
+	Vector3 candidate = ray.position + (ray.direction * targetDist);
 	candidate = bounds.clamp(candidate);
 	return candidate;
 }

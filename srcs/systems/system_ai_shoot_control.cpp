@@ -1,4 +1,5 @@
-#include "systems.hpp"
+#include "systems/system_ai_shoot_control.hpp"
+#include "systems/system_utils.hpp"
 #include "game_context.hpp"
 #include "components/physics.hpp"
 #include "components/weapon.hpp"

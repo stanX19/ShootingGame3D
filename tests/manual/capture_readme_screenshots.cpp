@@ -46,8 +46,8 @@ bool screenshot(const std::string &filename) {
 }
 
 bool isEntityInScreen(const Vector3 &pos, const Camera3D &camera, float margin = 40.0f) {
-	const Vector3 toPos = Vector3Subtract(pos, camera.position);
-	const Vector3 forward = Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+	const Vector3 toPos = pos - camera.position;
+	const Vector3 forward = Vector3Normalize(camera.target - camera.position);
 	if (Vector3DotProduct(toPos, forward) <= 0.0f) {
 		return false;
 	}

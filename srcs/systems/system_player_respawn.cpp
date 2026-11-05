@@ -1,4 +1,5 @@
-#include "systems.hpp"
+#include "systems/system_player_respawn.hpp"
+#include "systems/system_unit_spawn.hpp"
 #include "game_context.hpp"
 #include "entities.hpp"
 #include "game_utils.hpp"
@@ -8,6 +9,7 @@
 #include "components/weapon.hpp"
 #include "components/faction.hpp"
 #include "components/camera.hpp"
+#include "components/combat.hpp"
 #include "components/warp.hpp"
 #include "utils/vector_rotation_utils.hpp"
 
@@ -82,7 +84,7 @@ void systems::PlayerRespawn::update(GameContext &context, float dt) {
 	context.registry.emplace<warp::WarpStaging>(playerUnit, warp::WarpStaging{stagingBounds, destBounds, 20.0f});
 
 	const Vector3 destCenter = destBounds.getCenter();
-	const Vector3 toDest = Vector3Subtract(destCenter, stagingPos);
+	const Vector3 toDest = destCenter - stagingPos;
 	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : context.config.arena.battleAxis;
 	context.registry.emplace_or_replace<physics::Rotation>(playerUnit, vector3ToRotation(aimDir));
 }

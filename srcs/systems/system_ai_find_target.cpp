@@ -1,4 +1,5 @@
-#include "systems.hpp"
+#include "systems/system_ai_find_target.hpp"
+#include "systems/system_target_perception.hpp"
 #include "game_context.hpp"
 #include "components/faction.hpp"
 #include "components/physics.hpp"

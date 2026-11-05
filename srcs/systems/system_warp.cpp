@@ -1,4 +1,4 @@
-#include "systems.hpp"
+#include "systems/system_warp.hpp"
 #include "game_context.hpp"
 #include "components/warp.hpp"
 #include "components/physics.hpp"
@@ -10,13 +10,13 @@
 
 void systems::WarpSystem::update(GameContext &context, float dt) {
 	for (auto [entity, warpComp, pos, vel] : context.registry.view<warp::Warp, physics::Position, physics::Velocity>().each()) {
-		const Vector3 toDest = Vector3Subtract(warpComp.destination, pos.value);
+		const Vector3 toDest = warpComp.destination - pos.value;
 		const float remainingDist = Vector3DotProduct(toDest, warpComp.direction);
 
 		// Destination reached or crossed
 		if (remainingDist <= 0.0f) {
 			pos.value = warpComp.destination;
-			vel.value = Vector3Scale(warpComp.direction, warpComp.cruiseSpeed);
+			vel.value = warpComp.direction * warpComp.cruiseSpeed;
 			if (auto *tVel = context.registry.try_get<spaceship::TargetVelocity>(entity)) {
 				tVel->value = vel.value;
 			}
@@ -41,7 +41,7 @@ void systems::WarpSystem::update(GameContext &context, float dt) {
 			warpComp.cruiseSpeed,
 			std::min(warpComp.maxSpeed, std::min(accelSpeed, allowedBrakingSpeed))
 		);
-		const Vector3 warpVel = Vector3Scale(warpComp.direction, targetSpeed);
+		const Vector3 warpVel = warpComp.direction * targetSpeed;
 		vel.value = warpVel;
 		if (auto *tVel = context.registry.try_get<spaceship::TargetVelocity>(entity)) {
 			tVel->value = warpVel;

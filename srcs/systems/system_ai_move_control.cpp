@@ -1,4 +1,4 @@
-#include "systems.hpp"
+#include "systems/system_ai_move_control.hpp"
 #include "game_context.hpp"
 #include "game_utils.hpp"
 #include "components/physics.hpp"
@@ -299,12 +299,12 @@ static void handleAiWarpStaging(
 		staging.destinationBounds,
 		static_cast<int>(entity)
 	);
-	const Vector3 toDest = Vector3Subtract(destCenter, pos);
+	const Vector3 toDest = destCenter - pos;
 	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : context.config.arena.battleAxis;
 	auto &tRot = context.registry.get_or_emplace<spaceship::TargetRotation>(entity);
 	auto &tVel = context.registry.get_or_emplace<spaceship::TargetVelocity>(entity);
 	tRot.value = vector3ToRotation(aimDir);
-	tVel.value = Vector3Scale(aimDir, staging.launchSpeed * 1.5f);
+	tVel.value = aimDir * (staging.launchSpeed * 1.5f);
 }
 
 static Vector3 getFallbackBattleArenaCenter(

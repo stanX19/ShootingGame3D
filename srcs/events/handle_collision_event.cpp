@@ -160,7 +160,7 @@ namespace {
 		Vector3 targetOffset = Vector3Zeros;
 		if (evt.context->registry.all_of<physics::Position>(victim.id)) {
 			const Vector3 targetPos = evt.context->registry.get<physics::Position>(victim.id).value;
-			targetOffset = Vector3Subtract(victim.pos, targetPos);
+			targetOffset = victim.pos - targetPos;
 		}
 		evt.context->hudManager.reportDamage(rootAttacker, victim.id, damage, victim.pos, targetOffset, hitType);
 	}
@@ -207,8 +207,8 @@ namespace {
 		const bool isEnergy = registry.all_of<weapon::tag::Energy>(killer.id);
 		const Vector3 impactDir = (Vector3LengthSqr(killer.vel) > 0.01f)
 			? Vector3Normalize(killer.vel)
-			: ((Vector3LengthSqr(Vector3Subtract(victim.pos, killer.pos)) > 0.01f)
-				? Vector3Normalize(Vector3Subtract(victim.pos, killer.pos))
+			: ((Vector3LengthSqr(victim.pos - killer.pos) > 0.01f)
+				? Vector3Normalize(victim.pos - killer.pos)
 				: Vector3{0.0f, 0.0f, 1.0f});
 		evt.context->hudManager.reportImpact(victim.id, damage, impactDir, isEnergy);
 

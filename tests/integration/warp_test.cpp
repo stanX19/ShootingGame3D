@@ -193,7 +193,7 @@ TEST_CASE("calculateWarpDropPoint respects corner and top-mid aim in presence of
 
 	// Corner aim test: aim at (800, 200, -900)
 	const Vector3 cornerTarget{800.0f, 200.0f, -900.0f};
-	const Vector3 cornerDir = Vector3Normalize(Vector3Subtract(cornerTarget, origin));
+	const Vector3 cornerDir = Vector3Normalize(cornerTarget - origin);
 	const Vector3 cornerDrop = systems::WarpStagingSystem::calculateWarpDropPoint(context, origin, cornerDir, blueBounds, 5.0f, 70.0f, playerShip);
 	CHECK(cornerDrop.x == Catch::Approx(800.0f).margin(1.0f));
 	CHECK(cornerDrop.y == Catch::Approx(200.0f).margin(1.0f));
@@ -201,7 +201,7 @@ TEST_CASE("calculateWarpDropPoint respects corner and top-mid aim in presence of
 
 	// Top-mid aim test: aim at (0, 200, -900)
 	const Vector3 topMidTarget{0.0f, 200.0f, -900.0f};
-	const Vector3 topMidDir = Vector3Normalize(Vector3Subtract(topMidTarget, origin));
+	const Vector3 topMidDir = Vector3Normalize(topMidTarget - origin);
 	const Vector3 topMidDrop = systems::WarpStagingSystem::calculateWarpDropPoint(context, origin, topMidDir, blueBounds, 5.0f, 70.0f, playerShip);
 	CHECK(topMidDrop.x == Catch::Approx(0.0f).margin(1.0f));
 	CHECK(topMidDrop.y == Catch::Approx(200.0f).margin(1.0f));

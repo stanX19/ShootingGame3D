@@ -48,7 +48,7 @@ namespace
 	{
 		const Vector3 center = (bounds.min + bounds.max) * 0.5f;
 		const Vector3 extents = (bounds.max - bounds.min) * 0.5f;
-		const Vector3 newCenter = Vector3Transform(center, transform);
+		const Vector3 newCenter = center * transform;
 		const Vector3 newExtents{
 			std::fabs(transform.m0) * extents.x + std::fabs(transform.m4) * extents.y + std::fabs(transform.m8) * extents.z,
 			std::fabs(transform.m1) * extents.x + std::fabs(transform.m5) * extents.y + std::fabs(transform.m9) * extents.z,
@@ -122,9 +122,9 @@ namespace
 	)
 	{
 		return CollisionTriangle{
-			Vector3Transform(triangle.a, transform),
-			Vector3Transform(triangle.b, transform),
-			Vector3Transform(triangle.c, transform)
+			triangle.a * transform,
+			triangle.b * transform,
+			triangle.c * transform
 		};
 	}
 
@@ -237,7 +237,7 @@ namespace
 	{
 		COLLISION_DIAG_INC(pointInsideMeshCalls);
 		const Matrix invTransform = MatrixInvert(context.baseTransform);
-		const Vector3 localPoint = Vector3Transform(context.sphereStart, invTransform);
+		const Vector3 localPoint = context.sphereStart * invTransform;
 
 		if (localPoint.x < context.mesh.bounds.min.x || localPoint.x > context.mesh.bounds.max.x ||
 			localPoint.y < context.mesh.bounds.min.y || localPoint.y > context.mesh.bounds.max.y ||

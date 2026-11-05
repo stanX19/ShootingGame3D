@@ -79,15 +79,15 @@ static void emitRibbonTriangles(
 		const auto &node = nodes[i];
 		Vector3 forward;
 		if (i == 0) {
-			forward = Vector3Subtract(node.pos, nodes[1].pos);
+			forward = node.pos - nodes[1].pos;
 		} else if (i == n - 1) {
-			forward = Vector3Subtract(nodes[n - 2].pos, node.pos);
+			forward = nodes[n - 2].pos - node.pos;
 		} else {
-			forward = Vector3Subtract(nodes[i - 1].pos, nodes[i + 1].pos);
+			forward = nodes[i - 1].pos - nodes[i + 1].pos;
 		}
 
 		const float fwdLenSq = Vector3LengthSqr(forward);
-		Vector3 toCam = Vector3Subtract(camera.position, node.pos);
+		Vector3 toCam = camera.position - node.pos;
 		Vector3 side;
 		if (fwdLenSq > 1e-6f) {
 			side = Vector3CrossProduct(forward, toCam);
@@ -96,25 +96,25 @@ static void emitRibbonTriangles(
 			}
 		}
 		if (Vector3LengthSqr(side) < 1e-6f) {
-			side = Vector3CrossProduct(Vector3Subtract(camera.target, camera.position), camera.up);
+			side = Vector3CrossProduct(camera.target - camera.position, camera.up);
 		}
 		const float sideLen = Vector3Length(side);
-		side = (sideLen > 1e-5f) ? Vector3Scale(side, 1.0f / sideLen) : Vector3{1.0f, 0.0f, 0.0f};
+		side = (sideLen > 1e-5f) ? (side * (1.0f / sideLen)) : Vector3{1.0f, 0.0f, 0.0f};
 
 		if (i == 0) {
 			const float fLen = std::sqrt(fwdLenSq);
-			headForward = (fLen > 1e-5f) ? Vector3Scale(forward, 1.0f / fLen) : Vector3{0.0f, 0.0f, 1.0f};
+			headForward = (fLen > 1e-5f) ? (forward * (1.0f / fLen)) : Vector3{0.0f, 0.0f, 1.0f};
 			headSide = side;
 		}
 
 		const float t = static_cast<float>(i) / static_cast<float>(n - 1);
 		const float halfWidth = (startWidth * (1.0f - t) + endWidth * t) * 0.5f;
-		const Vector3 offset = Vector3Scale(side, halfWidth);
+		const Vector3 offset = side * halfWidth;
 
 		const unsigned char alpha = static_cast<unsigned char>(std::clamp(baseColor.a * node.alpha, 0.0f, 255.0f));
 		pts[i].color = Color{baseColor.r, baseColor.g, baseColor.b, alpha};
-		pts[i].left = Vector3Add(node.pos, offset);
-		pts[i].right = Vector3Subtract(node.pos, offset);
+		pts[i].left = node.pos + offset;
+		pts[i].right = node.pos - offset;
 	}
 
 	if (startWidth > 0.001f && n >= 2) {

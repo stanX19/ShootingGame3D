@@ -1,4 +1,4 @@
-#include "systems.hpp"
+#include "systems/system_hp_cleanup.hpp"
 #include "game_context.hpp"
 #include "entities.hpp"
 #include "components/combat.hpp"

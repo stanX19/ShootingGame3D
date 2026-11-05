@@ -1,4 +1,4 @@
-#include "systems.hpp"
+#include "systems/system_weapon_update_can_fire.hpp"
 #include "game_context.hpp"
 #include "components/weapon.hpp"
 

@@ -1,4 +1,4 @@
-#include "systems.hpp"
+#include "systems/system_camera_follow_player.hpp"
 #include "game_context.hpp"
 #include "components/physics.hpp"
 #include "components/collision.hpp"
@@ -25,7 +25,7 @@ namespace {
 			if (otherEntity == selfEntity) {
 				continue;
 			}
-			const Vector3 toOther = Vector3Subtract(otherPos, playerPos);
+			const Vector3 toOther = otherPos - playerPos;
 			const Vector3 toOtherDir = Vector3Normalize(toOther);
 			const float dot = Vector3DotProduct(playerForward, toOtherDir);
 			if (dot < closestAngle) {

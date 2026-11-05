@@ -7,7 +7,6 @@
     - weapon invariant can be decided by itself.
 	- E.g. spreed, high cd, more damage
 38. unify shader using if else
-39. seperate all systems hpp into individual systemsXxx.hpp files
 40. missile lock dont simply change target
 41. scout missile: flares like, has radar, lifetime = cd time / 2
 42. central beacon: targetable in center of arena, no hp, for guidance only
@@ -31,4 +30,3 @@
 	- weapons slow down ships; for balancing
 	- makes strategically choosing light weapon or even unmounting viable
 47. SYSTEM_BENCHMARK macro that inserts time benchmarking code into systems so the benchmarking test dont need to reconstruct Game, only need to set macro and then use game's step()
-48. Replace all Vector3Scale to `*`, all Vector3Subtract to `-`, all Vector3XXX to its corresponding overloaded operator if exist

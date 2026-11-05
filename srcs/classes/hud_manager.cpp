@@ -19,7 +19,7 @@ namespace {
 		if (target == entt::null || !registry.valid(target) || !registry.all_of<physics::Position>(target))
 			return Vector3Zeros;
 		const Vector3 targetPos = registry.get<physics::Position>(target).value;
-		return Vector3Subtract(hitPos, targetPos);
+		return hitPos - targetPos;
 	}
 
 	void updateDamageNumberPosition(HudManager::ActiveDamageNumber &dmg, float dt, const entt::registry &registry) {
@@ -29,7 +29,7 @@ namespace {
 
 		if (dmg.target != entt::null && registry.valid(dmg.target) && registry.all_of<physics::Position>(dmg.target)) {
 			const Vector3 targetPos = registry.get<physics::Position>(dmg.target).value;
-			dmg.worldPos = Vector3Add(targetPos, dmg.offset);
+			dmg.worldPos = targetPos + dmg.offset;
 			return;
 		}
 		dmg.worldPos.y += FLOAT_SPEED * dt;
@@ -410,7 +410,7 @@ void HudManager::updateScreenShake(float dt, GameContext &context) {
 		return;
 	}
 
-	Vector3 camForward = Vector3Subtract(context.mainCamera.target, context.mainCamera.position);
+	Vector3 camForward = context.mainCamera.target - context.mainCamera.position;
 	if (Vector3LengthSqr(camForward) < 0.001f) {
 		camForward = Vector3{0.0f, 0.0f, 1.0f};
 	} else {
@@ -441,24 +441,24 @@ void HudManager::updateScreenShake(float dt, GameContext &context) {
 		const float dF = Vector3DotProduct(it->direction, camForward);
 		// Only kinetic impacts (frequency < 25.0f) induce mechanical pitch recoil
 		if (std::abs(dF) > 0.05f && it->frequency < 25.0f) {
-			const Vector3 pitchRecoil = Vector3Scale(camUp, -dF * 0.35f);
-			effectiveDir = Vector3Add(effectiveDir, pitchRecoil);
+			const Vector3 pitchRecoil = camUp * (-dF * 0.35f);
+			effectiveDir = effectiveDir + pitchRecoil;
 		}
 
-		totalOffset = Vector3Add(totalOffset, Vector3Scale(effectiveDir, disp));
+		totalOffset = totalOffset + (effectiveDir * disp);
 		++it;
 	}
 
 	constexpr float MAX_BASE_OFFSET = 1.2f;
 	const float len = Vector3Length(totalOffset);
 	if (len > MAX_BASE_OFFSET) {
-		totalOffset = Vector3Scale(totalOffset, MAX_BASE_OFFSET / len);
+		totalOffset = totalOffset * (MAX_BASE_OFFSET / len);
 	}
-	totalOffset = Vector3Scale(totalOffset, shakeScale);
+	totalOffset = totalOffset * shakeScale;
 
 	m_shakeOffset = totalOffset;
-	m_renderingCamera.target = Vector3Add(m_renderingCamera.target, m_shakeOffset);
-	m_renderingCamera.position = Vector3Add(m_renderingCamera.position, Vector3Scale(m_shakeOffset, 0.18f));
+	m_renderingCamera.target = m_renderingCamera.target + m_shakeOffset;
+	m_renderingCamera.position = m_renderingCamera.position + (m_shakeOffset * 0.18f);
 }
 
 void HudManager::update(float dt, GameContext &context) {

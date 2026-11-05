@@ -14,15 +14,15 @@ namespace geometry {
 			: min(minVal), max(maxVal) {}
 
 		inline Vector3 getCenter() const {
-			return Vector3Scale(Vector3Add(min, max), 0.5f);
+			return (min + max) * 0.5f;
 		}
 
 		inline Vector3 getSize() const {
-			return Vector3Subtract(max, min);
+			return max - min;
 		}
 
 		inline Vector3 getHalfExtents() const {
-			return Vector3Scale(getSize(), 0.5f);
+			return getSize() * 0.5f;
 		}
 
 		inline bool contains(Vector3 point) const {
@@ -41,11 +41,11 @@ namespace geometry {
 
 		inline BBox expanded(float margin) const {
 			const Vector3 m{margin, margin, margin};
-			return BBox{Vector3Subtract(min, m), Vector3Add(max, m)};
+			return BBox{min - m, max + m};
 		}
 
 		inline BBox expanded(Vector3 margin) const {
-			return BBox{Vector3Subtract(min, margin), Vector3Add(max, margin)};
+			return BBox{min - margin, max + margin};
 		}
 
 		inline BoundingBox toRaylib() const {
@@ -57,17 +57,17 @@ namespace geometry {
 		}
 
 		static inline BBox fromCenterSize(Vector3 center, Vector3 size) {
-			const Vector3 half = Vector3Scale(size, 0.5f);
+			const Vector3 half = size * 0.5f;
 			return BBox{
-				Vector3Subtract(center, half),
-				Vector3Add(center, half)
+				center - half,
+				center + half
 			};
 		}
 
 		static inline BBox fromCenterHalfExtents(Vector3 center, Vector3 halfExtents) {
 			return BBox{
-				Vector3Subtract(center, halfExtents),
-				Vector3Add(center, halfExtents)
+				center - halfExtents,
+				center + halfExtents
 			};
 		}
 	};

@@ -1,4 +1,4 @@
-#include "systems.hpp"
+#include "systems/system_unit_spawn.hpp"
 #include "game_context.hpp"
 #include "game_utils.hpp"
 #include "entities.hpp"
@@ -50,7 +50,7 @@ void spawnFactionUnits(GameContext& context, faction::Faction faction, Color bod
 		systems::UnitSpawn::applyFactionTags(context, unit, faction, bodyColor);
 		context.registry.emplace<warp::WarpStaging>(unit, warp::WarpStaging{baseBounds, destBounds, 20.0f});
 
-		const Vector3 toDest = Vector3Subtract(destBounds.getCenter(), spawnPos);
+		const Vector3 toDest = destBounds.getCenter() - spawnPos;
 		const Vector3 fallbackAxis = (spawnArena != nullptr) ? spawnArena->battleAxis : context.config.arena.battleAxis;
 		const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : fallbackAxis;
 		context.registry.emplace_or_replace<physics::Rotation>(unit, vector3ToRotation(aimDir));

@@ -668,7 +668,7 @@ void BattlefieldHUDRenderer::drawWarpStagingGuidance() {
     // Compute screen direction pointing to destination box center relative to ship orientation
     const Vector3 destCenter = staging->destinationBounds.getCenter();
     const Vector2 screenCenter{GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f};
-    const Vector3 toDest = Vector3Subtract(destCenter, pos->value);
+    const Vector3 toDest = destCenter - pos->value;
     const Vector3 shipRight = getRightVector(rot->value);
     const Vector3 shipUp = getUpVector(rot->value);
     Vector2 dir{

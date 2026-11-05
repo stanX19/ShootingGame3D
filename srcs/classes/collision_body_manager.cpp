@@ -159,12 +159,12 @@ namespace
 			Vector3{bounds.min.x, bounds.max.y, bounds.max.z},
 			Vector3{bounds.max.x, bounds.max.y, bounds.max.z}
 		};
-		const Vector3 firstCorner = Vector3Transform(corners[0], transform);
+		const Vector3 firstCorner = corners[0] * transform;
 		BoundingBox result{firstCorner, firstCorner};
 
 		for (std::size_t index = 1; index < corners.size(); ++index)
 		{
-			const Vector3 transformedCorner = Vector3Transform(corners[index], transform);
+			const Vector3 transformedCorner = corners[index] * transform;
 			result.min = Vector3Min(result.min, transformedCorner);
 			result.max = Vector3Max(result.max, transformedCorner);
 		}
@@ -323,7 +323,7 @@ float CollisionBodyManager::getCollisionRadius(
 	float radius = 0.0f;
 	for (const Vector3 &corner : corners)
 	{
-		const Vector3 translatedCorner = Vector3Add(corner, rotatedTranslation);
+		const Vector3 translatedCorner = corner + rotatedTranslation;
 		radius = std::max(radius, Vector3Length(translatedCorner));
 	}
 	return radius;

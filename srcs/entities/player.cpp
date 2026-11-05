@@ -65,7 +65,7 @@ entt::entity spawnPlayer(GameContext& context) {
 	context.registry.emplace<warp::WarpStaging>(player, warp::WarpStaging{baseBounds, destBounds, 20.0f});
 
 	const Vector3 destCenter = destBounds.getCenter();
-	const Vector3 toDest = Vector3Subtract(destCenter, spawnPos);
+	const Vector3 toDest = destCenter - spawnPos;
 	const Vector3 fallbackAxis = (spawnArena != nullptr) ? spawnArena->battleAxis : context.config.arena.battleAxis;
 	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : fallbackAxis;
 	context.registry.emplace_or_replace<physics::Rotation>(player, vector3ToRotation(aimDir));

@@ -5,32 +5,32 @@
 
 Vector3 getForwardVector(const physics::Rotation &rotation)
 {
-	return Vector3Transform({0, 0, 1}, QuaternionToMatrix(rotation.value));
+	return Vector3{0, 0, 1} * QuaternionToMatrix(rotation.value);
 }
 
 Vector3 getUpVector(const physics::Rotation &rotation)
 {
-	return Vector3Transform({0, 1, 0}, QuaternionToMatrix(rotation.value));
+	return Vector3{0, 1, 0} * QuaternionToMatrix(rotation.value);
 }
 
 Vector3 getRightVector(const physics::Rotation &rotation)
 {
-	return Vector3Transform({1, 0, 0}, QuaternionToMatrix(rotation.value));
+	return Vector3{1, 0, 0} * QuaternionToMatrix(rotation.value);
 }
 
 Vector3 getForwardVector(const Quaternion &rotation)
 {
-	return Vector3Transform({0, 0, 1}, QuaternionToMatrix(rotation));
+	return Vector3{0, 0, 1} * QuaternionToMatrix(rotation);
 }
 
 Vector3 getUpVector(const Quaternion &rotation)
 {
-	return Vector3Transform({0, 1, 0}, QuaternionToMatrix(rotation));
+	return Vector3{0, 1, 0} * QuaternionToMatrix(rotation);
 }
 
 Vector3 getRightVector(const Quaternion &rotation)
 {
-	return Vector3Transform({1, 0, 0}, QuaternionToMatrix(rotation));
+	return Vector3{1, 0, 0} * QuaternionToMatrix(rotation);
 }
 
 Quaternion rotateAroundAxis(const Quaternion &current, const Vector3 &axis, float angle)

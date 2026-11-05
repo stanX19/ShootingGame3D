@@ -1,9 +1,10 @@
-#include "systems.hpp"
+#include "systems/system_target_perception.hpp"
 #include "game_context.hpp"
 #include "components/faction.hpp"
 #include "components/physics.hpp"
 #include "components/combat.hpp"
 #include "components/spaceship.hpp"
+#include "components/weapon.hpp"
 #include "raymath.h"
 #include <algorithm>
 #include <vector>
