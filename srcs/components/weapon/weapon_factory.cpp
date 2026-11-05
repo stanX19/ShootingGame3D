@@ -343,6 +343,10 @@ static void assembleProjectileKinematics(
 	if (getBoolDef(def, "targetable", false)) {
 		context.templateReg.emplace_or_replace<combat::tag::Targetable>(bullet);
 	}
+
+	if (getBoolDef(def, "noHudArrow", false)) {
+		context.templateReg.emplace_or_replace<combat::tag::NoHudArrow>(bullet);
+	}
 }
 
 entt::entity assembleProjectileTemplate(

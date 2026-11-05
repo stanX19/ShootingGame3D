@@ -276,7 +276,8 @@
 			"speedMultiplier": 0.5,
 			"spreadAngle": 1.571,
 			"turnSpeed": 0.05,
-			"targetable": true
+			"targetable": true,
+			"noHudArrow": true
 		},
 		"nuke": {
 			"name": "Nuke",

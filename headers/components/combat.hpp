@@ -133,6 +133,7 @@ namespace combat {
 
 	namespace tag {
 		struct Targetable {};
+		struct NoHudArrow {};
 	} // namespace tag
 
 } // namespace combat

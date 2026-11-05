@@ -41,6 +41,7 @@ void weapon::utils::assureBulletTypes(entt::registry &registry) {
 		physics::ScalarAcceleration,
 		combat::DelayedDamage,
 		combat::tag::Targetable,
+		combat::tag::NoHudArrow,
 		faction::Faction
 	>(registry);
 }

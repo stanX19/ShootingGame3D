@@ -390,6 +390,7 @@ void weapon::emplaceWeaponMissileFlares(GameContext &context, entt::entity entit
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
 	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	context.templateReg.emplace<combat::tag::Targetable>(bulletTemplate);
+	context.templateReg.emplace<combat::tag::NoHudArrow>(bulletTemplate);
 	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
 	context.templateReg.emplace_or_replace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{baseLifespan * lifespanMultiplier});
 

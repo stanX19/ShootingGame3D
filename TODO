@@ -10,10 +10,6 @@
 40. missile lock dont simply change target
 41. scout missile: flares like, has radar, lifetime = cd time / 2
 42. central beacon: targetable in center of arena, no hp, for guidance only
-43. accurate arrow indicator in HUD.
-	- now its very inaccurate
-	- player cannot follow it and reach target due to flight mechanics
-	- flares occupy it too much
 44. different weapon classes for diff mounts instead of normal and special
 	- for balancing
 	- example mothership limit to type X, where X only has light weapon mounts
@@ -30,3 +26,11 @@
 	- weapons slow down ships; for balancing
 	- makes strategically choosing light weapon or even unmounting viable
 47. SYSTEM_BENCHMARK macro that inserts time benchmarking code into systems so the benchmarking test dont need to reconstruct Game, only need to set macro and then use game's step()
+48. special weapons, probably need a new system for special weapon shoot
+	- EMP (make self not exist in shared targetable list)
+	- Short warp (enter warp state, start=curr, dest=curr + forward * 100, speed=1000)
+	- Repair pulse (increase self hp and self shield)
+49. unify hyper speed via new system
+	- extract from player move control
+	- all spaceship can trigger
+	- trail become green when hyper speed

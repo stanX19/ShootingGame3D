@@ -201,10 +201,6 @@ void BattlefieldHUDRenderer::drawTargetable()
     Vector3 playerPos = playerPosPtr ? playerPosPtr->value : m_camera.target;
     faction::FacVal playerFac = playerFacPtr ? playerFacPtr->value : 0;
 
-    Vector3 camForward = Vector3Normalize(m_camera.target - m_camera.position);
-    Vector3 camRight = Vector3Normalize(Vector3CrossProduct(camForward, m_camera.up));
-    Vector3 camUp = Vector3CrossProduct(camRight, camForward);
-
     Vector2 screenCenter = { GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f };
     float uiFrameRadius = getUIFrameRadius();
 
@@ -225,34 +221,22 @@ void BattlefieldHUDRenderer::drawTargetable()
     collectVisibleAllies(m_context.registry, m_context.currentPlayer, playerPos, playerFac, visualAllyRange, posArr);
 
     for (auto [entity, pos, distance, isAlly]: posArr) {
-        Vector3 toTarget = pos - playerPos;
-        Vector3 local = Vector3{
-            Vector3DotProduct(toTarget, camRight),
-            Vector3DotProduct(toTarget, camUp),
-            Vector3DotProduct(toTarget, camForward)
-        };
-
-        bool behind = local.z <= 0;
-
         Color color = isAlly ? SKYBLUE : RED;
 
-        Vector2 screenPos = GetWorldToScreen(pos, m_camera);
+        const bool inFront = draw_utils::isInFrontOfCamera(pos, m_camera);
+        Vector2 screenPos = inFront ? GetWorldToScreen(pos, m_camera) : Vector2Zeros;
+        const bool onScreen = inFront &&
+            (screenPos.x >= 0.0f && screenPos.x <= GetScreenWidth() &&
+             screenPos.y >= 0.0f && screenPos.y <= GetScreenHeight());
 
-        if (behind)
-        {
-            screenPos.x = local.x;
-            screenPos.y = local.y;
-            screenPos.x *= 1e9;
-            screenPos.y *= 1e9;
-        }
-
-        if (behind || screenPos.x < 0 || screenPos.x > GetScreenWidth() || screenPos.y < 0 || screenPos.y > GetScreenHeight())
+        if (!onScreen)
         {
             if (isAlly)
                 continue;
+            if (m_context.registry.all_of<combat::tag::NoHudArrow>(entity))
+                continue;
 
-            Vector2 relToCenter = screenPos - screenCenter;
-            Vector2 unitDir = Vector2Normalize(relToCenter);
+            Vector2 unitDir = draw_utils::getOffscreenIndicatorDirection(pos, m_camera);
             Vector2 arrowLoc = screenCenter + unitDir * (uiFrameRadius + 20);
             Vector2 left = { -unitDir.y, unitDir.x };
 
@@ -719,18 +703,7 @@ void BattlefieldHUDRenderer::drawCollisionWarning()
 
             DrawText("!", screenPos.x - 4, screenPos.y - 10, 20, ColorAlpha(RED, alpha));
         } else {
-            Vector3 toWarning = warningPos - m_camera.position;
-            Vector3 camForward = Vector3Normalize(m_camera.target - m_camera.position);
-            Vector3 camRight = Vector3Normalize(Vector3CrossProduct(camForward, m_camera.up));
-            Vector3 camUp = Vector3CrossProduct(camRight, camForward) * -1;
-
-            Vector3 local;
-            local.x = Vector3DotProduct(toWarning, camRight);
-            local.y = Vector3DotProduct(toWarning, camUp);
-            local.z = Vector3DotProduct(toWarning, camForward);
-
-            Vector2 directionToWarning = {local.x, local.y};
-            directionToWarning = Vector2Normalize(directionToWarning);
+            Vector2 directionToWarning = draw_utils::getOffscreenIndicatorDirection(warningPos, m_camera);
 
             char distText[32];
             snprintf(distText, sizeof(distText), "%.0fm", distance);
@@ -791,18 +764,7 @@ void BattlefieldHUDRenderer::drawMissileWarning()
 
             DrawText("!", screenPos.x - 1, screenPos.y - 10, 20, ColorAlpha(color, alpha));
         } else {
-            Vector3 toWarning = warningPos - m_camera.position;
-            Vector3 camForward = Vector3Normalize(m_camera.target - m_camera.position);
-            Vector3 camRight = Vector3Normalize(Vector3CrossProduct(camForward, m_camera.up));
-            Vector3 camUp = Vector3CrossProduct(camRight, camForward) * -1;
-
-            Vector3 local;
-            local.x = Vector3DotProduct(toWarning, camRight);
-            local.y = Vector3DotProduct(toWarning, camUp);
-            local.z = Vector3DotProduct(toWarning, camForward);
-
-            Vector2 directionToWarning = {local.x, local.y};
-            directionToWarning = Vector2Normalize(directionToWarning);
+            Vector2 directionToWarning = draw_utils::getOffscreenIndicatorDirection(warningPos, m_camera);
 
             char distText[32];
             snprintf(distText, sizeof(distText), "%.0fm", distance);

@@ -11,6 +11,23 @@ bool draw_utils::isInFrontOfCamera(const Vector3 &entityPos, const Camera3D &cam
 	return Vector3DotProduct(cameraToEntity, forward) > 0;
 }
 
+Vector2 draw_utils::getOffscreenIndicatorDirection(const Vector3 &targetPos, const Camera3D &camera)
+{
+	const Vector3 toTarget = targetPos - camera.position;
+	const Vector3 camForward = Vector3Normalize(camera.target - camera.position);
+	const Vector3 camRight = Vector3Normalize(Vector3CrossProduct(camForward, camera.up));
+	const Vector3 camDown = Vector3CrossProduct(camForward, camRight);
+
+	const float localX = Vector3DotProduct(toTarget, camRight);
+	const float localY = Vector3DotProduct(toTarget, camDown);
+
+	const Vector2 dir = { localX, localY };
+	if (Vector2LengthSqr(dir) < 1e-6f) {
+		return { 0.0f, -1.0f };
+	}
+	return Vector2Normalize(dir);
+}
+
 struct RibbonPoint {
 	Vector3 left;
 	Vector3 right;
