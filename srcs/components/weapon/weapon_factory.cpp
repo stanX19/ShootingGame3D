@@ -197,7 +197,9 @@ void assembleProjectileGuidance(
 	const nlohmann::json &def,
 	float turnSpeed
 ) {
-	context.templateReg.emplace_or_replace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	const auto *massPtr = context.templateReg.try_get<physics::Mass>(bulletTemplate);
+	const float mass = (massPtr != nullptr) ? massPtr->value : 1.0f;
+	context.templateReg.emplace_or_replace<spaceship::Thruster>(bulletTemplate, spaceship::Thruster{0.0f, turnSpeed * mass});
 	context.templateReg.emplace_or_replace<spaceship::MoveTarget>(bulletTemplate);
 	context.templateReg.emplace_or_replace<physics::Rotation>(bulletTemplate);
 	context.templateReg.emplace_or_replace<physics::tag::VelocitySyncRot>(bulletTemplate);

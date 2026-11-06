@@ -94,7 +94,7 @@ UnitConfig::Stats UnitConfig::parseStats(
 	stats.shieldRegen = number(value, "shieldRegen", path);
 	stats.damage = number(value, "damage", path);
 	stats.maxSpeed = number(value, "maxSpeed", path);
-	stats.turnSpeed = number(value, "turnSpeed", path);
+	stats.baseTurnSpeed = number(value, "baseTurnSpeed", path);
 	stats.mass = number(value, "mass", path);
 	stats.score = integer(value, "score", path);
 	stats.killedScore = integer(value, "killedScore", path);
@@ -167,7 +167,7 @@ void UnitConfig::validateDefinition(
 		|| stats.shieldRegen < 0.0f
 		|| stats.damage < 0.0f
 		|| stats.maxSpeed <= 0.0f
-		|| stats.turnSpeed < 0.0f
+		|| stats.baseTurnSpeed < 0.0f
 		|| stats.mass <= 0.0f
 		|| stats.score < 0
 		|| stats.killedScore < 0

@@ -136,7 +136,7 @@ void weapon::emplaceGenericMissile(GameContext &context, entt::entity entity, co
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
 	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	emplaceMissileDeathEffects(context, bulletTemplate, cfg, radius, instantDamage);
-	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	context.templateReg.emplace<spaceship::Thruster>(bulletTemplate, spaceship::Thruster{0.0f, turnSpeed * mass});
 
 	if (float acceleration = cfg.getFloat("acceleration", 0.0f); acceleration > 0.0f)
 		context.templateReg.emplace<physics::ScalarAcceleration>(bulletTemplate, physics::ScalarAcceleration{acceleration});
@@ -188,7 +188,7 @@ void weapon::emplaceWeaponMissileBasic(GameContext &context, entt::entity entity
 	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	emplaceMissileDeathEffects(context, bulletTemplate, cfg, radius, instantDamage);
 	context.templateReg.emplace<physics::ScalarAcceleration>(bulletTemplate, physics::ScalarAcceleration{acceleration});
-	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	context.templateReg.emplace<spaceship::Thruster>(bulletTemplate, spaceship::Thruster{0.0f, turnSpeed * mass});
 
 	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread);
@@ -234,7 +234,7 @@ void weapon::emplaceWeaponMissileSwarm(GameContext &context, entt::entity entity
 		radius,
 		getDefaultInstantDamage(globalCfg, cfg, 0.0f)
 	);
-	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	context.templateReg.emplace<spaceship::Thruster>(bulletTemplate, spaceship::Thruster{0.0f, turnSpeed * mass});
 	context.templateReg.emplace_or_replace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{baseLifespan * lifespanMultiplier});
 
 	weapon::Weapon weapon{bulletTemplate};
@@ -274,7 +274,7 @@ void weapon::emplaceWeaponMissileTorpedo(GameContext &context, entt::entity enti
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
 	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	emplaceMissileDeathEffects(context, bulletTemplate, cfg, radius, instantDamage);
-	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	context.templateReg.emplace<spaceship::Thruster>(bulletTemplate, spaceship::Thruster{0.0f, turnSpeed * mass});
 
 	weapon::Weapon weapon{bulletTemplate};
 	weapon.bulletData.spreadSin = std::sin(baseSpread);
@@ -313,7 +313,7 @@ void weapon::emplaceWeaponMissileNuke(GameContext &context, entt::entity entity,
 	entt::entity bulletTemplate = createMissileTemplate(context, cfg, radius, mass);
 	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	emplaceMissileDeathEffects(context, bulletTemplate, cfg, radius, instantDamage, NUKE_EXPLOSION_COLOR);
-	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	context.templateReg.emplace<spaceship::Thruster>(bulletTemplate, spaceship::Thruster{0.0f, turnSpeed * mass});
 	context.templateReg.remove<lifetime::Lifespan>(bulletTemplate);
 	context.templateReg.emplace<combat::DelayedDamage>(bulletTemplate, combat::DelayedDamage{delayedDamageTime, delayedDamage});
 
@@ -391,7 +391,7 @@ void weapon::emplaceWeaponMissileFlares(GameContext &context, entt::entity entit
 	context.templateReg.emplace<combat::HP>(bulletTemplate, combat::HP{hp});
 	context.templateReg.emplace<combat::tag::Targetable>(bulletTemplate);
 	context.templateReg.emplace<combat::tag::NoHudArrow>(bulletTemplate);
-	context.templateReg.emplace<spaceship::TurnSpeed>(bulletTemplate, spaceship::TurnSpeed{turnSpeed});
+	context.templateReg.emplace<spaceship::Thruster>(bulletTemplate, spaceship::Thruster{0.0f, turnSpeed * mass});
 	context.templateReg.emplace_or_replace<lifetime::Lifespan>(bulletTemplate, lifetime::Lifespan{baseLifespan * lifespanMultiplier});
 
 	weapon::Weapon weapon{bulletTemplate};

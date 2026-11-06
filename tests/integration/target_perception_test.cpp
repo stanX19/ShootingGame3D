@@ -215,7 +215,8 @@ TEST_CASE("AiMoveControl: Fallback to closest non-self battle arena when target 
 	context.registry.emplace<physics::Position>(ship, Vector3{0.0f, 0.0f, 0.0f});
 	context.registry.emplace<physics::Rotation>(ship, QuaternionIdentity());
 	context.registry.emplace<physics::Velocity>(ship, Vector3{0.0f, 0.0f, 10.0f});
-	context.registry.emplace<spaceship::TurnSpeed>(ship, 10.0f);
+	context.registry.emplace<physics::Mass>(ship, 100.0f);
+	context.registry.emplace<spaceship::Thruster>(ship, spaceship::Thruster{2000.0f, 1000.0f});
 	context.registry.emplace<spaceship::MaxSpeed>(ship, 50.0f);
 	context.registry.emplace<spaceship::MoveTarget>(ship, entt::null);
 	context.registry.emplace<spaceship::AIMoveControl>(ship, spaceship::AIMoveControl::Type::SPACESHIP);

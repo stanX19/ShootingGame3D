@@ -19,7 +19,8 @@ TEST_CASE("AiMoveControl: PURSUIT_AVOIDANCE maximizes firing window by throttlin
 	context.registry.emplace<physics::Position>(shipA, Vector3{0.0f, 0.0f, 0.0f});
 	context.registry.emplace<physics::Rotation>(shipA, QuaternionFromAxisAngle(Vector3{0.0f, 1.0f, 0.0f}, DEG2RAD * 90.0f));
 	context.registry.emplace<physics::Velocity>(shipA, Vector3{0.0f, 0.0f, 0.0f});
-	context.registry.emplace<spaceship::TurnSpeed>(shipA, 2.0f);
+	context.registry.emplace<physics::Mass>(shipA, 100.0f);
+	context.registry.emplace<spaceship::Thruster>(shipA, spaceship::Thruster{2000.0f, 200.0f});
 	context.registry.emplace<spaceship::MoveTarget>(shipA, target);
 	context.registry.emplace<spaceship::MaxSpeed>(shipA, 50.0f);
 	context.registry.emplace<collision::CollisionBody>(shipA, 2.0f);
@@ -30,7 +31,8 @@ TEST_CASE("AiMoveControl: PURSUIT_AVOIDANCE maximizes firing window by throttlin
 	context.registry.emplace<physics::Position>(shipB, Vector3{0.0f, 0.0f, 0.0f});
 	context.registry.emplace<physics::Rotation>(shipB, QuaternionIdentity());
 	context.registry.emplace<physics::Velocity>(shipB, Vector3{0.0f, 0.0f, 0.0f});
-	context.registry.emplace<spaceship::TurnSpeed>(shipB, 2.0f);
+	context.registry.emplace<physics::Mass>(shipB, 100.0f);
+	context.registry.emplace<spaceship::Thruster>(shipB, spaceship::Thruster{2000.0f, 200.0f});
 	context.registry.emplace<spaceship::MoveTarget>(shipB, target);
 	context.registry.emplace<spaceship::MaxSpeed>(shipB, 50.0f);
 	context.registry.emplace<collision::CollisionBody>(shipB, 2.0f);
@@ -70,7 +72,8 @@ TEST_CASE("AiMoveControl: PURSUIT_AVOIDANCE matches speed at close range without
 	context.registry.emplace<physics::Position>(pursuer, Vector3{0.0f, 0.0f, 0.0f});
 	context.registry.emplace<physics::Rotation>(pursuer, QuaternionIdentity());
 	context.registry.emplace<physics::Velocity>(pursuer, Vector3{0.0f, 0.0f, 30.0f});
-	context.registry.emplace<spaceship::TurnSpeed>(pursuer, 2.0f);
+	context.registry.emplace<physics::Mass>(pursuer, 100.0f);
+	context.registry.emplace<spaceship::Thruster>(pursuer, spaceship::Thruster{2000.0f, 200.0f});
 	context.registry.emplace<spaceship::MoveTarget>(pursuer, target);
 	context.registry.emplace<spaceship::MaxSpeed>(pursuer, 50.0f);
 	context.registry.emplace<collision::CollisionBody>(pursuer, 2.0f);
@@ -108,7 +111,8 @@ TEST_CASE("AiMoveControl: PURSUIT_AVOIDANCE executes lateral peel-off in head-on
 	context.registry.emplace<physics::Position>(pursuer, Vector3{0.0f, 0.0f, 0.0f});
 	context.registry.emplace<physics::Rotation>(pursuer, QuaternionIdentity());
 	context.registry.emplace<physics::Velocity>(pursuer, Vector3{1.0f, 0.0f, 30.0f});
-	context.registry.emplace<spaceship::TurnSpeed>(pursuer, 3.0f);
+	context.registry.emplace<physics::Mass>(pursuer, 100.0f);
+	context.registry.emplace<spaceship::Thruster>(pursuer, spaceship::Thruster{2000.0f, 300.0f});
 	context.registry.emplace<spaceship::MoveTarget>(pursuer, target);
 	context.registry.emplace<spaceship::MaxSpeed>(pursuer, 50.0f);
 	context.registry.emplace<collision::CollisionBody>(pursuer, 2.0f);
@@ -137,7 +141,8 @@ TEST_CASE("AiMoveControl: PURSUIT_AVOIDANCE brakes when target is stopped within
 	context.registry.emplace<physics::Position>(pursuer, Vector3{0.0f, 0.0f, 0.0f});
 	context.registry.emplace<physics::Rotation>(pursuer, QuaternionIdentity());
 	context.registry.emplace<physics::Velocity>(pursuer, Vector3{0.0f, 0.0f, 20.0f});
-	context.registry.emplace<spaceship::TurnSpeed>(pursuer, 2.0f);
+	context.registry.emplace<physics::Mass>(pursuer, 100.0f);
+	context.registry.emplace<spaceship::Thruster>(pursuer, spaceship::Thruster{2000.0f, 200.0f});
 	context.registry.emplace<spaceship::MoveTarget>(pursuer, target);
 	context.registry.emplace<spaceship::MaxSpeed>(pursuer, 50.0f);
 	context.registry.emplace<collision::CollisionBody>(pursuer, 2.0f);

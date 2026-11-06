@@ -116,8 +116,11 @@ void systems::WeaponShoot::shootBullets(GameContext &context, float dt)
 
 			float rad = 0.0f;
 			
-			if (context.registry.any_of<collision::CollisionBody>(entity))
-				rad = context.registry.get<collision::CollisionBody>(entity).radius + context.templateReg.get<collision::CollisionBody>(weapon.bulletTemplate).radius + 1.0f;
+			if (const auto *colBody = context.registry.try_get<collision::CollisionBody>(entity)) {
+				const auto *bulletCol = context.templateReg.try_get<collision::CollisionBody>(weapon.bulletTemplate);
+				const float bulletRad = (bulletCol != nullptr) ? bulletCol->radius : 0.0f;
+				rad = colBody->radius + bulletRad + 1.0f;
+			}
 
 			const entt::entity bullet = entt_utils::cloneEntity(context.templateReg, weapon.bulletTemplate, context.registry);
 			const Vector3 muzzlePos = pos + dir * (rad + 0.1f);

@@ -9,8 +9,9 @@ namespace spaceship {
 		float value;
 	};
 
-	struct TurnSpeed {
-		float value;
+	struct Thruster {
+		float forwardForce = 0.0f;
+		float torqueForce = 0.0f;
 	};
 
 	struct TargetVelocity {

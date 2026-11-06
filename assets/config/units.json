@@ -87,7 +87,7 @@
 				"shieldRegen": 100.0,
 				"damage": 50.0,
 				"maxSpeed": 135.0,
-				"turnSpeed": 4.2,
+				"baseTurnSpeed": 4.2,
 				"mass": 100000.0,
 				"score": 0,
 				"killedScore": 500
@@ -108,7 +108,7 @@
 				"shieldRegen": 25.0,
 				"damage": 50.0,
 				"maxSpeed": 85.0,
-				"turnSpeed": 2.5,
+				"baseTurnSpeed": 2.5,
 				"mass": 100000.0,
 				"score": 0,
 				"killedScore": 1000
@@ -129,7 +129,7 @@
 				"shieldRegen": 25.0,
 				"damage": 50.0,
 				"maxSpeed": 100.0,
-				"turnSpeed": 2.8,
+				"baseTurnSpeed": 2.8,
 				"mass": 100000.0,
 				"score": 0,
 				"killedScore": 800
@@ -150,7 +150,7 @@
 				"shieldRegen": 100.0,
 				"damage": 50.0,
 				"maxSpeed": 170.0,
-				"turnSpeed": 3.2,
+				"baseTurnSpeed": 3.2,
 				"mass": 100000.0,
 				"score": 0,
 				"killedScore": 1000
@@ -171,7 +171,7 @@
 				"shieldRegen": 25.0,
 				"damage": 50.0,
 				"maxSpeed": 70.0,
-				"turnSpeed": 1.2,
+				"baseTurnSpeed": 1.2,
 				"mass": 100000.0,
 				"score": 0,
 				"killedScore": 2000
@@ -192,7 +192,7 @@
 				"shieldRegen": 50.0,
 				"damage": 50.0,
 				"maxSpeed": 135.0,
-				"turnSpeed": 2.2,
+				"baseTurnSpeed": 2.2,
 				"mass": 100000.0,
 				"score": 0,
 				"killedScore": 1200
@@ -213,7 +213,7 @@
 				"shieldRegen": 25.0,
 				"damage": 50.0,
 				"maxSpeed": 25.0,
-				"turnSpeed": 0.5,
+				"baseTurnSpeed": 0.5,
 				"mass": 100000.0,
 				"score": 0,
 				"killedScore": 5000
@@ -234,7 +234,7 @@
 				"shieldRegen": 25.0,
 				"damage": 50.0,
 				"maxSpeed": 35.0,
-				"turnSpeed": 0.8,
+				"baseTurnSpeed": 0.8,
 				"mass": 100000.0,
 				"score": 0,
 				"killedScore": 3000

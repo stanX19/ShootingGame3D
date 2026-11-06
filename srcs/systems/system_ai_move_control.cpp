@@ -409,7 +409,12 @@ static void executeAiMovement(
 
 	if (maxSpeedPtr != nullptr) {
 		const float speed = Vector3Length(vel);
-		const float newSpeed = Clamp(speed + Clamp(result.targetSpeed - speed, -20.0f * dt, 20.0f * dt), 0.0f, maxSpeed);
+		const auto [thrusterPtr, massPtr] = context.registry.try_get<spaceship::Thruster, physics::Mass>(entity);
+		const float accel = (thrusterPtr != nullptr && massPtr != nullptr && massPtr->value > 0.001f)
+			? (thrusterPtr->forwardForce / massPtr->value)
+			: 40.0f;
+		const float maxSpeedChange = accel * dt;
+		const float newSpeed = Clamp(speed + Clamp(result.targetSpeed - speed, -maxSpeedChange, maxSpeedChange), 0.0f, maxSpeed);
 		auto &tVel = context.registry.get_or_emplace<spaceship::TargetVelocity>(entity);
 		tVel.value = getForwardVector(rot) * newSpeed;
 	}
@@ -423,9 +428,9 @@ void systems::AiMoveControl::update(GameContext &context, float dt)
 	s_obstacleCache.clear();
 	collectObstacles(context, s_obstacleCache);
 
-	auto view = context.registry.view<const physics::Position, const physics::Rotation, const physics::Velocity, const spaceship::TurnSpeed, const spaceship::MoveTarget, const spaceship::AIMoveControl>();
+	auto view = context.registry.view<const physics::Position, const physics::Rotation, const physics::Velocity, const spaceship::Thruster, const physics::Mass, const spaceship::MoveTarget, const spaceship::AIMoveControl>();
 
-	for (auto [entity, position, rotation, velocity, turnSpeed, target, aiControl] : view.each())
+	for (auto [entity, position, rotation, velocity, thruster, mass, target, aiControl] : view.each())
 	{
 		if (context.registry.all_of<warp::Warp>(entity)) {
 			continue;

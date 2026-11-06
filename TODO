@@ -15,12 +15,6 @@
 	- example mothership limit to type X, where X only has light weapon mounts
 	- example elite have better weapon mount
 	- example 2 mount only for missile, 2 mount for gun for heavy quad
-45. Thruster{forwardForce, torqueForce} component
-	- the force is total force of all thrusters on ship
-	- forwardForce works on displacement
-	- torqueForce works on rotation
-	- when ship move, it accelerate with force / mass instead
-	- when ship turns, its max turn scales with torqueForce / mass
 46. after [45], add mass to weapons json
 	- not a component but a calculation attribute on ship spawn that adds to their mass
 	- weapons slow down ships; for balancing
@@ -34,3 +28,4 @@
 	- extract from player move control
 	- all spaceship can trigger
 	- trail become green when hyper speed
+50. weapon balancing, now sniper too weak

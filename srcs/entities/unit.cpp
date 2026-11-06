@@ -156,8 +156,11 @@ SpawnedUnit spawnConfiguredUnit(
 	context.registry.emplace<combat::EnergyShieldRegen>(entity, stats.shieldRegen);
 	context.registry.emplace<combat::Damage>(entity, stats.damage);
 	context.registry.emplace<spaceship::MaxSpeed>(entity, stats.maxSpeed);
-	context.registry.emplace<spaceship::TurnSpeed>(entity, stats.turnSpeed);
 	context.registry.emplace<physics::Mass>(entity, stats.mass);
+	const float baseAccel = stats.maxSpeed * 0.5f;
+	const float forwardForce = baseAccel * stats.mass;
+	const float torqueForce = stats.baseTurnSpeed * stats.mass;
+	context.registry.emplace<spaceship::Thruster>(entity, spaceship::Thruster{forwardForce, torqueForce});
 	context.registry.emplace<score::Score>(entity, stats.score);
 	context.registry.emplace<score::KilledScore>(entity, stats.killedScore);
 	context.registry.emplace<effect::ExplodeOnDeath>(

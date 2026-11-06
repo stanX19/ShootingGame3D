@@ -22,7 +22,7 @@ public:
 		float shieldRegen = 0.0f;
 		float damage = 0.0f;
 		float maxSpeed = 0.0f;
-		float turnSpeed = 0.0f;
+		float baseTurnSpeed = 0.0f;
 		float mass = 1.0f;
 		int score = 0;
 		int killedScore = 0;

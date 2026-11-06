@@ -37,7 +37,7 @@ void weapon::utils::assureBulletTypes(entt::registry &registry) {
 		spaceship::AIMoveControl,
 		weapon::tag::Missile,
 		physics::Mass,
-		spaceship::TurnSpeed,
+		spaceship::Thruster,
 		physics::ScalarAcceleration,
 		combat::DelayedDamage,
 		combat::tag::Targetable,

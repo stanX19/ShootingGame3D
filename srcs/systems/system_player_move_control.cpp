@@ -71,8 +71,8 @@ namespace {
 		};
 	}
 
-	float calculateTurnSpeed(GameContext &context, float speed, spaceship::TurnSpeed &turnSpeed, float dt) {
-		float turnSpeedDt = turnSpeed.value / (1.0f + speed / 100.0f) * dt;
+	float calculateTurnSpeed(GameContext &context, float speed, float maxTurnRate, float dt) {
+		float turnSpeedDt = maxTurnRate / (1.0f + speed / 100.0f) * dt;
 		camera::UnitCamera *unitCamera = context.registry.try_get<camera::UnitCamera>(context.currentPlayer);
 		if (unitCamera && unitCamera->isAiming) {
 			turnSpeedDt *= 0.075f;
@@ -159,7 +159,7 @@ namespace {
 
 void systems::PlayerMoveControl::update(GameContext &context, float dt)
 {
-	if (!context.registry.all_of<physics::Rotation, physics::Velocity, spaceship::MaxSpeed, spaceship::TurnSpeed>(context.currentPlayer))
+	if (!context.registry.all_of<physics::Rotation, physics::Velocity, spaceship::MaxSpeed, spaceship::Thruster, physics::Mass>(context.currentPlayer))
 		return ;
 
 	if (context.registry.all_of<warp::Warp>(context.currentPlayer)) {
@@ -169,12 +169,15 @@ void systems::PlayerMoveControl::update(GameContext &context, float dt)
 	physics::Rotation &rotation = context.registry.get<physics::Rotation>(context.currentPlayer);
 	physics::Velocity &velocity = context.registry.get<physics::Velocity>(context.currentPlayer);
 	spaceship::MaxSpeed &maxSpeed = context.registry.get<spaceship::MaxSpeed>(context.currentPlayer);
-	spaceship::TurnSpeed &turnSpeed = context.registry.get<spaceship::TurnSpeed>(context.currentPlayer);
+	const spaceship::Thruster &thruster = context.registry.get<spaceship::Thruster>(context.currentPlayer);
+	const physics::Mass &mass = context.registry.get<physics::Mass>(context.currentPlayer);
 
 	Vector3 vel = velocity.value;
 	float speed = Vector3Length(vel);  // current speed
 
-	float turnSpeedDt = calculateTurnSpeed(context, speed, turnSpeed, dt);
+	const float invMass = (mass.value > 0.001f) ? (1.0f / mass.value) : 0.0f;
+	const float maxTurnRate = thruster.torqueForce * invMass;
+	float turnSpeedDt = calculateTurnSpeed(context, speed, maxTurnRate, dt);
 	Quaternion newRotation = rotation.value;
 	Vector3 fowardVector = getForwardVector(rotation);
 	Vector3 upVector = getUpVector(rotation);
@@ -205,8 +208,7 @@ void systems::PlayerMoveControl::update(GameContext &context, float dt)
 	if (IsKeyDown(KEY_D))
 		newRotation = rotateAroundAxis(newRotation, fowardVector, turnSpeedDt);
 	
-	// TODO: change to engine thrust component
-	float accel = 40.0f;
+	float accel = thruster.forwardForce * invMass;
 	if ((IsKeyDown(KEY_LEFT_SHIFT) || IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
 	&& m_boostCooldown <= 0) {
 		m_boostDuration = 0.5f;
@@ -242,7 +244,7 @@ void systems::PlayerMoveControl::update(GameContext &context, float dt)
 	// tVel.value = getForwardVector(newRotation) * (Vector3Length(tVel.value) + speedChange);
 	Vector3 newForward = getForwardVector(newRotation);
 	// float newSpeed = Vector3DotProduct(velocity.value, newForward) + speedChange;
-	float newSpeed = speed + speedChange;
+	float newSpeed = std::max(0.0f, speed + speedChange);
 	tVel.value = newForward * newSpeed;
 	tRot.value = newRotation;
 }
