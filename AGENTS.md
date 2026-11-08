@@ -67,6 +67,10 @@ For ECS component domains, contracts, and tag conventions, read [docs/components
   * good: clearly consider available options before choosing the approach
   * bad: Renderer manually reading from hudManager every frame, coupling Renderer to hudManager
   * good: Renderer does not know hudManager, main calls hudManager.getRenderingCamera() and passes Camera3D to renderer every round  instead, achieving minimal coupling
+  * bad: Hardcoding fallback values or ternaries in C++ when another .hpp/.cpp/.json already defines them
+    `const std::string fallback = (condition == 1) ? "A" : "B";`
+  * good: Single source of truth, registry exposes query APIs, caller uses api-driven resolution
+    `const std::string fallback = xxx.getDefaultFallbackValue(condition);`
 
 ## C++ and ECS Rules
 
@@ -85,6 +89,7 @@ For ECS component domains, contracts, and tag conventions, read [docs/components
 - **Component Cleanliness:** Component structs contain pure ECS data. Nest component-specific helper/POV structs inside the parent component struct. See [docs/components.md](docs/components.md) for canonical domain conventions.
 - **Function Cleaness** Anything more than 2 indentation from the parent function should be factored out into its subfunction. NEVER create hell of nested indent! A function should never be more than 50 lines.
 - **Strict Prohibition of `using` Keyword:** Using "using" keyword is strictly prohibited no matter context (no `using namespace`, no type aliases via `using`, no convenience imports). Always explicitly qualify types and namespaces at call sites (e.g., `identity::Name`, `combat::HP`, `weapon::tag::Bullet`).
+- **No Hardcoded Config Data / Single Source of Truth:** Never hardcode IDs, names, categories, tuning values, or fallback options in C++ logic when they are defined in or derivable from JSON configuration. Just ask this simple question: What if I add/delete/redesign all values in json for customization? If I need to modify the c++ code, its hardcoded!
 
 ### C++ Foundations
 - **`const`-Correctness:** Default to `const` on variables, parameters, and return types. Always add `const` until you cannot (documents intent and catches accidental writes at compile time). Mark all non-mutating member functions (especially accessors) `const`. If unsure, add `const` first and correct it only when compiler complains.
