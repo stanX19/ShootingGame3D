@@ -27,8 +27,6 @@ public:
     void selectTurretWeapon(std::size_t index, const std::string &weaponId);
     void selectSpecialWeapon(const std::string &weaponId);
     const std::vector<std::string>& getAvailableShipIds() const;
-    const std::vector<std::string>& getAvailableStandardWeapons() const;
-    const std::vector<std::string>& getAvailableSpecialWeapons() const;
     std::size_t selectedMountCount() const;
 
 private:
@@ -52,9 +50,8 @@ private:
         float panelX,
         float statsY
     ) const;
+    std::string mountCategory(std::size_t index) const;
 
-    std::vector<std::string> m_standardWeapons;
-    std::vector<std::string> m_specialWeapons;
     std::vector<ui::TextButtonWidget> m_turretButtons;
     ui::ScrollableListWidget m_turretList;
     std::vector<std::string> m_shipIds;

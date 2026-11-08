@@ -91,6 +91,7 @@ SpaceshipConfig::Mount SpaceshipConfig::parseMount(
 
 	Mount mount;
 	mount.diagnosticId = id.get<std::string>();
+	mount.category = value.value("category", "light");
 	mount.position = parseVector(
 		required(value, "position", path),
 		std::string(path) + ".position"

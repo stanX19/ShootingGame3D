@@ -10,11 +10,6 @@
 40. missile lock dont simply change target
 41. scout missile: flares like, has radar, lifetime = cd time / 2
 42. central beacon: targetable in center of arena, no hp, for guidance only
-44. different weapon classes for diff mounts instead of normal and special
-	- for balancing
-	- example mothership limit to type X, where X only has light weapon mounts
-	- example elite have better weapon mount
-	- example 2 mount only for missile, 2 mount for gun for heavy quad
 46. after [45], add mass to weapons json
 	- not a component but a calculation attribute on ship spawn that adds to their mass
 	- weapons slow down ships; for balancing

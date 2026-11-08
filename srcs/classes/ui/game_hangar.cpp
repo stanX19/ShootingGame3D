@@ -73,8 +73,6 @@ GameHangar::GameHangar(GameContext &context)
 	m_shipButton("SELECT SHIP", Rectangle{0.0f, 0.0f, 0.0f, 0.0f}, SKYBLUE, 20),
 	m_backButton("BACK TO MENU", Rectangle{0.0f, 0.0f, 0.0f, 0.0f}, GRAY, 20)
 {
-	m_standardWeapons = context.weaponRegistry.getStandardWeaponIds();
-	m_specialWeapons = context.weaponRegistry.getSpecialWeaponIds();
 	m_shipIds = context.config.units().ids();
 	if (m_shipIds.empty())
 		throw std::runtime_error("HANGAR: no unit definitions are available");
@@ -182,6 +180,9 @@ void GameHangar::selectTurretWeapon(std::size_t index, const std::string &weapon
 {
 	if (index >= m_context.config.loadout.turretWeapons.size())
 		return;
+	const std::string cat = mountCategory(index);
+	if (!m_context.weaponRegistry.isMountCompatible(cat, weaponId))
+		return;
 	std::vector<std::string> updated = m_context.config.loadout.turretWeapons;
 	updated[index] = weaponId;
 	m_context.config.setStringArray("loadout.turretWeapons", updated);
@@ -190,6 +191,8 @@ void GameHangar::selectTurretWeapon(std::size_t index, const std::string &weapon
 
 void GameHangar::selectSpecialWeapon(const std::string &weaponId)
 {
+	if (!m_context.weaponRegistry.isMountCompatible("special", weaponId))
+		return;
 	m_context.config.setString("loadout.specialWeapon", weaponId);
 	spawnPreviewShip();
 }
@@ -197,16 +200,6 @@ void GameHangar::selectSpecialWeapon(const std::string &weaponId)
 const std::vector<std::string>& GameHangar::getAvailableShipIds() const
 {
 	return m_shipIds;
-}
-
-const std::vector<std::string>& GameHangar::getAvailableStandardWeapons() const
-{
-	return m_standardWeapons;
-}
-
-const std::vector<std::string>& GameHangar::getAvailableSpecialWeapons() const
-{
-	return m_specialWeapons;
 }
 
 void GameHangar::onEnter()
@@ -264,13 +257,24 @@ void GameHangar::cycleWeapon(const std::string &path, std::string &currentWeapon
 	spawnPreviewShip();
 }
 
+std::string GameHangar::mountCategory(std::size_t index) const
+{
+	const auto &definition = m_context.config.units().get(m_selectedShipId);
+	const auto &mounts = m_context.config.spaceship().get(definition.spaceshipReference).mounts;
+	if (index >= mounts.size())
+		return "light";
+	return mounts[index].category;
+}
+
 void GameHangar::cycleTurretWeapon(std::size_t index)
 {
 	if (index >= m_context.config.loadout.turretWeapons.size())
 		return;
+	const std::string cat = mountCategory(index);
+	const auto options = m_context.weaponRegistry.getCompatibleWeaponIds(cat);
 	const std::string newWeapon = nextWeaponId(
 		m_context.config.loadout.turretWeapons[index],
-		m_standardWeapons);
+		options);
 	if (newWeapon.empty())
 		return;
 	std::vector<std::string> updated = m_context.config.loadout.turretWeapons;
@@ -300,18 +304,32 @@ void GameHangar::prepareTurretButton(
 	const auto *weapon = m_context.weaponRegistry.getWeaponData(currentId);
 	if (weapon != nullptr)
 		name = weapon->name;
+
+	std::string cat = mountCategory(index);
+	if (!cat.empty())
+		cat[0] = static_cast<char>(std::toupper(cat[0]));
+
 	m_turretButtons[index].setBounds(bounds);
 	m_turretButtons[index].setText(
-		"Weapon " + std::to_string(index + 1) + ": " + name);
+		"[" + std::to_string(index + 1) + "] [" + cat + "]: " + name);
 }
 
 void GameHangar::resetShipLoadout()
 {
-	const std::size_t mountCount = selectedMountCount();
-	m_context.config.setStringArray(
-		"loadout.turretWeapons",
-		std::vector<std::string>(mountCount, "basic"));
-	m_context.config.setString("loadout.specialWeapon", "missileBasic");
+	const auto &definition = m_context.config.units().get(m_selectedShipId);
+	const auto &mounts = m_context.config.spaceship().get(definition.spaceshipReference).mounts;
+	const std::size_t mountCount = mounts.size();
+
+	std::vector<std::string> defaultWeapons(mountCount);
+	for (std::size_t i = 0; i < mountCount; ++i) {
+		defaultWeapons[i] = m_context.weaponRegistry.getDefaultWeaponIdForMount(mounts[i].category);
+	}
+
+	m_context.config.setStringArray("loadout.turretWeapons", defaultWeapons);
+	m_context.config.setString(
+		"loadout.specialWeapon",
+		m_context.weaponRegistry.getDefaultWeaponIdForMount("special")
+	);
 	m_turretButtons.resize(mountCount);
 	m_turretList.resetScroll();
 }
@@ -429,7 +447,7 @@ void GameHangar::drawUI()
 			cycleWeapon(
 				"loadout.specialWeapon",
 				m_context.config.loadout.specialWeapon,
-				m_specialWeapons);
+				m_context.weaponRegistry.getCompatibleWeaponIds("special"));
 		},
 		{leftPaneX, leftPaneTop, leftPaneWidth, 50});
 

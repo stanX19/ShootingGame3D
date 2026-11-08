@@ -2,7 +2,9 @@
 #include "weapons.hpp"
 #include "basic_utils.hpp"
 #include "components/render.hpp"
+#include <algorithm>
 #include <iostream>
+#include <stdexcept>
 #include <vector>
 
 namespace weapon
@@ -86,11 +88,13 @@ namespace weapon
 			const std::string templateType = resolved.value("template", "bullet");
 			const std::string name = resolved.value("name", key);
 			const bool isSpecial = resolved.value("isSpecial", false);
+			const std::string category = resolved.value("category", isSpecial ? "special" : "light");
 
 			WeaponData data{
 				key,
 				name,
 				templateType,
+				category,
 				isSpecial,
 				[resolved](GameContext &context, entt::entity entity, const GameConfig &) {
 					emplaceConfiguredWeapon(context, entity, resolved);
@@ -115,12 +119,12 @@ namespace weapon
 		return ids;
 	}
 
-	std::vector<std::string> WeaponRegistry::getSpecialWeaponIds() const
+	std::vector<std::string> WeaponRegistry::getWeaponIdsByCategory(const std::string &category) const
 	{
 		std::vector<std::string> ids;
 		for (const auto &[id, data] : m_allWeapons)
 		{
-			if (data.isSpecial)
+			if (data.category == category)
 			{
 				ids.push_back(id);
 			}
@@ -128,12 +132,40 @@ namespace weapon
 		return ids;
 	}
 
-	std::vector<std::string> WeaponRegistry::getStandardWeaponIds() const
+	std::vector<std::string> WeaponRegistry::getCategories() const
+	{
+		std::vector<std::string> categories;
+		for (const auto &[id, data] : m_allWeapons)
+		{
+			if (std::find(categories.begin(), categories.end(), data.category) == categories.end())
+			{
+				categories.push_back(data.category);
+			}
+		}
+		return categories;
+	}
+
+	bool WeaponRegistry::isMountCompatible(const std::string &mountCategory, const std::string &weaponId) const
+	{
+		const auto *data = getWeaponData(weaponId);
+		if (data == nullptr)
+			return false;
+
+		if (mountCategory == data->category)
+			return true;
+
+		if (mountCategory == "special" && data->category == "missile")
+			return true;
+
+		return false;
+	}
+
+	std::vector<std::string> WeaponRegistry::getCompatibleWeaponIds(const std::string &mountCategory) const
 	{
 		std::vector<std::string> ids;
 		for (const auto &[id, data] : m_allWeapons)
 		{
-			if (!data.isSpecial)
+			if (isMountCompatible(mountCategory, id))
 			{
 				ids.push_back(id);
 			}
@@ -141,68 +173,27 @@ namespace weapon
 		return ids;
 	}
 
-	std::string WeaponRegistry::getRandomWeaponId(bool special, int value) const
+	std::string WeaponRegistry::getDefaultWeaponIdForMount(const std::string &mountCategory) const
 	{
-		std::size_t matchingCount = 0;
-		for (const auto &[id, data] : m_allWeapons)
+		const auto options = getCompatibleWeaponIds(mountCategory);
+		if (options.empty())
 		{
-			if (data.isSpecial == special)
-				++matchingCount;
+			throw std::invalid_argument("WEAPON: no compatible weapons configured for mount category '" + mountCategory + "'");
 		}
-		if (matchingCount == 0)
+		return options.front();
+	}
+
+	std::string WeaponRegistry::getRandomWeaponIdForMount(const std::string &mountCategory, int value) const
+	{
+		const auto compatible = getCompatibleWeaponIds(mountCategory);
+		if (compatible.empty())
 			return {};
 
-		const long long nonNegativeValue = value < 0
+		const long long nonNegative = value < 0
 			? -static_cast<long long>(value)
 			: static_cast<long long>(value);
-		const std::size_t selectedIndex =
-			static_cast<std::size_t>(nonNegativeValue) % matchingCount;
-		std::size_t currentIndex = 0;
-		for (const auto &[id, data] : m_allWeapons)
-		{
-			if (data.isSpecial != special)
-				continue;
-			if (currentIndex == selectedIndex)
-				return id;
-			++currentIndex;
-		}
-		return {};
-	}
-
-	std::string WeaponRegistry::getRandomSpecialWeaponId(int value) const
-	{
-		return getRandomWeaponId(true, value);
-	}
-
-	std::string WeaponRegistry::getRandomStandardWeaponId(int value) const
-	{
-		return getRandomWeaponId(false, value);
-	}
-
-	void WeaponRegistry::emplaceRandomWeapon(GameContext &context, entt::entity entity) const
-	{
-		emplaceRandomWeapon(context, entity, GetRandomValue(0, 100000));
-	}
-
-	void WeaponRegistry::emplaceRandomWeapon(GameContext &context, entt::entity entity, int value) const
-	{
-		const std::string chosenId = getRandomStandardWeaponId(value);
-		if (chosenId.empty())
-			return;
-		emplaceWeaponById(context, entity, chosenId);
-	}
-
-	void WeaponRegistry::emplaceRandomSpecialWeapon(GameContext &context, entt::entity entity) const
-	{
-		emplaceRandomSpecialWeapon(context, entity, GetRandomValue(0, 100000));
-	}
-
-	void WeaponRegistry::emplaceRandomSpecialWeapon(GameContext &context, entt::entity entity, int value) const
-	{
-		const std::string chosenId = getRandomSpecialWeaponId(value);
-		if (chosenId.empty())
-			return;
-		emplaceWeaponById(context, entity, chosenId);
+		const std::size_t index = static_cast<std::size_t>(nonNegative) % compatible.size();
+		return compatible[index];
 	}
 
 	bool WeaponRegistry::hasWeapon(const std::string& id) const

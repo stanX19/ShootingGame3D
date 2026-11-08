@@ -22,6 +22,7 @@ public:
 
 	struct Mount {
 		std::string diagnosticId;
+		std::string category = "light";
 		Vector3 position{};
 		Vector3 forward{0.0f, 0.0f, 1.0f};
 		Vector3 supportRoot{};

@@ -26,43 +26,41 @@ bool isKnownWeapon(const GameContext& context, std::string_view id) {
 	return !id.empty() && context.weaponRegistry.hasWeapon(std::string(id));
 }
 
-std::size_t mountCount(
-	const GameContext& context,
-	std::string_view unitId
-) {
-	const auto& definition = context.config.units().get(unitId);
-	return context.config.spaceship().get(
-		definition.spaceshipReference
-	).mounts.size();
-}
-
 std::vector<std::string> randomTurretLoadout(
 	const GameContext& context,
 	std::string_view unitId,
 	int seed
 ) {
-	return std::vector<std::string>(
-		mountCount(context, unitId),
-		context.weaponRegistry.getRandomStandardWeaponId(seed)
-	);
+	const auto& definition = context.config.units().get(unitId);
+	const auto& mounts = context.config.spaceship().get(definition.spaceshipReference).mounts;
+	std::vector<std::string> loadout(mounts.size());
+	for (std::size_t i = 0; i < mounts.size(); ++i) {
+		loadout[i] = context.weaponRegistry.getRandomWeaponIdForMount(
+			mounts[i].category,
+			seed + static_cast<int>(i) * 17
+		);
+	}
+	return loadout;
 }
 
 std::string resolveWeaponId(
 	const GameContext& context,
 	std::string_view unitId,
 	std::string_view slotType,
+	std::string_view mountCategory,
 	std::size_t slotIndex,
 	const std::string& requestedId,
 	std::string_view fallbackId
 ) {
 	if (requestedId.empty())
 		return {};
-	if (isKnownWeapon(context, requestedId))
+	if (isKnownWeapon(context, requestedId)
+		&& context.weaponRegistry.isMountCompatible(std::string(mountCategory), requestedId))
 		return requestedId;
 
-	std::cerr << "UNIT: unknown " << slotType << " weapon '"
-		<< requestedId << "' for " << unitId << "[" << slotIndex
-		<< "]; using '" << fallbackId << "' instead\n";
+	std::cerr << "UNIT: incompatible or unknown " << slotType << " weapon '"
+		<< requestedId << "' (requires " << mountCategory << ") for " << unitId << "[" << slotIndex
+		<< "]; falling back to '" << fallbackId << "' instead\n";
 	if (!isKnownWeapon(context, fallbackId)) {
 		std::cerr << "UNIT: fallback weapon '" << fallbackId
 			<< "' is unavailable; leaving " << unitId << "[" << slotIndex
@@ -180,17 +178,23 @@ SpawnedUnit spawnConfiguredUnit(
 	context.registry.emplace<combat::Radar>(entity, static_cast<float>(context.config.COMBAT_DIST));
 	context.registry.emplace<combat::Perception>(entity);
 
+	const auto& spaceshipDef = context.config.spaceship().get(definition.spaceshipReference);
 	for (std::size_t index = 0;
 		index < params.loadout.turretWeapons.size()
 		&& index < assembly.turrets.size();
 		++index) {
+		const std::string& mountCategory = (index < spaceshipDef.mounts.size())
+			? spaceshipDef.mounts[index].category
+			: "light";
+		const std::string fallbackId = context.weaponRegistry.getDefaultWeaponIdForMount(mountCategory);
 		const std::string weaponId = resolveWeaponId(
 			context,
 			unitId,
 			"turret",
+			mountCategory,
 			index,
 			params.loadout.turretWeapons[index],
-			"basic"
+			fallbackId
 		);
 		if (weaponId.empty())
 			continue;
@@ -200,13 +204,15 @@ SpawnedUnit spawnConfiguredUnit(
 			weaponId
 		);
 	}
+	const std::string defaultSpecialId = context.weaponRegistry.getDefaultWeaponIdForMount("special");
 	const std::string specialWeaponId = resolveWeaponId(
 		context,
 		unitId,
 		"special",
+		"special",
 		0,
 		params.loadout.specialWeapon,
-		"missileBasic"
+		defaultSpecialId
 	);
 	if (!specialWeaponId.empty()) {
 		context.weaponRegistry.emplaceWeaponById(
@@ -271,7 +277,7 @@ entt::entity spawnEliteUnit(
 	const int seed = GetRandomValue(0, 1000);
 	unit::Loadout loadout;
 	loadout.turretWeapons = randomTurretLoadout(context, "elite", seed);
-	loadout.specialWeapon = context.weaponRegistry.getRandomSpecialWeaponId(seed);
+	loadout.specialWeapon = context.weaponRegistry.getRandomWeaponIdForMount("special", seed);
 	return spawnEnemyWithLoadout(
 		context,
 		"elite",
@@ -290,7 +296,7 @@ entt::entity spawnFastEliteUnit(
 	const int seed = GetRandomValue(0, 1000);
 	unit::Loadout loadout;
 	loadout.turretWeapons = randomTurretLoadout(context, "fastElite", seed);
-	loadout.specialWeapon = context.weaponRegistry.getRandomSpecialWeaponId(seed);
+	loadout.specialWeapon = context.weaponRegistry.getRandomWeaponIdForMount("special", seed);
 	return spawnEnemyWithLoadout(
 		context,
 		"fastElite",

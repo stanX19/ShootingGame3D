@@ -175,7 +175,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.6000000238418579,
           "supportHeight": 0.5,
-          "socketHeight": 0.2199999988079071
+          "socketHeight": 0.2199999988079071,
+          "category": "heavy"
         },
         {
           "id": "mount_1",
@@ -200,7 +201,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.6000000238418579,
           "supportHeight": 0.5,
-          "socketHeight": 0.2199999988079071
+          "socketHeight": 0.2199999988079071,
+          "category": "heavy"
         },
         {
           "id": "mount_2",
@@ -225,7 +227,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.6399999856948853,
           "supportHeight": 0.5,
-          "socketHeight": 0.2199999988079071
+          "socketHeight": 0.2199999988079071,
+          "category": "missile"
         },
         {
           "id": "mount_3",
@@ -250,7 +253,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.6399999856948853,
           "supportHeight": 0.5,
-          "socketHeight": 0.2199999988079071
+          "socketHeight": 0.2199999988079071,
+          "category": "missile"
         }
       ],
       "material": {
@@ -443,7 +447,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.6000000238418579,
           "supportHeight": 0.5,
-          "socketHeight": 0.18000000715255737
+          "socketHeight": 0.18000000715255737,
+          "category": "light"
         },
         {
           "id": "mount_1",
@@ -468,7 +473,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.6000000238418579,
           "supportHeight": 0.5,
-          "socketHeight": 0.18000000715255737
+          "socketHeight": 0.18000000715255737,
+          "category": "light"
         }
       ],
       "material": {
@@ -671,7 +677,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.6000000238418579,
           "supportHeight": 0.5,
-          "socketHeight": 0.2199999988079071
+          "socketHeight": 0.2199999988079071,
+          "category": "heavy"
         },
         {
           "id": "mount_1",
@@ -696,7 +703,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.6000000238418579,
           "supportHeight": 0.5,
-          "socketHeight": 0.2199999988079071
+          "socketHeight": 0.2199999988079071,
+          "category": "heavy"
         }
       ],
       "material": {
@@ -889,7 +897,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.6000000238418579,
           "supportHeight": 0.5,
-          "socketHeight": 0.18000000715255737
+          "socketHeight": 0.18000000715255737,
+          "category": "light"
         },
         {
           "id": "mount_1",
@@ -914,7 +923,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.6000000238418579,
           "supportHeight": 0.5,
-          "socketHeight": 0.18000000715255737
+          "socketHeight": 0.18000000715255737,
+          "category": "light"
         }
       ],
       "material": {
@@ -1452,7 +1462,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_1",
@@ -1477,7 +1488,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_2",
@@ -1502,7 +1514,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_3",
@@ -1527,7 +1540,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_4",
@@ -1552,7 +1566,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_5",
@@ -1577,7 +1592,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_6",
@@ -1602,7 +1618,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_7",
@@ -1627,7 +1644,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_8",
@@ -1652,7 +1670,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_9",
@@ -1677,7 +1696,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_10",
@@ -1702,7 +1722,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_11",
@@ -1727,7 +1748,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_12",
@@ -1752,7 +1774,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_13",
@@ -1777,7 +1800,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_14",
@@ -1802,7 +1826,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_15",
@@ -1827,7 +1852,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_16",
@@ -1852,7 +1878,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_17",
@@ -1877,7 +1904,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_18",
@@ -1902,7 +1930,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_19",
@@ -1927,7 +1956,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_20",
@@ -1952,7 +1982,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_21",
@@ -1977,7 +2008,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_22",
@@ -2002,7 +2034,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_23",
@@ -2027,7 +2060,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.5112561583518982
+          "socketHeight": 0.5112561583518982,
+          "category": "light"
         },
         {
           "id": "mount_24",
@@ -2052,7 +2086,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_25",
@@ -2077,7 +2112,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_26",
@@ -2102,7 +2138,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_27",
@@ -2127,7 +2164,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_28",
@@ -2152,7 +2190,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_29",
@@ -2177,7 +2216,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_30",
@@ -2202,7 +2242,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         },
         {
           "id": "mount_31",
@@ -2227,7 +2268,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 1.3395655155181885
+          "socketHeight": 1.3395655155181885,
+          "category": "light"
         }
       ],
       "material": {
@@ -2537,7 +2579,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.30000001192092896
+          "socketHeight": 0.30000001192092896,
+          "category": "heavy"
         },
         {
           "id": "mount_1",
@@ -2562,7 +2605,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.30000001192092896
+          "socketHeight": 0.30000001192092896,
+          "category": "heavy"
         },
         {
           "id": "mount_2",
@@ -2587,7 +2631,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.30000001192092896
+          "socketHeight": 0.30000001192092896,
+          "category": "heavy"
         },
         {
           "id": "mount_3",
@@ -2612,7 +2657,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.30000001192092896
+          "socketHeight": 0.30000001192092896,
+          "category": "heavy"
         },
         {
           "id": "mount_4",
@@ -2637,7 +2683,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.30000001192092896
+          "socketHeight": 0.30000001192092896,
+          "category": "light"
         },
         {
           "id": "mount_5",
@@ -2662,7 +2709,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.30000001192092896
+          "socketHeight": 0.30000001192092896,
+          "category": "light"
         },
         {
           "id": "mount_6",
@@ -2687,7 +2735,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.30000001192092896
+          "socketHeight": 0.30000001192092896,
+          "category": "light"
         },
         {
           "id": "mount_7",
@@ -2712,7 +2761,8 @@
           "barrelLength": 3.25,
           "supportWidth": 0.75,
           "supportHeight": 0.6000000238418579,
-          "socketHeight": 0.30000001192092896
+          "socketHeight": 0.30000001192092896,
+          "category": "light"
         }
       ],
       "material": {
@@ -2984,7 +3034,8 @@
           },
           "supportWidth": 0.6000000238418579,
           "traverseHalfAngleDegrees": 8.0,
-          "turretRadius": 0.25
+          "turretRadius": 0.25,
+          "category": "light"
         },
         {
           "barrelLength": 3.25,
@@ -3014,7 +3065,8 @@
           },
           "supportWidth": 0.6000000238418579,
           "traverseHalfAngleDegrees": 8.0,
-          "turretRadius": 0.25
+          "turretRadius": 0.25,
+          "category": "light"
         },
         {
           "barrelLength": 3.25,
@@ -3044,7 +3096,8 @@
           },
           "supportWidth": 0.6000000238418579,
           "traverseHalfAngleDegrees": 8.0,
-          "turretRadius": 0.25
+          "turretRadius": 0.25,
+          "category": "missile"
         },
         {
           "barrelLength": 3.25,
@@ -3074,7 +3127,8 @@
           },
           "supportWidth": 0.6000000238418579,
           "traverseHalfAngleDegrees": 8.0,
-          "turretRadius": 0.25
+          "turretRadius": 0.25,
+          "category": "missile"
         }
       ]
     },
@@ -3317,7 +3371,8 @@
           },
           "supportWidth": 0.6000000238418579,
           "traverseHalfAngleDegrees": 8.0,
-          "turretRadius": 0.25
+          "turretRadius": 0.25,
+          "category": "heavy"
         },
         {
           "barrelLength": 3.25,
@@ -3347,7 +3402,8 @@
           },
           "supportWidth": 0.6000000238418579,
           "traverseHalfAngleDegrees": 8.0,
-          "turretRadius": 0.25
+          "turretRadius": 0.25,
+          "category": "heavy"
         },
         {
           "barrelLength": 3.25,
@@ -3377,7 +3433,8 @@
           },
           "supportWidth": 0.6000000238418579,
           "traverseHalfAngleDegrees": 8.0,
-          "turretRadius": 0.25
+          "turretRadius": 0.25,
+          "category": "heavy"
         },
         {
           "barrelLength": 3.25,
@@ -3407,7 +3464,8 @@
           },
           "supportWidth": 0.6000000238418579,
           "traverseHalfAngleDegrees": 8.0,
-          "turretRadius": 0.25
+          "turretRadius": 0.25,
+          "category": "heavy"
         }
       ]
     }
