@@ -60,7 +60,8 @@ private:
         const nlohmann::json &templates,
         const nlohmann::json &weapons,
         std::unordered_set<std::string> &visited,
-        int depth
+        int depth,
+        const std::string &defaultTemplate = ""
     ) const;
 };
 

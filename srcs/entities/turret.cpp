@@ -118,36 +118,32 @@ namespace {
 	}
 }
 
-namespace turret {
-
-entt::entity spawnConfiguredTurret(
+entt::entity turret::spawnConfiguredTurret(
 	GameContext& context,
 	Color color,
 	entt::entity parent,
 	Vector3 relativePosition,
 	Quaternion relativeRotation,
 	float radius,
-	TurretControlMode controlMode
+	turret::TurretControlMode controlMode
 ) {
 	if (radius <= 0.0f)
 		throw std::invalid_argument("TURRET: radius must be positive");
-	entt::entity turretEntity = spawnBaseTurret(context, color, radius);
+	const entt::entity turretEntity = spawnBaseTurret(context, color, radius);
 	linkWithParent(context, turretEntity, parent, relativePosition);
 	context.registry.get<anchor::RotationAnchor>(turretEntity).relrot = relativeRotation;
 	addControlTags(context, turretEntity, controlMode);
 	return turretEntity;
 }
 
-} // namespace turret
-
-entt::entity spawnUnlinkedAutoTurret(GameContext& context, Color color) {
-	entt::entity turretEntity = spawnBaseTurret(context, color, 0.25f);
+entt::entity turret::spawnUnlinkedAutoTurret(GameContext& context, Color color) {
+	const entt::entity turretEntity = spawnBaseTurret(context, color, 0.25f);
 	context.registry.emplace<weapon::tag::AIControlledAim>(turretEntity);
 	context.registry.emplace<weapon::tag::AIControlledFire>(turretEntity);
 	return turretEntity;
 }
 
-entt::entity spawnLinkedTurret(
+entt::entity turret::spawnLinkedTurret(
 	GameContext& context,
 	Color color,
 	entt::entity& parent,
@@ -164,7 +160,7 @@ entt::entity spawnLinkedTurret(
 	);
 }
 
-entt::entity spawnLinkedAutoTurret(
+entt::entity turret::spawnLinkedAutoTurret(
 	GameContext& context,
 	Color color,
 	entt::entity& parent,

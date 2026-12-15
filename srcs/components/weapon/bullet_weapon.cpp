@@ -95,13 +95,16 @@ void weapon::emplaceGenericBullet(GameContext &context, entt::entity entity, con
 	emplaceBulletWeaponCommon(context, entity, context.soundManager.loadSound(cfg, "sound", sound::RANDOM_BULLET_SHOOT));
 	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
 
-	if (float cooldown = cfg.getFloat("cooldown", -1.0f); cooldown > 0)
+	const float cooldown = cfg.getFloat("cooldown", -1.0f);
+	if (cooldown > 0.0f)
 		context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
-	if (int ammo = cfg.getInt("ammo", -1); ammo > 0)
+	const int ammo = cfg.getInt("ammo", -1);
+	if (ammo > 0)
 		context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
 
-	if (float reloadTime = cfg.getFloat("reloadTime", -1.0f); reloadTime > 0)
+	const float reloadTime = cfg.getFloat("reloadTime", -1.0f);
+	if (reloadTime > 0.0f)
 		context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{reloadTime});
 
 	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Generic Bullet"));

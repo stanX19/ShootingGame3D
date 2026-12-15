@@ -1,31 +1,29 @@
 #include "classes/ui/text_button_widget.hpp"
 
-namespace ui {
-
-TextButtonWidget::TextButtonWidget(const std::string &text, Rectangle bounds, Color color, int fontSize)
+ui::TextButtonWidget::TextButtonWidget(const std::string &text, Rectangle bounds, Color color, int fontSize)
     : m_text(text), m_bounds(bounds), m_color(color), m_fontSize(fontSize) {
 }
 
-void TextButtonWidget::setText(const std::string &newText) {
+void ui::TextButtonWidget::setText(const std::string &newText) {
     m_text = newText;
 }
 
-void TextButtonWidget::setBounds(Rectangle newBounds) {
+void ui::TextButtonWidget::setBounds(Rectangle newBounds) {
     m_bounds = newBounds;
 }
 
-void TextButtonWidget::setColor(Color newColor) {
+void ui::TextButtonWidget::setColor(Color newColor) {
     m_color = newColor;
 }
 
-bool TextButtonWidget::update() {
+bool ui::TextButtonWidget::update() {
     m_hovered = CheckCollisionPointRec(GetMousePosition(), m_bounds);
     m_down = m_hovered && IsMouseButtonDown(MOUSE_LEFT_BUTTON);
     return m_hovered && IsMouseButtonPressed(MOUSE_LEFT_BUTTON);
 }
 
-void TextButtonWidget::draw() {
-    Color drawColor = ColorAlpha(m_color, 0.4f + (m_hovered + (m_hovered && m_down)) * 0.2f);
+void ui::TextButtonWidget::draw() {
+    const Color drawColor = ColorAlpha(m_color, 0.4f + (m_hovered + (m_hovered && m_down)) * 0.2f);
 
     DrawRectangleRec(m_bounds, drawColor);
     DrawRectangleLinesEx(m_bounds, 2, m_color);
@@ -39,5 +37,3 @@ void TextButtonWidget::draw() {
         m_color
     );
 }
-
-} // namespace ui

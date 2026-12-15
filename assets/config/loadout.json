@@ -1,10 +1,14 @@
 {
-    "shipId": "interceptor_quad",
-    "specialWeapon": "flares",
+    "shipId": "mothership",
+    "specialWeapon": "repairPulse2",
     "turretWeapons": [
-        "lazerShotgun",
-        "lazerShotgun",
-        "swarm",
-        "swarm"
+        "deletor",
+        "deletor",
+        "deletor",
+        "deletor",
+        "lazerMachineGun",
+        "lazerMachineGun",
+        "lazerMachineGun",
+        "lazerMachineGun"
     ]
 }

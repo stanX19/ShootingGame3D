@@ -14,8 +14,6 @@ void systems::WeaponUpdateFireStatus::update(GameContext &context, [[maybe_unuse
 		ammo.value -= justFired.ammoCount;
 	}
 
-	// remove the tag
-	for (auto [entity, justFired] : context.registry.view<weapon::JustFired>().each()) {
-		context.registry.remove<weapon::JustFired>(entity);
-	}
+	// clear transient fire flags centrally
+	context.registry.clear<weapon::JustFired, weapon::tag::IsFiring>();
 }

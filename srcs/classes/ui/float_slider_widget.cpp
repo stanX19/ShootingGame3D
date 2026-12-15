@@ -1,9 +1,7 @@
 #include "classes/ui/float_slider_widget.hpp"
 #include <cmath>
 
-namespace ui {
-
-FloatSliderWidget::FloatSliderWidget(
+ui::FloatSliderWidget::FloatSliderWidget(
     const std::string &label,
     float &valueRef,
     float minValue,
@@ -15,11 +13,11 @@ FloatSliderWidget::FloatSliderWidget(
     : m_label(label), m_value(&valueRef), m_minValue(minValue), m_maxValue(maxValue), m_step(step), m_bounds(bounds), m_color(color) {
 }
 
-void FloatSliderWidget::setBounds(Rectangle newBounds) {
+void ui::FloatSliderWidget::setBounds(Rectangle newBounds) {
     m_bounds = newBounds;
 }
 
-Rectangle FloatSliderWidget::getTrackBounds() const {
+Rectangle ui::FloatSliderWidget::getTrackBounds() const {
     const float sliderLeft = m_bounds.x + m_bounds.width / 2.0f + 5.0f;
     const float sliderRight = m_bounds.x + m_bounds.width - 10.0f;
     const float sliderWidth = std::max(1.0f, sliderRight - sliderLeft);
@@ -32,7 +30,7 @@ Rectangle FloatSliderWidget::getTrackBounds() const {
     };
 }
 
-float FloatSliderWidget::getKnobX(const Rectangle &trackBounds) const {
+float ui::FloatSliderWidget::getKnobX(const Rectangle &trackBounds) const {
     if (!m_value || m_maxValue <= m_minValue) {
         return trackBounds.x;
     }
@@ -42,7 +40,7 @@ float FloatSliderWidget::getKnobX(const Rectangle &trackBounds) const {
     return trackBounds.x + trackBounds.width * normalized;
 }
 
-float FloatSliderWidget::getSnappedValueFromMouseX(const Rectangle &trackBounds, float mouseX) const {
+float ui::FloatSliderWidget::getSnappedValueFromMouseX(const Rectangle &trackBounds, float mouseX) const {
     if (m_maxValue <= m_minValue) {
         return m_minValue;
     }
@@ -54,7 +52,7 @@ float FloatSliderWidget::getSnappedValueFromMouseX(const Rectangle &trackBounds,
     return Clamp(std::round(rawValue / m_step) * m_step, m_minValue, m_maxValue);
 }
 
-bool FloatSliderWidget::update() {
+bool ui::FloatSliderWidget::update() {
     if (!m_value) {
         return false;
     }
@@ -90,7 +88,7 @@ bool FloatSliderWidget::update() {
     return changed;
 }
 
-void FloatSliderWidget::draw() {
+void ui::FloatSliderWidget::draw() {
     if (!m_value) {
         return;
     }
@@ -110,5 +108,3 @@ void FloatSliderWidget::draw() {
     };
     DrawRectangleRec(knob, ColorAlpha(m_color, m_isDragging ? 1.0f : 0.85f));
 }
-
-} // namespace ui

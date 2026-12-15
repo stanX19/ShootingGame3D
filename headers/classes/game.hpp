@@ -43,6 +43,7 @@ private:
     systems::WeaponUpdateCanFire m_systemWeaponUpdateCanFire;
     systems::WeaponUpdateCharged m_systemWeaponUpdateCharged;
     systems::WeaponShoot m_systemWeaponShoot;
+    systems::SpecialWeaponShoot m_systemSpecialWeaponShoot;
     systems::WeaponUpdateFireStatus m_systemWeaponUpdateFireStatus;
 
     systems::EntityMovement m_systemEntityMovement;

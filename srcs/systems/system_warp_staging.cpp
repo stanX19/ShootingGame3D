@@ -37,10 +37,17 @@ void updateStagingToast(HudManager &hud, ToastHandle &toast, bool aligned) {
 	toast = hud.addToast(cfg);
 }
 
-void launchWarp(GameContext &context, entt::entity entity, const Vector3 &dest) {
-	const auto& pos = context.registry.get<physics::Position>(entity);
-	const Vector3 dir = Vector3Normalize(dest - pos.value);
-	context.registry.emplace<warp::Warp>(entity, warp::Warp(dest, dir, context.config.warp.speed));
+void launchWarp(GameContext &context, entt::entity entity, Vector3 dest) {
+	const auto [posPtr, velPtr] = context.registry.try_get<const physics::Position, const physics::Velocity>(entity);
+	if (posPtr == nullptr) {
+		return;
+	}
+	const Vector3 dir = Vector3Normalize(dest - posPtr->value);
+	const float exitSpeed = (velPtr != nullptr) ? Vector3Length(velPtr->value) : 0.0f;
+	context.registry.emplace_or_replace<warp::Warp>(
+		entity,
+		warp::Warp(dest, dir, context.config.warp.speed, 1.0f, exitSpeed)
+	);
 	context.registry.remove<warp::WarpStaging>(entity);
 
 	if (entity == context.currentPlayer) {

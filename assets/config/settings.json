@@ -5,7 +5,7 @@
     "controlSensitivityCurve": "smoothstep",
     "screenShakeMagnitude": 0.5,
     "showDamageNumbers": true,
-    "showHPBar": false,
+    "showHPBar": true,
     "showKillLogs": true,
     "showToasts": true,
     "spawnRandomUnitOnRespawn": false

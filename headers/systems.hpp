@@ -40,3 +40,4 @@
 #include "systems/system_hud_warning.hpp"
 #include "systems/system_sound_sfx.hpp"
 #include "systems/system_target_perception.hpp"
+#include "systems/system_special_weapon_shoot.hpp"

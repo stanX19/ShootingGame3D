@@ -77,9 +77,7 @@ std::string stringValue(
 
 } // namespace
 
-namespace config {
-
-UnitConfig::Stats UnitConfig::parseStats(
+config::UnitConfig::Stats config::UnitConfig::parseStats(
 	const nlohmann::json& value,
 	std::string_view path
 ) {
@@ -101,7 +99,7 @@ UnitConfig::Stats UnitConfig::parseStats(
 	return stats;
 }
 
-UnitConfig::Effects UnitConfig::parseEffects(
+config::UnitConfig::Effects config::UnitConfig::parseEffects(
 	const nlohmann::json& value,
 	std::string_view path
 ) {
@@ -114,7 +112,7 @@ UnitConfig::Effects UnitConfig::parseEffects(
 	return effects;
 }
 
-UnitConfig::Definition UnitConfig::parseDefinition(
+config::UnitConfig::Definition config::UnitConfig::parseDefinition(
 	std::string_view id,
 	const nlohmann::json& value,
 	std::string_view sourcePath,
@@ -154,8 +152,8 @@ UnitConfig::Definition UnitConfig::parseDefinition(
 	return definition;
 }
 
-void UnitConfig::validateDefinition(
-	const Definition& definition,
+void config::UnitConfig::validateDefinition(
+	const config::UnitConfig::Definition& definition,
 	std::string_view sourcePath
 ) {
 	const Stats& stats = definition.stats;
@@ -179,7 +177,7 @@ void UnitConfig::validateDefinition(
 		);
 }
 
-void UnitConfig::init(
+void config::UnitConfig::init(
 	const nlohmann::json& root,
 	std::string_view sourcePath,
 	const SpaceshipConfig& spaceships
@@ -203,23 +201,21 @@ void UnitConfig::init(
 	m_definitions = std::move(parsed);
 }
 
-bool UnitConfig::contains(std::string_view id) const {
+bool config::UnitConfig::contains(std::string_view id) const {
 	return m_definitions.find(std::string(id)) != m_definitions.end();
 }
 
-const UnitConfig::Definition& UnitConfig::get(std::string_view id) const {
+const config::UnitConfig::Definition& config::UnitConfig::get(std::string_view id) const {
 	const auto iterator = m_definitions.find(std::string(id));
 	if (iterator == m_definitions.end())
 		throw std::out_of_range("UNIT: unknown unit ID: " + std::string(id));
 	return iterator->second;
 }
 
-std::vector<std::string> UnitConfig::ids() const {
+std::vector<std::string> config::UnitConfig::ids() const {
 	std::vector<std::string> result;
 	result.reserve(m_definitions.size());
 	for (const auto& entry : m_definitions)
 		result.push_back(entry.first);
 	return result;
 }
-
-} // namespace config

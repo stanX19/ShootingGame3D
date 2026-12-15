@@ -138,7 +138,8 @@ void weapon::emplaceGenericMissile(GameContext &context, entt::entity entity, co
 	emplaceMissileDeathEffects(context, bulletTemplate, cfg, radius, instantDamage);
 	context.templateReg.emplace<spaceship::Thruster>(bulletTemplate, spaceship::Thruster{0.0f, turnSpeed * mass});
 
-	if (float acceleration = cfg.getFloat("acceleration", 0.0f); acceleration > 0.0f)
+	const float acceleration = cfg.getFloat("acceleration", 0.0f);
+	if (acceleration > 0.0f)
 		context.templateReg.emplace<physics::ScalarAcceleration>(bulletTemplate, physics::ScalarAcceleration{acceleration});
 
 	weapon::Weapon weapon{bulletTemplate};
@@ -150,16 +151,20 @@ void weapon::emplaceGenericMissile(GameContext &context, entt::entity entity, co
 	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
 	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
-	if (int ammo = cfg.getInt("ammo", 0); ammo > 0)
+	const int ammo = cfg.getInt("ammo", 0);
+	if (ammo > 0)
 	{
 		context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-		if (float ammoRegen = cfg.getFloat("ammoRegen", 0.0f); ammoRegen > 0.0f)
+		const float ammoRegen = cfg.getFloat("ammoRegen", 0.0f);
+		if (ammoRegen > 0.0f)
 			context.registry.emplace_or_replace<weapon::AmmoRegen>(entity, weapon::AmmoRegen{ammoRegen});
-		if (float ammoReload = cfg.getFloat("reloadTime", cfg.getFloat("ammoReload", 0.0f)); ammoReload > 0.0f)
+		const float ammoReload = cfg.getFloat("reloadTime", cfg.getFloat("ammoReload", 0.0f));
+		if (ammoReload > 0.0f)
 			context.registry.emplace_or_replace<weapon::AmmoReload>(entity, weapon::AmmoReload{ammoReload});
 	}
 
-	if (float extendFireRequest = cfg.getFloat("extendFireRequest", 0.0f); extendFireRequest > 0.0f)
+	const float extendFireRequest = cfg.getFloat("extendFireRequest", 0.0f);
+	if (extendFireRequest > 0.0f)
 		context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
 
 	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Generic Missile"));

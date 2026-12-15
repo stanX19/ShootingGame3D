@@ -116,18 +116,16 @@ entt::entity spawnEnemyWithLoadout(
 
 } // namespace
 
-namespace unit {
-
-entt::entity SpawnedUnit::turret(std::size_t index) const {
+entt::entity unit::SpawnedUnit::turret(std::size_t index) const {
 	if (index >= turrets.size())
 		throw std::out_of_range("UNIT: turret index out of range");
 	return turrets[index];
 }
 
-SpawnedUnit spawnConfiguredUnit(
+unit::SpawnedUnit unit::spawnConfiguredUnit(
 	GameContext& context,
 	std::string_view unitId,
-	const SpawnParams& params
+	const unit::SpawnParams& params
 ) {
 	const auto& definition = context.config.units().get(unitId);
 	spaceship::factory::SpawnParams spaceshipParams;
@@ -223,23 +221,22 @@ SpawnedUnit spawnConfiguredUnit(
 		context.registry.emplace<weapon::tag::IsSpecialWeapon>(entity);
 	}
 
-	return SpawnedUnit{assembly.entity, assembly.turrets};
+	return unit::SpawnedUnit{assembly.entity, assembly.turrets};
 }
-
-} // namespace unit
 
 entt::entity spawnUnit(
 	GameContext& context,
 	const Vector3& pos,
 	faction::Faction faction
 ) {
+	const int seed = GetRandomValue(0, 1000);
 	unit::Loadout loadout;
 	loadout.turretWeapons = randomTurretLoadout(
 		context,
 		"basic",
-		GetRandomValue(0, 1000)
+		seed
 	);
-	loadout.specialWeapon = "missileBasic";
+	loadout.specialWeapon = context.weaponRegistry.getRandomWeaponIdForMount("special", seed);
 	return spawnEnemyWithLoadout(
 		context,
 		"basic",
@@ -258,7 +255,7 @@ entt::entity spawnFighterUnit(
 	const int seed = GetRandomValue(0, 1000);
 	unit::Loadout loadout;
 	loadout.turretWeapons = randomTurretLoadout(context, "fighter", seed);
-	loadout.specialWeapon = "missileBasic";
+	loadout.specialWeapon = context.weaponRegistry.getRandomWeaponIdForMount("special", seed);
 	return spawnEnemyWithLoadout(
 		context,
 		"fighter",
@@ -358,7 +355,7 @@ entt::entity spawnInterceptorQuadUnit(
 	const int seed = GetRandomValue(0, 1000);
 	unit::Loadout loadout;
 	loadout.turretWeapons = randomTurretLoadout(context, "interceptor_quad", seed);
-	loadout.specialWeapon = "missileBasic";
+	loadout.specialWeapon = context.weaponRegistry.getRandomWeaponIdForMount("special", seed);
 	return spawnEnemyWithLoadout(
 		context,
 		"interceptor_quad",
@@ -377,7 +374,7 @@ entt::entity spawnHeavyQuadUnit(
 	const int seed = GetRandomValue(0, 1000);
 	unit::Loadout loadout;
 	loadout.turretWeapons = randomTurretLoadout(context, "heavy_quad", seed);
-	loadout.specialWeapon = "missileBasic";
+	loadout.specialWeapon = context.weaponRegistry.getRandomWeaponIdForMount("special", seed);
 	return spawnEnemyWithLoadout(
 		context,
 		"heavy_quad",

@@ -24,7 +24,7 @@ void systems::PlayerShootControl::update(GameContext &context, [[maybe_unused]] 
 
 	for (auto player : playerView)
 	{
-		if (context.registry.all_of<warp::Warp>(player)) {
+		if (context.registry.any_of<warp::Warp>(player)) {
 			continue;
 		}
 

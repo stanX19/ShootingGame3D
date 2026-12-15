@@ -1,5 +1,9 @@
 {
+	"defaultTemplate": "generalWeapon",
 	"templates": {
+		"generalWeapon": {
+			"cooldown": 0.2
+		},
 		"bullet": {
 			"baseDamage": 25,
 			"baseSpeed": 1000,
@@ -264,7 +268,7 @@
 			"hp": 1,
 			"instantDamage": 250,
 			"instantRadius": 0.25,
-			"isSpecial": true,
+			"isSpecial": false,
 			"radius": 0.5,
 			"speedMultiplier": 1,
 			"turnSpeed": 0.5
@@ -315,6 +319,41 @@
 			"speedMultiplier": 0.5,
 			"turnSpeed": 1.5
 		},
+		"shortWarp": {
+			"name": "Micro-Warp",
+			"category": "special",
+			"specialType": "shortWarp",
+			"sound": "assets/sounds/special/short_warp.ogg",
+			"ammo": 2,
+			"ammoRegen": 0.15,
+			"cooldown": 0.5,
+			"distance": 100.0,
+			"speed": 1000.0,
+			"accelTime": 0.1,
+			"isSpecial": true
+		},
+		"repairPulse1": {
+			"name": "Repair Pulse Light",
+			"category": "special",
+			"specialType": "repairPulse",
+			"sound": "assets/sounds/special/forceField_000.ogg",
+			"ammo": 1,
+			"reloadTime": 10,
+			"repairHp": 500.0,
+			"repairShield": 500.0,
+			"isSpecial": true
+		},
+		"repairPulse2": {
+			"name": "Repair Pulse Heavy",
+			"category": "special",
+			"specialType": "repairPulse",
+			"sound": "assets/sounds/special/forceField_002.ogg",
+			"ammo": 1,
+			"reloadTime": 40,
+			"repairHp": 3500.0,
+			"repairShield": 3500.0,
+			"isSpecial": true
+		},
 		"missileSniper": {
 			"name": "Missile Sniper",
 			"category": "missile",
@@ -350,7 +389,7 @@
 			"hp": 1,
 			"instantDamage": 15,
 			"instantRadius": 0.25,
-			"isSpecial": true,
+			"isSpecial": false,
 			"lifespanMultiplier": 0.5,
 			"radius": 0.15,
 			"trailWidth": 0.12,

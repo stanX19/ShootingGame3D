@@ -12,9 +12,6 @@
 #include <cstdio>
 
 
-
-namespace {
-
 static void collectVisibleEnemies(
 	const combat::Perception *perception,
 	entt::entity playerEntity,
@@ -58,7 +55,46 @@ static void collectVisibleAllies(
 	}
 }
 
-} // namespace
+static void drawSingleEntityHealthBar(
+	const GameContext &context,
+	const Camera3D &camera,
+	entt::entity entity,
+	Vector3 pos
+) {
+	const auto [hpPtr, shieldPtr] = context.registry.try_get<const combat::HP, const combat::EnergyShield>(entity);
+	if (hpPtr == nullptr || hpPtr->maxValue <= 0.0f)
+		return;
+	const auto &hp = *hpPtr;
+
+	if (hp.value == hp.maxValue && (!shieldPtr || shieldPtr->hp == shieldPtr->maxHp))
+		return;
+	if (!draw_utils::isInFrontOfCamera(pos, camera))
+		return;
+	Vector2 screen = GetWorldToScreen(pos, camera);
+
+	constexpr float HEALTH_BAR_Y_OFFSET = 20.0f;
+	constexpr float HEALTH_BAR_WIDTH = 40.0f;
+	constexpr float HEALTH_BAR_HEIGHT = 4.0f;
+	screen.y -= HEALTH_BAR_Y_OFFSET;
+
+	if (screen.x < 0 || screen.x > GetScreenWidth() ||
+		screen.y < 0 || screen.y > GetScreenHeight())
+		return;
+
+	const float pct = std::clamp(static_cast<float>(hp.value) / hp.maxValue, 0.0f, 1.0f);
+
+	DrawRectangle(screen.x - HEALTH_BAR_WIDTH / 2 - 1, screen.y - 1, HEALTH_BAR_WIDTH + 2, HEALTH_BAR_HEIGHT + 2, DARKGRAY);
+	DrawRectangle(screen.x - HEALTH_BAR_WIDTH / 2, screen.y, HEALTH_BAR_WIDTH, HEALTH_BAR_HEIGHT, GRAY);
+	DrawRectangle(screen.x - HEALTH_BAR_WIDTH / 2, screen.y, HEALTH_BAR_WIDTH * pct, HEALTH_BAR_HEIGHT, GREEN);
+
+	if (shieldPtr == nullptr || shieldPtr->activeTimer <= 0.0f || shieldPtr->maxHp <= 0.0f)
+		return;
+	const float shieldPct = std::clamp(static_cast<float>(shieldPtr->hp) / shieldPtr->maxHp, 0.0f, 1.0f);
+
+	DrawRectangle(screen.x - HEALTH_BAR_WIDTH / 2 - 1, screen.y - 1 + HEALTH_BAR_HEIGHT + 1, HEALTH_BAR_WIDTH + 2, HEALTH_BAR_HEIGHT + 2, DARKGRAY);
+	DrawRectangle(screen.x - HEALTH_BAR_WIDTH / 2, screen.y + HEALTH_BAR_HEIGHT + 1, HEALTH_BAR_WIDTH, HEALTH_BAR_HEIGHT, GRAY);
+	DrawRectangle(screen.x - HEALTH_BAR_WIDTH / 2, screen.y + HEALTH_BAR_HEIGHT + 1, HEALTH_BAR_WIDTH * shieldPct, HEALTH_BAR_HEIGHT, SKYBLUE);
+}
 
 BattlefieldHUDRenderer::BattlefieldHUDRenderer(Camera3D &camera, GameContext &context)
     : m_camera(camera), m_context(context), m_currentDt(0.0f)
@@ -150,48 +186,21 @@ void BattlefieldHUDRenderer::drawTexts()
 
 void BattlefieldHUDRenderer::drawHealthBars()
 {
-	if (!m_context.config.settings.showHPBar)
+	if (!m_context.config.settings.showHPBar || !m_context.registry.valid(m_context.currentPlayer))
 		return;
 
-    const auto *perception = m_context.registry.try_get<combat::Perception>(m_context.currentPlayer);
-    if (perception == nullptr)
-        return;
+	const auto [playerPos, perception] =
+		m_context.registry.try_get<const physics::Position, const combat::Perception>(m_context.currentPlayer);
+	if (playerPos != nullptr) {
+		drawSingleEntityHealthBar(m_context, m_camera, m_context.currentPlayer, playerPos->value);
+	}
+	if (perception == nullptr)
+		return;
 
-    for (const auto &[entity, pos] : perception->visible)
-    {
-        const auto *hpPtr = m_context.registry.try_get<combat::HP>(entity);
-        if (hpPtr == nullptr)
-            continue;
-        const auto &hp = *hpPtr;
-        combat::EnergyShield *shieldPtr = m_context.registry.try_get<combat::EnergyShield>(entity);
-
-        if (hp.value == hp.maxValue && (!shieldPtr || shieldPtr->hp == shieldPtr->maxHp))
-            continue;
-        if (!draw_utils::isInFrontOfCamera(pos, m_camera))
-            continue;
-        Vector2 screen = GetWorldToScreen(pos, m_camera);
-
-        screen.y -= 20;
-
-        if (screen.x < 0 || screen.x > GetScreenWidth() ||
-            screen.y < 0 || screen.y > GetScreenHeight())
-            continue;
-
-        float w = 40, h = 4;
-        float pct = (float)hp.value / hp.maxValue;
-
-        DrawRectangle(screen.x - w / 2 - 1, screen.y - 1, w + 2, h + 2, DARKGRAY);
-        DrawRectangle(screen.x - w / 2, screen.y, w, h, GRAY);
-        DrawRectangle(screen.x - w / 2, screen.y, w * pct, h, GREEN);
-
-        if (!shieldPtr || shieldPtr->activeTimer <= 0.0f)
-            continue;
-        pct = (float)shieldPtr->hp / shieldPtr->maxHp;
-
-        DrawRectangle(screen.x - w / 2 - 1, screen.y - 1 + h + 1, w + 2, h + 2, DARKGRAY);
-        DrawRectangle(screen.x - w / 2, screen.y + h + 1, w, h, GRAY);
-        DrawRectangle(screen.x - w / 2, screen.y + h + 1, w * pct, h, SKYBLUE);
-    }
+	for (const auto &[entity, pos] : perception->visible)
+	{
+		drawSingleEntityHealthBar(m_context, m_camera, entity, pos);
+	}
 }
 
 void BattlefieldHUDRenderer::drawTargetable()
@@ -417,13 +426,14 @@ void BattlefieldHUDRenderer::drawAmmoCircle()
 
     std::vector<std::tuple<float, float, int>> weaponAmmo;
 
-    if (auto ammoPtr = m_context.registry.try_get<weapon::Ammo>(m_context.currentPlayer)) {
-        auto reloadPtr = m_context.registry.try_get<weapon::AmmoReload>(m_context.currentPlayer);
-        if (reloadPtr && reloadPtr->timer < reloadPtr->cd)
+    const auto [ammoPtr, cooldownPtr, reloadPtr] =
+        m_context.registry.try_get<const weapon::Ammo, const weapon::WeaponCooldown, const weapon::AmmoReload>(m_context.currentPlayer);
+    if (ammoPtr != nullptr) {
+        if (reloadPtr != nullptr && reloadPtr->timer < reloadPtr->cd)
             weaponAmmo.push_back({reloadPtr->timer, reloadPtr->cd, true});
         else
             weaponAmmo.push_back({ammoPtr->value, ammoPtr->maxValue, false});
-    } else if (auto cooldownPtr = m_context.registry.try_get<weapon::WeaponCooldown>(m_context.currentPlayer)) {
+    } else if (cooldownPtr != nullptr) {
         weaponAmmo.push_back({std::min(1.0f, cooldownPtr->timeSinceLastShot / cooldownPtr->shootCooldown), 1.0, false});
     }
 

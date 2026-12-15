@@ -71,12 +71,11 @@ void systems::CameraFollowPlayer::update(GameContext &context, float dt) {
 	if (!context.registry.valid(context.currentPlayer))
 		return;
 
-	auto [posPtr, rotPtr, colBodyPtr] = context.registry.try_get<physics::Position, physics::Rotation, collision::CollisionBody>(context.currentPlayer);
+	const auto [posPtr, rotPtr, colBodyPtr, cameraComp] =
+		context.registry.try_get<const physics::Position, const physics::Rotation, const collision::CollisionBody, camera::UnitCamera>(context.currentPlayer);
 	if (!posPtr || !rotPtr)
 		return;
-	camera::UnitCamera *unitCamera = &m_defaultCamera;
-	if (auto cameraComp = context.registry.try_get<camera::UnitCamera>(context.currentPlayer))
-		unitCamera = cameraComp;
+	camera::UnitCamera *unitCamera = (cameraComp != nullptr) ? cameraComp : &m_defaultCamera;
 	const physics::Position& pos = *posPtr;
 	const physics::Rotation& rot = *rotPtr;
 	Camera3D& camera = context.mainCamera;

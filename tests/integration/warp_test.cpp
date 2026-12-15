@@ -6,6 +6,7 @@
 #include "components/collision.hpp"
 #include "components/faction.hpp"
 #include "components/camera.hpp"
+#include "components/spaceship.hpp"
 #include "components/warp.hpp"
 #include "systems.hpp"
 
@@ -246,6 +247,33 @@ TEST_CASE("WarpStaging triggers warp only when aligned with destination and spee
 	CHECK(context.registry.all_of<warp::Warp>(player));
 }
 
+TEST_CASE("WarpStaging cleanly overrides existing Warp component with emplace_or_replace", "[integration][warp]") {
+	ensureHeadlessWindow();
+	GameContext context;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
+	systems::WarpStagingSystem stagingSystem;
+
+	const faction::Faction blueFaction{faction::FAC_BLUE};
+	const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, blueFaction);
+	const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, blueFaction);
+
+	const entt::entity ship = context.registry.create();
+	context.registry.emplace<physics::Position>(ship, Vector3{0.0f, 0.0f, -10000.0f});
+	context.registry.emplace<physics::Rotation>(ship, vector3ToRotation(Vector3{0.0f, 0.0f, 1.0f}));
+	context.registry.emplace<physics::Velocity>(ship, Vector3{0.0f, 0.0f, 30.0f});
+	context.registry.emplace<warp::WarpStaging>(ship, warp::WarpStaging{stagingBounds, destBounds, 20.0f, 70.0f});
+	context.registry.emplace<warp::Warp>(ship, warp::Warp{Vector3{0.0f, 0.0f, -9900.0f}, Vector3{0.0f, 0.0f, 1.0f}, 1000.0f});
+
+	stagingSystem.update(context, 0.016f);
+	CHECK_FALSE(context.registry.all_of<warp::WarpStaging>(ship));
+	const auto *updatedWarp = context.registry.try_get<warp::Warp>(ship);
+	REQUIRE(updatedWarp != nullptr);
+	CHECK(updatedWarp->destination.z == Catch::Approx(-900.0f));
+	CHECK(updatedWarp->maxSpeed == Catch::Approx(context.config.warp.speed));
+	CHECK(updatedWarp->cruiseSpeed == Catch::Approx(30.0f));
+}
+
 TEST_CASE("WarpStaging safeDistance customizes standoff distance in front of obstacles", "[integration][warp]") {
 	ensureHeadlessWindow();
 	GameContext context;
@@ -318,9 +346,62 @@ TEST_CASE("launchWarp uses GameConfig warp speed and does not emplace CustomCame
 	context.registry.emplace<warp::WarpStaging>(player, warp::WarpStaging{stagingBounds, destBounds, 20.0f, 70.0f});
 
 	stagingSystem.update(context, 0.016f);
-	CHECK(context.registry.all_of<warp::Warp>(player));
-	CHECK(context.registry.get<warp::Warp>(player).maxSpeed == Catch::Approx(4200.0f));
+	const auto *warpComp = context.registry.try_get<warp::Warp>(player);
+	REQUIRE(warpComp != nullptr);
+	CHECK(warpComp->maxSpeed == Catch::Approx(4200.0f));
+	CHECK(warpComp->cruiseSpeed == Catch::Approx(25.0f));
 	CHECK_FALSE(context.registry.all_of<camera::CustomCameraPOV>(player));
+}
+
+TEST_CASE("Warp inherits pre-warp speed as exit speed regardless of MaxSpeed", "[integration][warp]") {
+	ensureHeadlessWindow();
+	GameContext context;
+	context.config.arena.bounds = geometry::BBox::fromCenterSize(Vector3{0.0f, 0.0f, 0.0f}, Vector3{2000.0f, 2000.0f, 2000.0f});
+	context.config.arena.battleAxis = Vector3{0.0f, 0.0f, 1.0f};
+	systems::WarpStagingSystem stagingSystem;
+	systems::WarpSystem warpSystem;
+
+	const faction::Faction blueFaction{faction::FAC_BLUE};
+	const geometry::BBox stagingBounds = systems::UnitSpawn::getFactionStagingBounds(context.config.arena, blueFaction);
+	const geometry::BBox destBounds = systems::UnitSpawn::getFactionSpawnBounds(context.config.arena, blueFaction);
+
+	const entt::entity ship = context.registry.create();
+	context.registry.emplace<physics::Position>(ship, Vector3{0.0f, 0.0f, -10000.0f});
+	context.registry.emplace<physics::Rotation>(ship, vector3ToRotation(Vector3{0.0f, 0.0f, 1.0f}));
+	context.registry.emplace<physics::Velocity>(ship, Vector3{0.0f, 0.0f, 120.0f});
+	context.registry.emplace<spaceship::MaxSpeed>(ship, 25.0f);
+	context.registry.emplace<warp::WarpStaging>(ship, warp::WarpStaging{stagingBounds, destBounds, 20.0f, 70.0f});
+
+	stagingSystem.update(context, 0.016f);
+	REQUIRE(context.registry.all_of<warp::Warp>(ship));
+	CHECK(context.registry.get<warp::Warp>(ship).cruiseSpeed == Catch::Approx(120.0f));
+
+	// Cross destination and confirm exit speed matches pre-warp speed (ignoring MaxSpeed=25)
+	context.registry.get<physics::Position>(ship).value = context.registry.get<warp::Warp>(ship).destination;
+	warpSystem.update(context, 0.016f);
+	CHECK_FALSE(context.registry.all_of<warp::Warp>(ship));
+	CHECK(Vector3Length(context.registry.get<physics::Velocity>(ship).value) == Catch::Approx(120.0f));
+}
+
+TEST_CASE("Warp starting from zero pre-warp speed reaches destination and exits at zero speed", "[integration][warp]") {
+	ensureHeadlessWindow();
+	GameContext context;
+	systems::WarpSystem warpSystem;
+	systems::EntityMovement movementSystem;
+
+	const entt::entity ship = context.registry.create();
+	context.registry.emplace<physics::Position>(ship, Vector3{0.0f, 0.0f, 0.0f});
+	context.registry.emplace<physics::Velocity>(ship, Vector3{0.0f, 0.0f, 0.0f});
+	context.registry.emplace<warp::Warp>(ship, warp::Warp(Vector3{0.0f, 0.0f, 100.0f}, Vector3{0.0f, 0.0f, 1.0f}, 1000.0f, 0.1f, 0.0f));
+
+	for (int frame = 0; frame < 60 && context.registry.all_of<warp::Warp>(ship); ++frame) {
+		warpSystem.update(context, 0.016f);
+		movementSystem.update(context, 0.016f);
+	}
+
+	CHECK_FALSE(context.registry.all_of<warp::Warp>(ship));
+	CHECK(context.registry.get<physics::Position>(ship).value.z == Catch::Approx(100.0f));
+	CHECK(Vector3Length(context.registry.get<physics::Velocity>(ship).value) == Catch::Approx(0.0f));
 }
 
 TEST_CASE("CameraFollowPlayer scales FOV linearly based on GameConfig warp speed and fov", "[integration][warp]") {

@@ -38,9 +38,7 @@ namespace {
 	}
 }
 
-namespace config {
-
-Vector3 SpaceshipConfig::parseVector(
+Vector3 config::SpaceshipConfig::parseVector(
 	const nlohmann::json& value,
 	std::string_view path
 ) {
@@ -53,7 +51,7 @@ Vector3 SpaceshipConfig::parseVector(
 	};
 }
 
-Vector3 SpaceshipConfig::parseForward(
+Vector3 config::SpaceshipConfig::parseForward(
 	const nlohmann::json& value,
 	std::string_view path
 ) {
@@ -63,7 +61,7 @@ Vector3 SpaceshipConfig::parseForward(
 	return Vector3Normalize(forward);
 }
 
-SpaceshipConfig::Engine SpaceshipConfig::parseEngine(
+config::SpaceshipConfig::Engine config::SpaceshipConfig::parseEngine(
 	const nlohmann::json& value,
 	std::string_view path
 ) {
@@ -80,7 +78,7 @@ SpaceshipConfig::Engine SpaceshipConfig::parseEngine(
 	return engine;
 }
 
-SpaceshipConfig::Mount SpaceshipConfig::parseMount(
+config::SpaceshipConfig::Mount config::SpaceshipConfig::parseMount(
 	const nlohmann::json& value,
 	const nlohmann::json& defaults,
 	std::string_view path
@@ -121,7 +119,7 @@ SpaceshipConfig::Mount SpaceshipConfig::parseMount(
 	return mount;
 }
 
-SpaceshipConfig::Definition SpaceshipConfig::parseDefinition(
+config::SpaceshipConfig::Definition config::SpaceshipConfig::parseDefinition(
 	std::string_view id,
 	const nlohmann::json& value,
 	const nlohmann::json& defaults,
@@ -159,8 +157,8 @@ SpaceshipConfig::Definition SpaceshipConfig::parseDefinition(
 	return definition;
 }
 
-void SpaceshipConfig::validateDefinition(
-	const Definition& definition,
+void config::SpaceshipConfig::validateDefinition(
+	const config::SpaceshipConfig::Definition& definition,
 	std::string_view sourcePath
 ) {
 	if (definition.id.empty() || definition.modelPath.empty()
@@ -170,7 +168,7 @@ void SpaceshipConfig::validateDefinition(
 		);
 }
 
-void SpaceshipConfig::init(
+void config::SpaceshipConfig::init(
 	const nlohmann::json& root,
 	std::string_view sourcePath
 ) {
@@ -192,11 +190,9 @@ void SpaceshipConfig::init(
 	m_definitions = std::move(parsed);
 }
 
-const SpaceshipConfig::Definition& SpaceshipConfig::get(std::string_view id) const {
+const config::SpaceshipConfig::Definition& config::SpaceshipConfig::get(std::string_view id) const {
 	const auto iterator = m_definitions.find(std::string(id));
 	if (iterator == m_definitions.end())
 		throw std::out_of_range("SPACESHIP: unknown ship ID: " + std::string(id));
 	return iterator->second;
 }
-
-} // namespace config

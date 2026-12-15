@@ -1,8 +1,6 @@
 #include "classes/ui/float_stepper_widget.hpp"
 
-namespace ui {
-
-FloatStepperWidget::FloatStepperWidget(
+ui::FloatStepperWidget::FloatStepperWidget(
     const std::string &label,
     float &valueRef,
     float minValue,
@@ -16,12 +14,12 @@ FloatStepperWidget::FloatStepperWidget(
     syncChildBounds();
 }
 
-void FloatStepperWidget::setBounds(Rectangle newBounds) {
+void ui::FloatStepperWidget::setBounds(Rectangle newBounds) {
     m_bounds = newBounds;
     syncChildBounds();
 }
 
-void FloatStepperWidget::syncChildBounds() {
+void ui::FloatStepperWidget::syncChildBounds() {
     const float right = m_bounds.x + m_bounds.width;
     const float buttonWidth = m_bounds.width / 8.0f;
     const float valueSpaceWidth = m_bounds.width / 4.0f;
@@ -46,7 +44,7 @@ void FloatStepperWidget::syncChildBounds() {
     m_plusButton.setColor(m_color);
 }
 
-bool FloatStepperWidget::update() {
+bool ui::FloatStepperWidget::update() {
     if (!m_value) {
         return false;
     }
@@ -66,7 +64,7 @@ bool FloatStepperWidget::update() {
     return changed;
 }
 
-void FloatStepperWidget::draw() {
+void ui::FloatStepperWidget::draw() {
     if (!m_value) {
         return;
     }
@@ -94,5 +92,3 @@ void FloatStepperWidget::draw() {
         WHITE
     );
 }
-
-} // namespace ui

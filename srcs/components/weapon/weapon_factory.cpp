@@ -15,6 +15,7 @@
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 
 
 
@@ -76,6 +77,32 @@ Vector3 getVector3Def(const nlohmann::json &j, const std::string &key, Vector3 d
 	return defaultVal;
 }
 
+void assembleTurretSound(
+	GameContext &context,
+	entt::entity entity,
+	const nlohmann::json &def
+) {
+	const std::string soundPath = getStringDef(def, "sound", getStringDef(def, "shootSound", ""));
+	const std::string soundType = getStringDef(def, "shootSoundType", "");
+	sound::Id shootSoundId = sound::NONE;
+	if (soundType == "bullet") {
+		shootSoundId = sound::RANDOM_BULLET_SHOOT;
+	} else if (soundType == "lazer") {
+		shootSoundId = sound::RANDOM_LAZER_SHOOT;
+	} else if (soundType == "missile") {
+		shootSoundId = sound::RANDOM_MISSILE_SHOOT;
+	}
+	if (!soundPath.empty()) {
+		shootSoundId = context.soundManager.loadSound(soundPath);
+	}
+	if (shootSoundId == sound::NONE) {
+		context.registry.remove<sound::ShootSound>(entity);
+		return;
+	}
+	const float soundVolume = getFloatDef(def, "soundVolume", 0.5f);
+	context.registry.emplace_or_replace<sound::ShootSound>(entity, shootSoundId, soundVolume);
+}
+
 void assembleTurretComponents(
 	GameContext &context,
 	entt::entity entity,
@@ -90,18 +117,7 @@ void assembleTurretComponents(
 	}
 	context.registry.emplace_or_replace<weapon::AimDirection>(entity, weapon::AimDirection{initialAim});
 
-	const std::string soundPath = getStringDef(def, "sound", getStringDef(def, "shootSound", ""));
-	const std::string soundType = getStringDef(def, "shootSoundType", "");
-	sound::Id shootSoundId = sound::RANDOM_BULLET_SHOOT;
-	if (soundType == "lazer") {
-		shootSoundId = sound::RANDOM_LAZER_SHOOT;
-	} else if (soundType == "missile") {
-		shootSoundId = sound::RANDOM_MISSILE_SHOOT;
-	}
-	if (!soundPath.empty()) {
-		shootSoundId = context.soundManager.loadSound(soundPath);
-	}
-	context.registry.emplace_or_replace<sound::ShootSound>(entity, shootSoundId, 0.5f);
+	assembleTurretSound(context, entity, def);
 
 	const float cooldown = getFloatDef(def, "cooldown", 0.0f);
 	if (cooldown > 0.0f) {
@@ -393,6 +409,32 @@ entt::entity assembleProjectileTemplate(
 	return bullet;
 }
 
+void emplaceSpecialWeapon(
+	GameContext &context,
+	entt::entity entity,
+	const nlohmann::json &def
+) {
+	const std::string specialType = getStringDef(def, "specialType", "");
+	if (specialType == "shortWarp") {
+		weapon::ShortWarpAbility ability;
+		ability.distance = getFloatDef(def, "distance", ability.distance);
+		ability.speed = getFloatDef(def, "speed", ability.speed);
+		ability.accelTime = getFloatDef(def, "accelTime", ability.accelTime);
+		context.registry.emplace_or_replace<weapon::ShortWarpAbility>(entity, ability);
+		assembleTurretComponents(context, entity, def);
+		return;
+	}
+	if (specialType == "repairPulse") {
+		weapon::RepairPulseAbility ability;
+		ability.repairHp = getFloatDef(def, "repairHp", ability.repairHp);
+		ability.repairShield = getFloatDef(def, "repairShield", ability.repairShield);
+		context.registry.emplace_or_replace<weapon::RepairPulseAbility>(entity, ability);
+		assembleTurretComponents(context, entity, def);
+		return;
+	}
+	throw std::invalid_argument("WEAPON: unknown specialType '" + specialType + "'");
+}
+
 } // namespace
 
 void weapon::emplaceConfiguredWeapon(
@@ -400,6 +442,11 @@ void weapon::emplaceConfiguredWeapon(
 	entt::entity entity,
 	const nlohmann::json &def
 ) {
+	if (def.contains("specialType")) {
+		emplaceSpecialWeapon(context, entity, def);
+		return;
+	}
+
 	const entt::entity bulletTemplate = assembleProjectileTemplate(context, def);
 
 	const float baseSpeed = getFloatDef(def, "baseSpeed", 1000.0f);

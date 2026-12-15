@@ -15,10 +15,6 @@
 	- weapons slow down ships; for balancing
 	- makes strategically choosing light weapon or even unmounting viable
 47. SYSTEM_BENCHMARK macro that inserts time benchmarking code into systems so the benchmarking test dont need to reconstruct Game, only need to set macro and then use game's step()
-48. special weapons, probably need a new system for special weapon shoot
-	- EMP (make self not exist in shared targetable list)
-	- Short warp (enter warp state, start=curr, dest=curr + forward * 100, speed=1000)
-	- Repair pulse (increase self hp and self shield)
 49. unify hyper speed via new system
 	- extract from player move control
 	- all spaceship can trigger

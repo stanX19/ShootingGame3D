@@ -35,7 +35,7 @@ unit::Loadout makePlayerLoadout(
 				context.config.loadout.turretWeapons[index];
 	}
 	loadout.specialWeapon = context.config.loadout.specialWeapon.empty()
-		? "missileBasic"
+		? context.weaponRegistry.getDefaultWeaponIdForMount("special")
 		: context.config.loadout.specialWeapon;
 	return loadout;
 }

@@ -6,6 +6,17 @@
 
 namespace weapon {
 
+	struct ShortWarpAbility {
+		float distance = 100.0f;
+		float speed = 1000.0f;
+		float accelTime = 0.1f;
+	};
+
+	struct RepairPulseAbility {
+		float repairHp = 50.0f;
+		float repairShield = 50.0f;
+	};
+
 	struct AimTarget {
 		entt::entity entity = entt::null;
 	};

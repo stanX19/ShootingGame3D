@@ -3,41 +3,39 @@
 #include <algorithm>
 #include <utility>
 
-namespace ui {
-
-void ScrollableListWidget::setBounds(Rectangle newBounds) {
+void ui::ScrollableListWidget::setBounds(Rectangle newBounds) {
 	m_bounds = newBounds;
 	m_scroll = std::clamp(m_scroll, 0.0f, maxScroll());
 }
 
-void ScrollableListWidget::setItemCount(std::size_t count) {
+void ui::ScrollableListWidget::setItemCount(std::size_t count) {
 	m_itemCount = count;
 	m_scroll = std::clamp(m_scroll, 0.0f, maxScroll());
 }
 
-void ScrollableListWidget::setRowHeight(float height) {
+void ui::ScrollableListWidget::setRowHeight(float height) {
 	m_rowHeight = std::max(1.0f, height);
 	m_scroll = std::clamp(m_scroll, 0.0f, maxScroll());
 }
 
-void ScrollableListWidget::setRowUpdate(RowUpdate callback) {
+void ui::ScrollableListWidget::setRowUpdate(RowUpdate callback) {
 	m_updateRow = std::move(callback);
 }
 
-void ScrollableListWidget::setRowDraw(RowDraw callback) {
+void ui::ScrollableListWidget::setRowDraw(RowDraw callback) {
 	m_drawRow = std::move(callback);
 }
 
-void ScrollableListWidget::resetScroll() {
+void ui::ScrollableListWidget::resetScroll() {
 	m_scroll = 0.0f;
 }
 
-float ScrollableListWidget::maxScroll() const {
+float ui::ScrollableListWidget::maxScroll() const {
 	const float contentHeight = static_cast<float>(m_itemCount) * m_rowHeight;
 	return std::max(0.0f, contentHeight - m_bounds.height);
 }
 
-Rectangle ScrollableListWidget::rowBounds(std::size_t index) const {
+Rectangle ui::ScrollableListWidget::rowBounds(std::size_t index) const {
 	const bool hasScrollbar = maxScroll() > 0.0f;
 	const float contentWidth = m_bounds.width
 		- (hasScrollbar ? SCROLLBAR_WIDTH : 0.0f);
@@ -49,12 +47,12 @@ Rectangle ScrollableListWidget::rowBounds(std::size_t index) const {
 	};
 }
 
-bool ScrollableListWidget::rowVisible(Rectangle row) const {
+bool ui::ScrollableListWidget::rowVisible(Rectangle row) const {
 	return row.y + row.height >= m_bounds.y
 		&& row.y <= m_bounds.y + m_bounds.height;
 }
 
-bool ScrollableListWidget::update() {
+bool ui::ScrollableListWidget::update() {
 	if (m_bounds.width <= 0.0f || m_bounds.height <= 0.0f)
 		return false;
 	if (CheckCollisionPointRec(GetMousePosition(), m_bounds))
@@ -76,7 +74,7 @@ bool ScrollableListWidget::update() {
 	return changed;
 }
 
-void ScrollableListWidget::draw() {
+void ui::ScrollableListWidget::draw() {
 	if (m_bounds.width <= 0.0f || m_bounds.height <= 0.0f)
 		return;
 
@@ -128,5 +126,3 @@ void ScrollableListWidget::draw() {
 		ColorAlpha(SKYBLUE, 0.8f)
 	);
 }
-
-} // namespace ui

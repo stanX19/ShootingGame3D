@@ -55,9 +55,9 @@ flowchart TD
 
 ### 1.3 Recursive Multi-Tier Template Inheritance
 - Weapons inherit fields from a parent template specified via `"template": "<parentId>"`.
-- If no template is specified, standard weapons default to inheriting `"bullet"`.
+- If no template is specified, weapons inherit the top-level `"defaultTemplate"` configured in `weapons.json` (currently `"generalWeapon"`, providing safe shared defaults like `"cooldown": 0.2` without projectile fields).
 - Inheritance is recursive (up to depth 8 with cycle detection):
-  $$\text{weapons} \longrightarrow \text{tinyMissile} \longrightarrow \text{missile} \longrightarrow \text{bullet}$$
+  `weapons -> tinyMissile -> missile -> generalWeapon` (and `weapons -> bullet -> generalWeapon`, `weapons -> lazer -> generalWeapon`, `specialAbilities -> generalWeapon`)
 - **DRY Principle:** Weapons only need to define the specific fields they override (e.g. `ammo`, `cooldown`, `speedMultiplier`, `color`).
 
 ---
@@ -124,7 +124,8 @@ All visual weapon effects align with the canonical 3-color palette:
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `name` | `string` | `"Weapon"` | User-facing display name in hangar and HUD. |
-| `template` | `string` | `"bullet"` | Parent template ID to inherit defaults from. |
+| `category` | `string` | `"light"` | Mount compatibility category (`"light"`, `"heavy"`, `"missile"`, `"special"`). |
+| `template` | `string` | `defaultTemplate` | Parent template ID to inherit defaults from (falls back to root `"defaultTemplate"` in `weapons.json`). |
 | `turretRef` | `string` | `"basic_shooter"` | Turret model key from `turrets.json` mounted on spaceship hardpoints. |
 | `isSpecial` | `boolean` | `false` | True if this weapon mounts in the secondary/special weapon slot. |
 | `cooldown` | `float` | `0.2` | Minimum interval between shots in seconds. |
@@ -136,8 +137,15 @@ All visual weapon effects align with the canonical 3-color palette:
 | `chargeTime` | `float` | `0.0` | Required charging duration before release (seconds). |
 | `chargeColor` | `[r,g,b,a]` | Semi-transparent | Visual color ring while charging. |
 | `extendFireRequest` | `float` | `0.0` | Seconds the AI or player automatically sustains fire after trigger tap. |
-| `shootSoundType` | `string` | `"bullet"` | Built-in sound pool: `"bullet"`, `"lazer"`, or `"missile"`. |
-| `sound` | `string` | `""` | Optional explicit WAV file path for custom shot sound. |
+| `shootSoundType` | `string` | `""` | Built-in sound pool: `"bullet"`, `"lazer"`, or `"missile"` (empty = silent unless `sound` is set). |
+| `sound` | `string` | `""` | Optional explicit audio file path (`.ogg`, `.mp3`, `.wav`) for custom shot/activation sound. |
+| `soundVolume` | `float` | `0.5` | Activation/shot sound volume multiplier. |
+| `specialType` | `string` | `""` | Non-projectile special ability type: `"shortWarp"` or `"repairPulse"`. |
+| `distance` | `float` | `100.0` | Forward transit distance for `shortWarp`. |
+| `speed` | `float` | `1000.0` | Peak transit speed for `shortWarp`. |
+| `accelTime` | `float` | `0.1` | Acceleration/braking time constant for `shortWarp`. |
+| `repairHp` | `float` | `50.0` | Hull HP restored on activation for `repairPulse`. |
+| `repairShield` | `float` | `50.0` | Shield HP restored on activation for `repairPulse`. |
 
 ### 3.2 Projectile Kinematics & Physics
 
@@ -251,7 +259,7 @@ Fires a volley of 4 unstretched round spheres that fan out and home in on target
     "reloadTime": 15,
     "bulletCount": 4,
     "cooldown": 0.25,
-    "isSpecial": true,
+    "isSpecial": false,
     "radius": 0.15,
     "speedMultiplier": 2.0,
     "spreadAngle": 0.785,

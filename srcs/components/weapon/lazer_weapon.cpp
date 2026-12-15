@@ -94,20 +94,25 @@ void weapon::emplaceGenericLazer(GameContext &context, entt::entity entity, cons
 	context.registry.emplace_or_replace<weapon::Weapon>(entity, weapon);
 	context.registry.emplace_or_replace<weapon::WeaponCooldown>(entity, weapon::WeaponCooldown{cooldown});
 
-	if (int ammo = cfg.getInt("ammo", 0); ammo > 0)
+	const int ammo = cfg.getInt("ammo", 0);
+	if (ammo > 0)
 	{
 		context.registry.emplace_or_replace<weapon::Ammo>(entity, weapon::Ammo{static_cast<float>(ammo), static_cast<float>(ammo)});
-		if (float ammoRegen = cfg.getFloat("ammoRegen", 0.0f); ammoRegen > 0.0f)
+		const float ammoRegen = cfg.getFloat("ammoRegen", 0.0f);
+		if (ammoRegen > 0.0f)
 			context.registry.emplace_or_replace<weapon::AmmoRegen>(entity, weapon::AmmoRegen{ammoRegen});
 	}
 
-	if (float extendFireRequest = cfg.getFloat("extendFireRequest", 0.0f); extendFireRequest > 0.0f)
+	const float extendFireRequest = cfg.getFloat("extendFireRequest", 0.0f);
+	if (extendFireRequest > 0.0f)
 		context.registry.emplace_or_replace<weapon::ExtendFireRequest>(entity, weapon::ExtendFireRequest{extendFireRequest});
 
-	if (float chargeTime = cfg.getFloat("chargeTime", 0.0f); chargeTime > 0.0f)
+	const float chargeTime = cfg.getFloat("chargeTime", 0.0f);
+	if (chargeTime > 0.0f)
 		context.registry.emplace_or_replace<weapon::ChargedWeapon>(entity, weapon::ChargedWeapon{chargeTime, ColorAlpha(getColor(context, entity), 0.5f)});
 
-	if (float extendFireDuration = cfg.getFloat("extendFireDuration", 0.0f); extendFireDuration > 0.0f)
+	const float extendFireDuration = cfg.getFloat("extendFireDuration", 0.0f);
+	if (extendFireDuration > 0.0f)
 		context.registry.emplace_or_replace<weapon::ExtendFireDuration>(entity, weapon::ExtendFireDuration{extendFireDuration});
 
 	context.registry.emplace_or_replace<weapon::WeaponName>(entity, cfg.getString("name", "Generic Lazer"));

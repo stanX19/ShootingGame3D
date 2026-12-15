@@ -71,6 +71,7 @@ PageTransition Game::update(float dt) {
     m_systemWeaponUpdateCanFire.update(m_context, dt);
     m_systemWeaponUpdateCharged.update(m_context, dt);
     m_systemWeaponShoot.update(m_context, dt);
+    m_systemSpecialWeaponShoot.update(m_context, dt);
     m_systemWeaponUpdateFireStatus.update(m_context, dt);
 
     m_systemEntityTransformation.update(m_context, dt);
