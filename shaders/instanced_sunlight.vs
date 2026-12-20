@@ -10,12 +10,14 @@ uniform vec3 lightPosition;
 
 out vec3 fragNormal;
 out vec3 fragPosition;
+out vec3 fragLocalPos;
 out vec3 fragLightDir;
 out vec2 fragTexCoord;
 
 void main() {
     vec4 worldPos = instanceTransform * vec4(vertexPosition, 1.0);
     fragPosition = worldPos.xyz;
+    fragLocalPos = vertexPosition;
     
     fragNormal = mat3(instanceTransform) * vertexNormal;
     fragTexCoord = vertexTexCoord;

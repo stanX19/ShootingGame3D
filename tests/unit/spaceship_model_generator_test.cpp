@@ -318,6 +318,9 @@ TEST_CASE("spaceship generator is deterministic and structurally reports mounts"
 	REQUIRE(first.asset.mesh.triangles == second.asset.mesh.triangles);
 	REQUIRE(first.asset.texture.rgba == second.asset.texture.rgba);
 	REQUIRE(first.asset.normalMap.rgba == second.asset.normalMap.rgba);
+	REQUIRE(first.asset.metalnessMap.rgba == second.asset.metalnessMap.rgba);
+	REQUIRE(first.asset.roughnessMap.rgba == second.asset.roughnessMap.rgba);
+	REQUIRE(first.asset.aoMap.rgba == second.asset.aoMap.rgba);
 	REQUIRE(first.mounts.size() == settings.mounts.size());
 
 	bool variedAlbedo = false;
@@ -574,6 +577,9 @@ TEST_CASE("every fleet profile generates with reduced textures", "[unit][gen_mod
 		REQUIRE(generated.asset.mesh.triangles.size() > 0);
 		REQUIRE(generated.asset.texture.rgba.size() == 32u * 32u * 4u);
 		REQUIRE(generated.asset.normalMap.rgba.size() == 32u * 32u * 4u);
+		REQUIRE(generated.asset.metalnessMap.rgba.size() == 32u * 32u * 4u);
+		REQUIRE(generated.asset.roughnessMap.rgba.size() == 32u * 32u * 4u);
+		REQUIRE(generated.asset.aoMap.rgba.size() == 32u * 32u * 4u);
 		REQUIRE(generated.mounts.size() == settings.mounts.size());
 		for (std::size_t index = 0; index < generated.resolvedMounts.size(); ++index) {
 			const auto& mount = generated.resolvedMounts[index];
@@ -668,4 +674,65 @@ TEST_CASE("Generated spaceships do not contain coplanar Z-fighting overlapping f
 			CHECK(report.coplanarPairs == 0);
 		}
 	}
+}
+
+TEST_CASE("spaceship PBR maps are grayscale, varied, and respect normalStrength", "[unit][gen_model]")
+{
+	Settings lowSettings = reducedPlayerSettings();
+	lowSettings.material.normalStrength = 0.05f;
+	Settings highSettings = lowSettings;
+	highSettings.material.normalStrength = 0.25f;
+	const auto low = gen_model::spaceship::generate(lowSettings);
+	const auto high = gen_model::spaceship::generate(highSettings);
+	CHECK(normalSlopeP95(high.asset.normalMap) > normalSlopeP95(low.asset.normalMap));
+
+	bool variedMetalness = false;
+	bool variedRoughness = false;
+	bool grayscaleValid = true;
+	for (std::size_t offset = 0; offset + 3u < low.asset.metalnessMap.rgba.size(); offset += 4u) {
+		grayscaleValid = grayscaleValid
+			&& low.asset.metalnessMap.rgba[offset] == low.asset.metalnessMap.rgba[offset + 1u]
+			&& low.asset.metalnessMap.rgba[offset] == low.asset.metalnessMap.rgba[offset + 2u]
+			&& low.asset.roughnessMap.rgba[offset] == low.asset.roughnessMap.rgba[offset + 1u]
+			&& low.asset.roughnessMap.rgba[offset] == low.asset.roughnessMap.rgba[offset + 2u]
+			&& low.asset.aoMap.rgba[offset] == low.asset.aoMap.rgba[offset + 1u]
+			&& low.asset.aoMap.rgba[offset] == low.asset.aoMap.rgba[offset + 2u];
+		if (offset >= 4u && low.asset.metalnessMap.rgba[offset] != low.asset.metalnessMap.rgba[0])
+			variedMetalness = true;
+		if (offset >= 4u && low.asset.roughnessMap.rgba[offset] != low.asset.roughnessMap.rgba[0])
+			variedRoughness = true;
+	}
+	REQUIRE(grayscaleValid);
+	REQUIRE(variedMetalness);
+	REQUIRE(variedRoughness);
+}
+
+TEST_CASE("steep side armor triangles retain non-collapsed UV span", "[unit][gen_model]")
+{
+	const auto generated = gen_model::spaceship::generate(reducedPlayerSettings());
+	const auto& mesh = generated.asset.mesh;
+	int steepCount = 0;
+	int goodSpanCount = 0;
+	for (const auto& tri : mesh.triangles) {
+		const Point3& p0 = mesh.positions[static_cast<std::size_t>(tri.positionIndices[0])];
+		const Point3& p1 = mesh.positions[static_cast<std::size_t>(tri.positionIndices[1])];
+		const Point3& p2 = mesh.positions[static_cast<std::size_t>(tri.positionIndices[2])];
+		const auto& uv0 = mesh.texcoords[static_cast<std::size_t>(tri.texcoordIndices[0])];
+		const auto& uv1 = mesh.texcoords[static_cast<std::size_t>(tri.texcoordIndices[1])];
+		const auto& uv2 = mesh.texcoords[static_cast<std::size_t>(tri.texcoordIndices[2])];
+		if (uv0.x >= 0.5f || uv0.y >= 0.5f)
+			continue;
+		const Point3 faceN = gen_model::gen_types::normalize(gen_model::gen_types::cross(p1 - p0, p2 - p0));
+		if (std::abs(faceN.x) < 0.75f || std::abs(faceN.y) > 0.35f)
+			continue;
+		const float ySpan = std::max({p0.y, p1.y, p2.y}) - std::min({p0.y, p1.y, p2.y});
+		if (ySpan < 0.05f)
+			continue;
+		++steepCount;
+		const float vSpan = std::max({uv0.y, uv1.y, uv2.y}) - std::min({uv0.y, uv1.y, uv2.y});
+		if (vSpan > ySpan * 0.02f)
+			++goodSpanCount;
+	}
+	REQUIRE(steepCount > 0);
+	REQUIRE(goodSpanCount == steepCount);
 }

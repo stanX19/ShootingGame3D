@@ -35,9 +35,9 @@
   },
   "material": {
     "accentCoverage": 0.014519738964736462,
-    "normalSlopeMaximum": 0.24400103092193604,
-    "normalSlopeMean": 0.024722445756196976,
-    "normalSlopeP95": 0.08627451211214066,
+    "normalSlopeMaximum": 0.4010356366634369,
+    "normalSlopeMean": 0.04963316023349762,
+    "normalSlopeP95": 0.20392157137393951,
     "secondaryCoverage": 0.20979492366313934,
     "thermalCoverage": 0.4007936418056488
   },

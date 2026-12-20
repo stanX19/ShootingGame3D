@@ -266,7 +266,7 @@
 			"explosionStartRadius": 0.25,
 			"trailWidth": 0.4,
 			"hp": 1,
-			"instantDamage": 250,
+			"instantDamage": 450,
 			"instantRadius": 0.25,
 			"isSpecial": false,
 			"radius": 0.5,

@@ -7,6 +7,7 @@
 #include <unordered_set>
 #include <cmath>
 #include <algorithm>
+#include <cctype>
 #include "rlgl.h"
 #include "model_manager.hpp"
 #include "utils.hpp"
@@ -38,8 +39,44 @@ namespace {
 			if (material.maps == nullptr)
 				continue;
 			prepareTexture(material.maps[MATERIAL_MAP_DIFFUSE].texture);
+			prepareTexture(material.maps[MATERIAL_MAP_METALNESS].texture);
 			prepareTexture(material.maps[MATERIAL_MAP_NORMAL].texture);
+			prepareTexture(material.maps[MATERIAL_MAP_ROUGHNESS].texture);
+			prepareTexture(material.maps[MATERIAL_MAP_OCCLUSION].texture);
 		}
+	}
+
+	bool isObjExtension(const std::filesystem::path &modelPath)
+	{
+		std::string ext = modelPath.extension().string();
+		std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char ch) {
+			return static_cast<char>(std::tolower(ch));
+		});
+		return ext == ".obj";
+	}
+
+	bool loadCompanionPbrTexture(Model &model, const std::filesystem::path &texturePath, int mapSlot)
+	{
+		if (!std::filesystem::exists(texturePath) || model.materials == nullptr || model.materialCount <= 0)
+			return false;
+		Texture2D texture = LoadTexture(texturePath.string().c_str());
+		if (texture.id == 0)
+			return false;
+		prepareTexture(texture);
+		const unsigned int defaultTexId = rlGetTextureIdDefault();
+		std::unordered_set<unsigned int> replacedIds;
+		for (int i = 0; i < model.materialCount; ++i)
+		{
+			Material &material = model.materials[i];
+			if (material.maps == nullptr)
+				continue;
+			Texture2D &slotTex = material.maps[mapSlot].texture;
+			if (slotTex.id > 0 && slotTex.id != defaultTexId && replacedIds.insert(slotTex.id).second)
+				UnloadTexture(slotTex);
+			slotTex = texture;
+			material.maps[mapSlot].value = 1.0f;
+		}
+		return true;
 	}
 
 	float computeModelBoundingRadius(const Model &model)
@@ -85,6 +122,15 @@ t_model_id ModelManager::loadModel(const std::string &filePath, const Matrix &tr
 	std::filesystem::current_path(modelDir);
 	Model model = LoadModel(modelFile.string().c_str());
 	std::filesystem::current_path(originalPath);
+	const bool isObj = isObjExtension(modelPath);
+	bool allowStandardMetalness = !isObj;
+	if (isObj)
+	{
+		const std::string stem = modelPath.stem().string();
+		allowStandardMetalness = loadCompanionPbrTexture(model, modelDir / (stem + "_metalness.png"), MATERIAL_MAP_METALNESS);
+		loadCompanionPbrTexture(model, modelDir / (stem + "_roughness.png"), MATERIAL_MAP_ROUGHNESS);
+		loadCompanionPbrTexture(model, modelDir / (stem + "_ao.png"), MATERIAL_MAP_OCCLUSION);
+	}
 	prepareModelTextures(model);
 
 	// apply transformation
@@ -93,6 +139,7 @@ t_model_id ModelManager::loadModel(const std::string &filePath, const Matrix &tr
 	m_models.push_back(model);
 	m_modelRadii.push_back(computeModelBoundingRadius(model));
 	m_modelPaths.emplace_back(filePath);
+	m_allowSlot1Metalness.push_back(allowStandardMetalness);
 	t_model_id id = m_models.size() - 1;
 	m_loadedFromFile[key] = id;
 	return id;
@@ -277,6 +324,30 @@ std::optional<std::string> ModelManager::getModelPath(t_model_id id) const
 	return m_modelPaths[id];
 }
 
+void ModelManager::prepareModelTexture(t_model_id id, int mapType)
+{
+	constexpr int MODEL_MATERIAL_MAP_COUNT = 12;
+	if (!isValid(id) || mapType < 0 || mapType >= MODEL_MATERIAL_MAP_COUNT)
+		return;
+	Model &model = m_models[id];
+	if (model.materials == nullptr)
+		return;
+	for (int i = 0; i < model.materialCount; ++i)
+	{
+		Material &material = model.materials[i];
+		if (material.maps == nullptr)
+			continue;
+		prepareTexture(material.maps[mapType].texture);
+	}
+}
+
+bool ModelManager::allowsStandardMetalness(t_model_id id) const
+{
+	if (id < m_allowSlot1Metalness.size())
+		return m_allowSlot1Metalness[id];
+	return false;
+}
+
 void ModelManager::unloadAll()
 {
 	constexpr int kMaxMaterialMaps = 12;
@@ -313,6 +384,7 @@ void ModelManager::unloadAll()
 	m_models.clear();
 	m_modelRadii.clear();
 	m_modelPaths.clear();
+	m_allowSlot1Metalness.clear();
 	m_proceduralCache.clear();
 	m_loadedFromFile.clear();
 }
@@ -354,6 +426,7 @@ t_model_id ModelManager::createAndAddModel(const std::string &keyBase, Func mode
 	m_models.push_back(model);
 	m_modelRadii.push_back(computeModelBoundingRadius(model));
 	m_modelPaths.emplace_back(std::nullopt);
+	m_allowSlot1Metalness.push_back(false);
 	m_proceduralCache[key] = id;
 	return id;
 }

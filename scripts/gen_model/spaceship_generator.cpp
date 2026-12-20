@@ -2543,29 +2543,65 @@ namespace {
 		};
 	}
 
+	struct GritSample {
+		float value = 0.5f;
+		float slopeX = 0.0f;
+		float slopeY = 0.0f;
+	};
+
+	// Uncorrelated per-texel mineral grit (no smooth interpolated hills or organic dents).
+	constexpr float SANDPAPER_SLOPE = 1.45f;
+	constexpr std::uint32_t GRIT_VALUE_SEED = 8111u;
+	constexpr std::uint32_t GRIT_SLOPE_X_SEED = 8219u;
+	constexpr std::uint32_t GRIT_SLOPE_Y_SEED = 8317u;
+	constexpr float ARMOR_METAL_ROUGH_BASE = 0.42f;
+	constexpr float ARMOR_METAL_ROUGH_SPAN = 0.24f;
+	constexpr float ARMOR_PAINT_ROUGH_BASE = 0.46f;
+	constexpr float ARMOR_PAINT_ROUGH_SPAN = 0.14f;
+	constexpr float ARMOR_RUST_ROUGHNESS = 0.90f;
+	constexpr float ARMOR_METALNESS = 0.84f;
+	constexpr float PAINT_METALNESS = 0.12f;
+	constexpr float RUST_METALNESS = 0.05f;
+	constexpr float ARMOR_SEAM_AO = 0.35f;
+	constexpr float ARMOR_EDGE_AO = 0.14f;
+	constexpr float ARMOR_GRAIN_AO = 0.14f;
+	constexpr float STRUCTURE_ROUGH_BASE = 0.42f;
+	constexpr float STRUCTURE_ROUGH_SPAN = 0.18f;
+	constexpr float STRUCTURE_METALNESS = 0.65f;
+	constexpr float STRUCTURE_AO_BASE = 0.82f;
+	constexpr float STRUCTURE_AO_SPAN = 0.18f;
+	constexpr float CANOPY_ROUGHNESS = 0.16f;
+	constexpr float CANOPY_METALNESS = 0.35f;
+	constexpr float ENGINE_ROUGH_BASE = 0.42f;
+	constexpr float ENGINE_ROUGH_SPAN = 0.16f;
+	constexpr float ENGINE_HEAT_ROUGH_MOD = 0.12f;
+	constexpr float ENGINE_METALNESS = 0.78f;
+	constexpr float ENGINE_AO_BASE = 0.80f;
+	constexpr float ENGINE_AO_SPAN = 0.20f;
+
+	GritSample sampleSandpaperGrit(int column, int row, std::uint32_t seed) {
+		return {
+			hashUnit(column, row, seed + GRIT_VALUE_SEED),
+			(hashUnit(column, row, seed + GRIT_SLOPE_X_SEED) * 2.0f - 1.0f) * SANDPAPER_SLOPE,
+			(hashUnit(column, row, seed + GRIT_SLOPE_Y_SEED) * 2.0f - 1.0f) * SANDPAPER_SLOPE
+		};
+	}
+
 	float textureHeight(float u, float v, const gen_model::spaceship::Settings& settings) {
 		const TextureFeatures features = sampleTextureFeatures(u, v, settings);
-		const bool cleanPlayerSkin = settings.id == "player";
-		// Keep the player coating clean, but not visually flat: these continuous
-		// relief bands are the rolled/milled metal grain that replaces a tiled panel
-		// grid.  Their amplitudes are large enough for the runtime normal sampler to
-		// register at game distance while remaining far below a structural ridge.
-		const float macroRelief = features.region == 0
-			? (cleanPlayerSkin ? 0.065f : 0.040f)
+		// Keep armor height completely free of low-frequency dents; only swept seams
+		// and oxidation sit here while uniform sandpaper grit lives in sampleMetallicGrain.
+		const float macroRelief = features.region == 0 ? 0.0f
 			: features.region == 1 ? 0.008f
 			: features.region == 2 ? 0.002f
 			: 0.006f;
-		const float microRelief = features.region == 0
-			? (cleanPlayerSkin ? 0.018f : 0.010f)
+		const float microRelief = features.region == 0 ? 0.0f
 			: features.region == 1 ? 0.003f
 			: 0.0015f;
-		const float brushRelief = features.region == 0
-			? (cleanPlayerSkin ? 0.020f : 0.010f)
+		const float brushRelief = features.region == 0 ? 0.0f
 			: features.region == 1 ? 0.003f
 			: 0.0015f;
-		const float panelRelief = features.region == 0
-			? (cleanPlayerSkin ? 0.012f : 0.010f)
-			: 0.0f;
+		const float panelRelief = features.region == 0 ? 0.016f : 0.0f;
 		const float ventRelief = features.region == 1 ? 0.012f
 			: features.region == 3 ? 0.007f
 			: 0.0f;
@@ -2695,6 +2731,59 @@ namespace {
 		};
 	}
 
+	struct PbrMaterialSample {
+		std::uint8_t metalness = 0u;
+		std::uint8_t roughness = 128u;
+		std::uint8_t ao = 255u;
+	};
+
+	void writeGrayscaleTexel(gen_model::gen_types::TextureData& texture, std::size_t offset, std::uint8_t value) {
+		texture.rgba[offset] = value;
+		texture.rgba[offset + 1] = value;
+		texture.rgba[offset + 2] = value;
+		texture.rgba[offset + 3] = 255u;
+	}
+
+	PbrMaterialSample samplePbrMaterial(
+		const gen_model::spaceship::Settings& settings,
+		const TextureFeatures& features,
+		float gritValue
+	) {
+		float roughness = STRUCTURE_ROUGH_BASE;
+		float metalness = STRUCTURE_METALNESS;
+		float ao = 1.0f;
+		if (features.region == 0) {
+			const float paintCoverage = std::clamp(features.secondaryPaint + features.accentPaint, 0.0f, 1.0f);
+			const float metalRough = ARMOR_METAL_ROUGH_BASE + gritValue * ARMOR_METAL_ROUGH_SPAN;
+			const float paintRough = ARMOR_PAINT_ROUGH_BASE + gritValue * ARMOR_PAINT_ROUGH_SPAN;
+			const float surfaceRough = metalRough + (paintRough - metalRough) * paintCoverage;
+			roughness = surfaceRough + (ARMOR_RUST_ROUGHNESS - surfaceRough) * features.rust;
+			const float coatedMetal = ARMOR_METALNESS + (PAINT_METALNESS - ARMOR_METALNESS) * paintCoverage;
+			metalness = coatedMetal + (RUST_METALNESS - coatedMetal) * features.rust;
+			ao = 1.0f - features.panelSeam * ARMOR_SEAM_AO
+				- features.edgeMask * ARMOR_EDGE_AO
+				- (1.0f - gritValue) * ARMOR_GRAIN_AO;
+		} else if (features.region == 1) {
+			roughness = STRUCTURE_ROUGH_BASE + features.micro * STRUCTURE_ROUGH_SPAN;
+			metalness = STRUCTURE_METALNESS;
+			ao = STRUCTURE_AO_BASE + features.vent * STRUCTURE_AO_SPAN;
+		} else if (features.region == 2) {
+			roughness = CANOPY_ROUGHNESS;
+			metalness = CANOPY_METALNESS;
+			ao = 1.0f;
+		} else {
+			roughness = ENGINE_ROUGH_BASE + features.micro * ENGINE_ROUGH_SPAN
+				+ settings.wear.heatStaining * ENGINE_HEAT_ROUGH_MOD;
+			metalness = ENGINE_METALNESS;
+			ao = ENGINE_AO_BASE + features.vent * ENGINE_AO_SPAN;
+		}
+		return {
+			static_cast<std::uint8_t>(std::clamp(metalness, 0.0f, 1.0f) * 255.0f),
+			static_cast<std::uint8_t>(std::clamp(roughness, 0.0f, 1.0f) * 255.0f),
+			static_cast<std::uint8_t>(std::clamp(ao, 0.0f, 1.0f) * 255.0f)
+		};
+	}
+
 	gen_model::spaceship::MaterialDetailReport generateTextures(
 		gen_model::gen_types::AssetData& asset,
 		const gen_model::spaceship::Settings& settings
@@ -2702,6 +2791,9 @@ namespace {
 		const std::size_t texelCount = static_cast<std::size_t>(settings.textureWidth) * static_cast<std::size_t>(settings.textureHeight);
 		asset.texture = {settings.textureWidth, settings.textureHeight, std::vector<std::uint8_t>(texelCount * 4)};
 		asset.normalMap = {settings.textureWidth, settings.textureHeight, std::vector<std::uint8_t>(texelCount * 4)};
+		asset.metalnessMap = {settings.textureWidth, settings.textureHeight, std::vector<std::uint8_t>(texelCount * 4)};
+		asset.roughnessMap = {settings.textureWidth, settings.textureHeight, std::vector<std::uint8_t>(texelCount * 4)};
+		asset.aoMap = {settings.textureWidth, settings.textureHeight, std::vector<std::uint8_t>(texelCount * 4)};
 		std::array<std::size_t, 256> slopeHistogram{};
 		double slopeSum = 0.0;
 		double secondarySum = 0.0;
@@ -2716,11 +2808,18 @@ namespace {
 				const float u = static_cast<float>(column) / static_cast<float>(settings.textureWidth - 1);
 				const float v = static_cast<float>(row) / static_cast<float>(settings.textureHeight - 1);
 				const TextureFeatures features = sampleTextureFeatures(u, v, settings);
+				const GritSample grit = features.region == 0
+					? sampleSandpaperGrit(column, row, settings.seed)
+					: GritSample{};
 				const auto albedo = albedoAt(column, row, settings, features);
 				asset.texture.rgba[offset] = albedo[0];
 				asset.texture.rgba[offset + 1] = albedo[1];
 				asset.texture.rgba[offset + 2] = albedo[2];
 				asset.texture.rgba[offset + 3] = 255;
+				const PbrMaterialSample pbr = samplePbrMaterial(settings, features, grit.value);
+				writeGrayscaleTexel(asset.metalnessMap, offset, pbr.metalness);
+				writeGrayscaleTexel(asset.roughnessMap, offset, pbr.roughness);
+				writeGrayscaleTexel(asset.aoMap, offset, pbr.ao);
 
 				// Sample the continuous height field at a fixed UV distance.  Using one
 				// output texel as the finite-difference step made relief shrink whenever
@@ -2738,8 +2837,8 @@ namespace {
 					- textureHeight(u, lowerV, settings))
 					/ std::max(upperV - lowerV, EPSILON);
 				const Point3 normal = gen_model::gen_types::normalize({
-					-slopeX * settings.material.normalStrength,
-					-slopeY * settings.material.normalStrength,
+					-(slopeX + grit.slopeX) * settings.material.normalStrength,
+					-(slopeY + grit.slopeY) * settings.material.normalStrength,
 					1.0f
 				});
 				const float normalSlope = std::clamp(

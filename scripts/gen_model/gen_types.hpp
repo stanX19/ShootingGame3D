@@ -51,6 +51,9 @@ namespace gen_model::gen_types {
 		TextureData texture;
 		TextureData normalMap;
 		TextureData emissionMap;
+		TextureData metalnessMap; // optional grayscale in RGB (<basename>_metalness.png)
+		TextureData roughnessMap; // optional grayscale in RGB (<basename>_roughness.png)
+		TextureData aoMap;        // optional grayscale in RGB (<basename>_ao.png)
 	};
 } // namespace gen_model::gen_types
 

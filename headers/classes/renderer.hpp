@@ -55,6 +55,29 @@ private:
 	int m_instancedNormalMapAvailableLoc = 0;
 	Frustum m_currentFrustum;
 
+	struct PbrShaderLocs {
+		int normalMapAvailable = -1;
+		int metalnessMapAvailable = -1;
+		int roughnessMapAvailable = -1;
+		int aoMapAvailable = -1;
+		int pbrEnabled = -1;
+		int metalnessValue = -1;
+		int roughnessValue = -1;
+		int viewPos = -1;
+		int envMap = -1;
+		int envMaxMip = -1;
+		int hasEnvMap = -1;
+		int envInvRotation = -1;
+	};
+	PbrShaderLocs m_pbrLocs{};
+	PbrShaderLocs m_instPbrLocs{};
+
+	struct SkyEnvironment {
+		unsigned int textureId = 0;
+		float maxMip = 0.0f;
+		Matrix invRotation{};
+	};
+
 	struct StrechDat {
 		float strech;
 		Vector3 dir;
@@ -87,11 +110,12 @@ private:
 	void drawEntitiesBatched();
 	void drawTransparentEntities();
 	void drawEntitiesWithShader();
-	void drawEntitiesWithSkyboxShader();
+	SkyEnvironment drawEntitiesWithSkyboxShader();
 	void drawEntitiesWithoutShader();
 	void drawBoundaryWarning();
 	void drawEnergyShield();
 	void handleLightSource();
+	void bindEnvironmentUniforms(const SkyEnvironment &skyEnv) const;
 	void drawDebug();
 };
 

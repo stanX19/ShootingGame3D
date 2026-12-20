@@ -1,0 +1,93 @@
+ShootingGame3D | Fleet warfare roadmap
+
+Fly one ship in a battle that can turn on a single decision.
+
+An enemy interceptor is one hit from destruction. Three heavy ships warp in
+near your Mothership. Do you finish the chase or turn back to defend it?
+
+Build towards that choice. Start with one contested sector and two fleets.
+Keep the hangar, warp arrivals, asteroid cover and independent AI pilots.
+Test in single-player PvE first. Keep the rules identical for both factions
+so human pilots can take over AI slots in future PvP matches.
+
+
+1. NEXT PLAYABLE BUILD | Fleet elimination
+
+Today both factions replace lost ships indefinitely. Test whether a limited
+number of replacements makes each dogfight worth surviving.
+
+[ ] Fight in Sector Alpha. Start each faction with four active ships and
+    twelve reserves. The player occupies one of the four active slots.
+[ ] Spend one reserve when a replacement launches. A ship in warp already
+    counts as active. Apply the same cost to AI and player redeployment.
+[ ] Show both reserve counts and the number of ships still in play.
+[ ] With zero reserves, surviving ships keep fighting. A faction loses when
+    it has no ships left in play and no replacements left to launch.
+[ ] Show the result and offer an immediate rematch with fresh fleets.
+
+Playtest question
+Did you break off a risky chase, protect a damaged ally or change your next
+approach because you knew how few ships your faction had left?
+
+
+2. SECOND PLAYABLE BUILD | Mothership destruction
+
+Keep the same sector, escorts and reserves. Give each fleet one additional
+AI Mothership. The numbers above are starting values for playtests.
+
+[ ] Reserve the Mothership for the objective. Exclude it from the random
+    escort pool and the player's ship selection in this mode.
+[ ] Have both Motherships advance slowly from opposite ends of the sector.
+    Let scouts meet first and the main battle shift as the fleets close.
+[ ] Show both Motherships' positions and hull condition. Make an attack on
+    the friendly Mothership easy to notice during a dogfight.
+[ ] Let the player pick a different escort hull on redeployment.
+[ ] Destroying the enemy Mothership wins immediately. It has no replacement.
+    Running out of escorts leaves the Mothership to fight on alone.
+
+Playtest question
+Did you ever give up a nearly certain kill to save your Mothership?
+
+Try ignoring every escort and rushing the enemy Mothership repeatedly.
+If that wins reliably, adjust approach routes, defensive cover or arrival
+timing one at a time. Check that intercepting a threat can change the result.
+
+
+3. COMPARE THE TWO BUILDS
+
+Play both with matching starting fleets, loadouts and asteroid layouts.
+Keep flight controls, engagement ranges and damage tuning steady across
+the comparison. Record three things after each round.
+
+  - Which decision changed the outcome?
+  - When did the result start to feel inevitable?
+  - What would you try differently in an immediate rematch?
+
+Keep the mode that produces the most interesting answers and the strongest
+urge to play again. If elimination wins, revisit the Mothership objective
+before building a campaign around it.
+
+
+4. LATER | Give the pilot a little command authority
+
+Try three orders from the cockpit. Start with "Follow me", then test
+"Defend our Mothership" and "Attack my target" in the fleet battle.
+Keep orders that let a pilot coordinate a rescue or a push while flying.
+
+
+5. LONG TERM | A persistent war across sectors
+
+First connect two battles. Let control of a shipyard affect reinforcement
+timing in the next sector. Check whether that changes which battle to join.
+
+If that choice is interesting, expand the map gradually.
+
+  Mining sectors      Supply replacement ships.
+  Shipyards           Shorten reinforcement delays.
+  Research stations   Unlock alternative equipment and loadout tradeoffs.
+  Forward bases       Shorten the trip back to the front.
+  Home stations       Give each faction a final objective to defend.
+
+Explore capture missions, resource raids, base defence and sector stories
+once a single battle is worth replaying. Leave a full open world, a MOBA
+economy and large-scale fleet management for separate design experiments.

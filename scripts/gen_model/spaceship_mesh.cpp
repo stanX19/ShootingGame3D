@@ -72,17 +72,27 @@ namespace {
 	}
 
 	gen_model::gen_types::Point2 continuousArmorUv(
-		gen_model::gen_types::Point3 point
+		gen_model::gen_types::Point3 point,
+		gen_model::gen_types::Point3 faceNormal
 	) {
 		const UvRect rect = surfaceRect(gen_model::spaceship::detail::Surface::Armor);
-		// Armor faces used to map the entire atlas quadrant independently.  Every
-		// quad therefore repeated the same broad noise and its seams lit as a square
-		// grid on the player.  Project the armor skin in ship space instead: adjacent
-		// faces now sample one continuous coating while the other material islands
-		// retain their deliberately local UV layout.
+		// Project onto the face's dominant axis so steep flanks and nose sides keep
+		// square texel density instead of stretching top-down (x, z) UVs into stripes.
 		constexpr float ARMOR_UV_SPAN = 12.0f;
-		const float u = std::clamp(0.5f + point.x / ARMOR_UV_SPAN, 0.0f, 1.0f);
-		const float v = std::clamp(0.5f + point.z / ARMOR_UV_SPAN, 0.0f, 1.0f);
+		const float absX = std::abs(faceNormal.x);
+		const float absY = std::abs(faceNormal.y);
+		const float absZ = std::abs(faceNormal.z);
+		float projU = point.x;
+		float projV = point.z;
+		if (absX >= absY && absX >= absZ) {
+			projU = point.z;
+			projV = point.y;
+		} else if (absZ >= absY) {
+			projU = point.x;
+			projV = point.y;
+		}
+		const float u = std::clamp(0.5f + projU / ARMOR_UV_SPAN, 0.0f, 1.0f);
+		const float v = std::clamp(0.5f + projV / ARMOR_UV_SPAN, 0.0f, 1.0f);
 		return {
 			rect.minU + (rect.maxU - rect.minU) * u,
 			rect.minV + (rect.maxV - rect.minV) * v
@@ -944,7 +954,7 @@ void gen_model::spaceship::detail::MeshBuilder::addTriangle(
 	result.mesh.normals.insert(result.mesh.normals.end(), {normal, normal, normal});
 	const auto uvs = surface == Surface::Armor
 		? std::array<gen_model::gen_types::Point2, 3>{
-			continuousArmorUv(a), continuousArmorUv(b), continuousArmorUv(c)
+			continuousArmorUv(a, normal), continuousArmorUv(b, normal), continuousArmorUv(c, normal)
 		}
 		: triangleUvs(surface);
 	result.mesh.texcoords.insert(result.mesh.texcoords.end(), uvs.begin(), uvs.end());
@@ -980,8 +990,8 @@ void gen_model::spaceship::detail::MeshBuilder::addQuad(
 	normal = gen_model::gen_types::normalize(normal);
 	const auto uvs = surface == Surface::Armor
 		? std::array<gen_model::gen_types::Point2, 4>{
-			continuousArmorUv(vertices[0]), continuousArmorUv(vertices[1]),
-			continuousArmorUv(vertices[2]), continuousArmorUv(vertices[3])
+			continuousArmorUv(vertices[0], normal), continuousArmorUv(vertices[1], normal),
+			continuousArmorUv(vertices[2], normal), continuousArmorUv(vertices[3], normal)
 		}
 		: quadUvs(surface);
 	const int base = static_cast<int>(result.mesh.positions.size());

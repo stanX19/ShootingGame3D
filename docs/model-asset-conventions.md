@@ -74,4 +74,4 @@ If a proxy is used for containment, it must be authored as a closed, consistentl
 
 ## OBJ/MTL texture references
 
-OBJ geometry references its MTL with `mtllib`. The MTL references external image files such as `map_Kd` for diffuse color and `bump` for tangent-space normal data. These files must remain together in the model directory. Mipmaps and texture filtering are runtime GPU state prepared by `ModelManager`; they are not embedded in OBJ or MTL files.
+OBJ geometry references its MTL with `mtllib`. The MTL references external image files such as `map_Kd` for diffuse color and `bump` for tangent-space normal data. Optional standard PBR maps use raylib's separate slots (`MATERIAL_MAP_METALNESS` = 1, `MATERIAL_MAP_ROUGHNESS` = 3, `MATERIAL_MAP_OCCLUSION` = 4), loaded natively from `.glb`/`.gltf` or from companion grayscale PNGs (`<basename>_metalness.png`, `<basename>_roughness.png`, `<basename>_ao.png`) beside `.obj` models; `map_Ks` is not overloaded. These files must remain together in the model directory. Mipmaps and texture filtering are runtime GPU state prepared by `ModelManager`; they are not embedded in OBJ or MTL files.

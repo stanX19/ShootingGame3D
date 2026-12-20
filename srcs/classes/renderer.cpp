@@ -104,11 +104,33 @@ void Renderer::loadShaderWithFallback()
 	}
 }
 
+static void initPbrShaderLocs(Shader &shader, int normalMapAvailableLoc, auto &locs)
+{
+	if (shader.locs != nullptr)
+	{
+		shader.locs[SHADER_LOC_MAP_ROUGHNESS] = GetShaderLocation(shader, "roughnessMap");
+		shader.locs[SHADER_LOC_MAP_OCCLUSION] = GetShaderLocation(shader, "aoMap");
+	}
+	locs.normalMapAvailable = normalMapAvailableLoc;
+	locs.metalnessMapAvailable = GetShaderLocation(shader, "metalnessMapAvailable");
+	locs.roughnessMapAvailable = GetShaderLocation(shader, "roughnessMapAvailable");
+	locs.aoMapAvailable = GetShaderLocation(shader, "aoMapAvailable");
+	locs.pbrEnabled = GetShaderLocation(shader, "pbrEnabled");
+	locs.metalnessValue = GetShaderLocation(shader, "metalnessValue");
+	locs.roughnessValue = GetShaderLocation(shader, "roughnessValue");
+	locs.viewPos = GetShaderLocation(shader, "viewPos");
+	locs.envMap = GetShaderLocation(shader, "envMap");
+	locs.envMaxMip = GetShaderLocation(shader, "envMaxMip");
+	locs.hasEnvMap = GetShaderLocation(shader, "hasEnvMap");
+	locs.envInvRotation = GetShaderLocation(shader, "envInvRotation");
+}
+
 void Renderer::setupShaderUniforms()
 {
 	m_lightPosLoc = GetShaderLocation(m_lightedShader, "lightPosition");
 	m_lightColorLoc = GetShaderLocation(m_lightedShader, "lightColor");
 	m_normalMapAvailableLoc = GetShaderLocation(m_lightedShader, "normalMapAvailable");
+	initPbrShaderLocs(m_lightedShader, m_normalMapAvailableLoc, m_pbrLocs);
 	m_isShadedLoc = GetShaderLocation(m_lightedShader, "isShaded");
 	m_glowIntensityLoc = GetShaderLocation(m_lightedShader, "glowIntensity");
 
@@ -123,6 +145,7 @@ void Renderer::setupShaderUniforms()
 		m_instLightPosLoc = GetShaderLocation(m_instancedLightedShader, "lightPosition");
 		m_instLightColorLoc = GetShaderLocation(m_instancedLightedShader, "lightColor");
 		m_instancedNormalMapAvailableLoc = GetShaderLocation(m_instancedLightedShader, "normalMapAvailable");
+		initPbrShaderLocs(m_instancedLightedShader, m_instancedNormalMapAvailableLoc, m_instPbrLocs);
 		m_instIsShadedLoc = GetShaderLocation(m_instancedLightedShader, "isShaded");
 		m_instGlowIntensityLoc = GetShaderLocation(m_instancedLightedShader, "glowIntensity");
 		SetShaderValue(m_instancedLightedShader, m_instLightPosLoc, &lightPos, SHADER_UNIFORM_VEC3);
@@ -188,7 +211,7 @@ void Renderer::render(float dt, const Camera3D &camera)
 	ClearBackground(Color{0, 0, 0, 0});
 
 	rlDisableColorBlend();
-	drawEntitiesWithSkyboxShader();
+	const SkyEnvironment skyEnv = drawEntitiesWithSkyboxShader();
 
 	const double cameraClipClose = 0.5;
 	const float arenaRadius = Vector3Length(m_context.config.globalWorldBounds.getHalfExtents());
@@ -198,6 +221,7 @@ void Renderer::render(float dt, const Camera3D &camera)
 	updateFrustum();
 
 	handleLightSource();
+	bindEnvironmentUniforms(skyEnv);
 	drawEntitiesBatched();
 	rlEnableColorBlend();
 
@@ -314,6 +338,80 @@ void Renderer::handleLightSource()
 	}
 }
 
+static bool hasMaterialTexture(const Material &material, int mapType, unsigned int defaultTexId)
+{
+	if (material.maps == nullptr)
+		return false;
+	const unsigned int texId = material.maps[mapType].texture.id;
+	return texId > 0 && texId != defaultTexId;
+}
+
+static void bindMaterialPbrUniforms(
+	const Shader &shader,
+	const auto &locs,
+	const Material &material,
+	bool isShaded,
+	bool allowMetalness
+) {
+	constexpr float DEFAULT_ROUGHNESS_FALLBACK = 0.5f;
+	const unsigned int defaultTexId = rlGetTextureIdDefault();
+	const bool hasNormal = isShaded && hasMaterialTexture(material, MATERIAL_MAP_NORMAL, defaultTexId);
+	const bool hasMetal = isShaded && allowMetalness && hasMaterialTexture(material, MATERIAL_MAP_METALNESS, defaultTexId);
+	const bool hasRough = isShaded && hasMaterialTexture(material, MATERIAL_MAP_ROUGHNESS, defaultTexId);
+	const bool hasAo = isShaded && hasMaterialTexture(material, MATERIAL_MAP_OCCLUSION, defaultTexId);
+	const int normalVal = hasNormal ? 1 : 0;
+	const int metalVal = hasMetal ? 1 : 0;
+	const int roughVal = hasRough ? 1 : 0;
+	const int aoVal = hasAo ? 1 : 0;
+	const int pbrVal = (hasMetal || hasRough || hasAo) ? 1 : 0;
+	const float metalScalar = hasMetal ? material.maps[MATERIAL_MAP_METALNESS].value : 0.0f;
+	const float roughScalar = hasRough ? material.maps[MATERIAL_MAP_ROUGHNESS].value : DEFAULT_ROUGHNESS_FALLBACK;
+	SetShaderValue(shader, locs.normalMapAvailable, &normalVal, SHADER_UNIFORM_INT);
+	SetShaderValue(shader, locs.metalnessMapAvailable, &metalVal, SHADER_UNIFORM_INT);
+	SetShaderValue(shader, locs.roughnessMapAvailable, &roughVal, SHADER_UNIFORM_INT);
+	SetShaderValue(shader, locs.aoMapAvailable, &aoVal, SHADER_UNIFORM_INT);
+	SetShaderValue(shader, locs.pbrEnabled, &pbrVal, SHADER_UNIFORM_INT);
+	SetShaderValue(shader, locs.metalnessValue, &metalScalar, SHADER_UNIFORM_FLOAT);
+	SetShaderValue(shader, locs.roughnessValue, &roughScalar, SHADER_UNIFORM_FLOAT);
+}
+
+static void bindShaderEnvironment(
+	const Shader &shader,
+	const auto &locs,
+	const Vector3 &viewPos,
+	unsigned int envTextureId,
+	float envMaxMip,
+	const Matrix &envInvRotation
+) {
+	SetShaderValue(shader, locs.viewPos, &viewPos, SHADER_UNIFORM_VEC3);
+	const int hasEnv = (envTextureId > 0) ? 1 : 0;
+	SetShaderValue(shader, locs.hasEnvMap, &hasEnv, SHADER_UNIFORM_INT);
+	if (hasEnv == 0)
+		return;
+	// Slot 12 sits above raylib MAX_MATERIAL_MAPS (0..11) so DrawMesh never clobbers it.
+	constexpr int ENV_TEXTURE_SLOT = 12;
+	rlActiveTextureSlot(ENV_TEXTURE_SLOT);
+	rlEnableTexture(envTextureId);
+	rlActiveTextureSlot(0);
+	SetShaderValue(shader, locs.envMap, &ENV_TEXTURE_SLOT, SHADER_UNIFORM_INT);
+	SetShaderValue(shader, locs.envMaxMip, &envMaxMip, SHADER_UNIFORM_FLOAT);
+	SetShaderValueMatrix(shader, locs.envInvRotation, envInvRotation);
+}
+
+void Renderer::bindEnvironmentUniforms(const SkyEnvironment &skyEnv) const
+{
+	bindShaderEnvironment(
+		m_lightedShader, m_pbrLocs,
+		m_camera.position, skyEnv.textureId, skyEnv.maxMip, skyEnv.invRotation
+	);
+	if (m_instancedLightedShader.id == 0)
+		return;
+	bindShaderEnvironment(
+		m_instancedLightedShader, m_instPbrLocs,
+		m_camera.position, skyEnv.textureId, skyEnv.maxMip, skyEnv.invRotation
+	);
+}
+
 Renderer::StrechDat Renderer::getStrech(entt::entity entity) const {
 	StrechDat result = {1.0f, {0, 0, 0}};
 	auto [pos, strechComp] = m_context.registry.try_get<physics::Position, render::ModelStrech>(entity);
@@ -330,6 +428,10 @@ void Renderer::drawEntityModel(const physics::Position &pos, const render::Rende
 	const int shadedVal = isShaded ? 1 : 0;
 	SetShaderValue(m_lightedShader, m_isShadedLoc, &shadedVal, SHADER_UNIFORM_INT);
 	SetShaderValue(m_lightedShader, m_glowIntensityLoc, &glowIntensity, SHADER_UNIFORM_FLOAT);
+	if (model.materialCount > 0 && model.materials != nullptr) {
+		const bool allowMetalness = m_context.modelManager.allowsStandardMetalness(body.modelID);
+		bindMaterialPbrUniforms(m_lightedShader, m_pbrLocs, model.materials[0], isShaded, allowMetalness);
+	}
 	for (int i = 0; i < model.materialCount; i++) {
 		model.materials[i].shader = m_lightedShader;
 	}
@@ -420,15 +522,6 @@ void Renderer::drawEntitiesBatched()
 		targetGroup->transforms.push_back(mat);
 	}
 
-	auto hasNormalMap = [](const Model &model) {
-		for (int i = 0; i < model.materialCount; i++) {
-			if (model.materials[i].maps != nullptr && model.materials[i].maps[MATERIAL_MAP_NORMAL].texture.id > 0) {
-				return true;
-			}
-		}
-		return false;
-	};
-
 	for (size_t modelId = 0; modelId < m_modelBatches.size(); ++modelId)
 	{
 		const auto &batch = m_modelBatches[modelId];
@@ -437,7 +530,7 @@ void Renderer::drawEntitiesBatched()
 
 		Model &model = m_context.modelManager.getModel(modelId);
 		const Matrix modelTransform = model.transform; // Read-only, model.transform is never mutated!
-		const bool normalMapFound = hasNormalMap(model);
+		const bool allowMetalness = m_context.modelManager.allowsStandardMetalness(modelId);
 
 		for (const auto &grp : batch.groups)
 		{
@@ -450,8 +543,6 @@ void Renderer::drawEntitiesBatched()
 			// If single instance or unsupported instanced shader, draw standard way
 			if (!useInstancing)
 			{
-				const int normalMapAvailable = (grp.shaded && normalMapFound) ? 1 : 0;
-				SetShaderValue(m_lightedShader, m_normalMapAvailableLoc, &normalMapAvailable, SHADER_UNIFORM_INT);
 				const int shadedVal = grp.shaded ? 1 : 0;
 				SetShaderValue(m_lightedShader, m_isShadedLoc, &shadedVal, SHADER_UNIFORM_INT);
 				SetShaderValue(m_lightedShader, m_glowIntensityLoc, &grp.glowIntensity, SHADER_UNIFORM_FLOAT);
@@ -465,15 +556,15 @@ void Renderer::drawEntitiesBatched()
 				{
 					const Matrix finalMat = MatrixMultiply(modelTransform, mat);
 					for (int m = 0; m < model.meshCount; m++) {
-						DrawMesh(model.meshes[m], model.materials[model.meshMaterial[m]], finalMat);
+						const Material &matSlot = model.materials[model.meshMaterial[m]];
+						bindMaterialPbrUniforms(m_lightedShader, m_pbrLocs, matSlot, grp.shaded, allowMetalness);
+						DrawMesh(model.meshes[m], matSlot, finalMat);
 					}
 				}
 				continue;
 			}
 
 			// Fast-path: Instanced batch rendering for multiple instances
-			const int normalMapAvailable = (grp.shaded && normalMapFound) ? 1 : 0;
-			SetShaderValue(m_instancedLightedShader, m_instancedNormalMapAvailableLoc, &normalMapAvailable, SHADER_UNIFORM_INT);
 			const int shadedVal = grp.shaded ? 1 : 0;
 			SetShaderValue(m_instancedLightedShader, m_instIsShadedLoc, &shadedVal, SHADER_UNIFORM_INT);
 			SetShaderValue(m_instancedLightedShader, m_instGlowIntensityLoc, &grp.glowIntensity, SHADER_UNIFORM_FLOAT);
@@ -489,9 +580,11 @@ void Renderer::drawEntitiesBatched()
 			}
 
 			for (int m = 0; m < model.meshCount; m++) {
+				const Material &matSlot = model.materials[model.meshMaterial[m]];
+				bindMaterialPbrUniforms(m_instancedLightedShader, m_instPbrLocs, matSlot, grp.shaded, allowMetalness);
 				DrawMeshInstanced(
 					model.meshes[m],
-					model.materials[model.meshMaterial[m]],
+					matSlot,
 					m_tempTransformBuffer.data(),
 					static_cast<int>(grp.transforms.size())
 				);
@@ -582,8 +675,10 @@ void Renderer::drawEntitiesWithShader()
 	}
 }
 
-void Renderer::drawEntitiesWithSkyboxShader()
+Renderer::SkyEnvironment Renderer::drawEntitiesWithSkyboxShader()
 {
+	SkyEnvironment skyEnv{};
+	skyEnv.invRotation = MatrixIdentity();
 	Camera3D centerCam = m_camera;
 	centerCam.position = {0, 0, 0};
 	centerCam.target = centerCam.position + Vector3Normalize(m_camera.target - m_camera.position) * 100.0f;
@@ -593,6 +688,7 @@ void Renderer::drawEntitiesWithSkyboxShader()
 	rlDisableDepthMask();
 	rlDisableBackfaceCulling();
 
+	const unsigned int defaultTexId = rlGetTextureIdDefault();
 	auto view = m_context.registry.view<physics::Position, render::RenderBody, render::tag::SkyBox>();
 	for (auto entity : view)
 	{
@@ -601,6 +697,18 @@ void Renderer::drawEntitiesWithSkyboxShader()
 		Model &model = m_context.modelManager.getModel(body.modelID);
 		for (int i = 0; i < model.materialCount; i++) {
 			model.materials[i].shader = m_skyboxShader;
+			if (skyEnv.textureId != 0 || model.materials[i].maps == nullptr)
+				continue;
+			const Texture2D &tex = model.materials[i].maps[MATERIAL_MAP_DIFFUSE].texture;
+			if (tex.id > 0 && tex.id != defaultTexId) {
+				skyEnv.textureId = tex.id;
+				skyEnv.maxMip = static_cast<float>(std::max(0, tex.mipmaps - 1));
+				Matrix worldRot = MatrixMultiply(model.transform, QuaternionToMatrix(QuaternionNormalize(body.rotation)));
+				worldRot.m12 = 0.0f;
+				worldRot.m13 = 0.0f;
+				worldRot.m14 = 0.0f;
+				skyEnv.invRotation = MatrixInvert(worldRot);
+			}
 		}
 		Vector3 axis;
 		float angle;
@@ -611,6 +719,7 @@ void Renderer::drawEntitiesWithSkyboxShader()
 	rlEnableBackfaceCulling();
 	rlEnableDepthMask();
 	EndMode3D();
+	return skyEnv;
 }
 
 void Renderer::drawEnergyShield()

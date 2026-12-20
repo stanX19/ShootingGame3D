@@ -80,6 +80,30 @@ namespace gen_model {
 			}
 		}
 
+		void validateCompanionMap(
+			const gen_types::TextureData& map,
+			const gen_types::TextureData& albedo,
+			const char* label
+		) {
+			if (map.width != albedo.width || map.height != albedo.height || map.width <= 0 || map.height <= 0
+				|| map.rgba.size() != static_cast<std::size_t>(map.width)
+					* static_cast<std::size_t>(map.height) * 4) {
+				throw std::invalid_argument(std::string(label) + " must match the albedo dimensions and RGBA buffer");
+			}
+		}
+
+		void writeOptionalCompanionMap(
+			const gen_types::TextureData& map,
+			const gen_types::TextureData& albedo,
+			const std::filesystem::path& path,
+			const char* label
+		) {
+			if (map.rgba.empty())
+				return;
+			validateCompanionMap(map, albedo, label);
+			writePng(map, path);
+		}
+
 		void writeModelAssets(
 			const gen_types::AssetData& asset,
 			const std::filesystem::path& outputDirectory,
@@ -90,13 +114,8 @@ namespace gen_model {
 				throw std::invalid_argument("Cannot write an empty model asset");
 			}
 			const bool hasEmissionMap = !asset.emissionMap.rgba.empty();
-			if (hasEmissionMap && (asset.emissionMap.width != asset.texture.width
-				|| asset.emissionMap.height != asset.texture.height
-				|| asset.emissionMap.width <= 0 || asset.emissionMap.height <= 0
-				|| asset.emissionMap.rgba.size() != static_cast<std::size_t>(asset.emissionMap.width)
-					* static_cast<std::size_t>(asset.emissionMap.height) * 4)) {
-				throw std::invalid_argument("Emission map must match the albedo dimensions and RGBA buffer");
-			}
+			if (hasEmissionMap)
+				validateCompanionMap(asset.emissionMap, asset.texture, "Emission map");
 			spaceship::topology::requireNoCoplanarZFighting(asset.mesh);
 			std::filesystem::create_directories(outputDirectory);
 			if (basename.empty()) {
@@ -106,6 +125,10 @@ namespace gen_model {
 			writeMtl(outputDirectory / (basename + ".mtl"), basename, hasEmissionMap);
 			writePng(asset.texture, outputDirectory / (basename + ".png"));
 			writePng(asset.normalMap, outputDirectory / (basename + "_normal.png"));
+			// Standard separate companion PNGs (no map_Ks overloading in .mtl).
+			writeOptionalCompanionMap(asset.metalnessMap, asset.texture, outputDirectory / (basename + "_metalness.png"), "Metalness map");
+			writeOptionalCompanionMap(asset.roughnessMap, asset.texture, outputDirectory / (basename + "_roughness.png"), "Roughness map");
+			writeOptionalCompanionMap(asset.aoMap, asset.texture, outputDirectory / (basename + "_ao.png"), "AO map");
 			if (hasEmissionMap)
 				writePng(asset.emissionMap, outputDirectory / (basename + "_emission.png"));
 		}

@@ -32,6 +32,7 @@ void spawnSunAndStars(GameContext &context, int numStars) {
 
 	// space
 	t_model_id spaceModel = context.modelManager.loadModel("assets/Models/space/inside_galaxy_skybox_hdri_360_panorama.glb");
+	context.modelManager.prepareModelTexture(spaceModel, MATERIAL_MAP_EMISSION);
 	Model &model = context.modelManager.getModel(spaceModel);
 	model.materials[0].maps[MATERIAL_MAP_ALBEDO].texture = model.materials[1].maps[MATERIAL_MAP_EMISSION].texture;
 	model.materials[0].maps[MATERIAL_MAP_ALBEDO].color = WHITE;
