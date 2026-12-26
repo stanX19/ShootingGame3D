@@ -3,7 +3,9 @@
 #include "components/physics.hpp"
 #include "components/spaceship.hpp"
 #include "components/collision.hpp"
+#include "components/combat.hpp"
 #include "components/faction.hpp"
+#include "components/identity.hpp"
 #include "entities.hpp"
 #include "utils/vector_rotation_utils.hpp"
 #include "systems.hpp"
@@ -183,6 +185,91 @@ TEST_CASE("AiMoveControl: Both factions use unified pursuit avoidance mode", "[i
 
 	CHECK(redMoveCtrl->value == spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE);
 	CHECK(blueMoveCtrl->value == spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE);
+}
+
+TEST_CASE("AiMoveControl: PURSUIT_AVOIDANCE stays at full speed when HP is below 40%", "[integration][ai]") {
+	GameContext context;
+	const entt::entity target = context.registry.create();
+	context.registry.emplace<physics::Position>(target, Vector3{0.0f, 0.0f, 25.0f});
+	context.registry.emplace<physics::Velocity>(target, Vector3{0.0f, 0.0f, 0.0f});
+
+	// Low-HP ship (35% HP) facing a stopped target within standoff range must surge to full speed
+	const entt::entity lowHpShip = context.registry.create();
+	context.registry.emplace<physics::Position>(lowHpShip, Vector3{0.0f, 0.0f, 0.0f});
+	context.registry.emplace<physics::Rotation>(lowHpShip, QuaternionIdentity());
+	context.registry.emplace<physics::Velocity>(lowHpShip, Vector3{0.0f, 0.0f, 0.0f});
+	context.registry.emplace<physics::Mass>(lowHpShip, 100.0f);
+	context.registry.emplace<spaceship::Thruster>(lowHpShip, spaceship::Thruster{2000.0f, 200.0f});
+	context.registry.emplace<spaceship::MoveTarget>(lowHpShip, target);
+	context.registry.emplace<spaceship::MaxSpeed>(lowHpShip, 50.0f);
+	context.registry.emplace<collision::CollisionBody>(lowHpShip, 2.0f);
+	combat::HP lowHp(100.0f);
+	lowHp.value = 35.0f;
+	context.registry.emplace<combat::HP>(lowHpShip, lowHp);
+	context.registry.emplace<spaceship::AIMoveControl>(lowHpShip, spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE);
+
+	// Misaligned low-HP ship (90 deg off-axis, 20% HP) also stays at full speed
+	const entt::entity misalignedLowHp = context.registry.create();
+	context.registry.emplace<physics::Position>(misalignedLowHp, Vector3{0.0f, 0.0f, 0.0f});
+	context.registry.emplace<physics::Rotation>(misalignedLowHp, QuaternionFromAxisAngle(Vector3{0.0f, 1.0f, 0.0f}, DEG2RAD * 90.0f));
+	context.registry.emplace<physics::Velocity>(misalignedLowHp, Vector3{0.0f, 0.0f, 0.0f});
+	context.registry.emplace<physics::Mass>(misalignedLowHp, 100.0f);
+	context.registry.emplace<spaceship::Thruster>(misalignedLowHp, spaceship::Thruster{2000.0f, 200.0f});
+	context.registry.emplace<spaceship::MoveTarget>(misalignedLowHp, target);
+	context.registry.emplace<spaceship::MaxSpeed>(misalignedLowHp, 50.0f);
+	context.registry.emplace<collision::CollisionBody>(misalignedLowHp, 2.0f);
+	combat::HP critHp(100.0f);
+	critHp.value = 20.0f;
+	context.registry.emplace<combat::HP>(misalignedLowHp, critHp);
+	context.registry.emplace<spaceship::AIMoveControl>(misalignedLowHp, spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE);
+
+	systems::AiMoveControl sysAiMoveControl;
+	constexpr float dt = 0.016f;
+	for (int i = 0; i < 200; ++i) {
+		sysAiMoveControl.update(context, dt);
+		for (auto [e, v, tv] : context.registry.view<physics::Velocity, const spaceship::TargetVelocity>().each()) {
+			v.value = tv.value;
+		}
+	}
+
+	const auto *tVelLow = context.registry.try_get<spaceship::TargetVelocity>(lowHpShip);
+	const auto *tVelMisaligned = context.registry.try_get<spaceship::TargetVelocity>(misalignedLowHp);
+	REQUIRE(tVelLow != nullptr);
+	REQUIRE(tVelMisaligned != nullptr);
+	CHECK(Vector3Length(tVelLow->value) >= 48.0f);
+	CHECK(Vector3Length(tVelMisaligned->value) >= 48.0f);
+}
+
+TEST_CASE("AiMoveControl: PURSUIT_AVOIDANCE steers around asteroid obstacle along pursuit path", "[integration][ai]") {
+	GameContext context;
+	const entt::entity target = context.registry.create();
+	context.registry.emplace<physics::Position>(target, Vector3{0.0f, 0.0f, 400.0f});
+	context.registry.emplace<physics::Velocity>(target, Vector3{0.0f, 0.0f, 0.0f});
+
+	const entt::entity asteroid = context.registry.create();
+	context.registry.emplace<identity::tag::Asteroid>(asteroid);
+	context.registry.emplace<physics::Position>(asteroid, Vector3{0.0f, 0.0f, 60.0f});
+	context.registry.emplace<collision::CollisionBody>(asteroid, 15.0f);
+
+	const entt::entity pursuer = context.registry.create();
+	context.registry.emplace<physics::Position>(pursuer, Vector3{0.0f, 0.0f, 0.0f});
+	context.registry.emplace<physics::Rotation>(pursuer, QuaternionIdentity());
+	context.registry.emplace<physics::Velocity>(pursuer, Vector3{0.0f, 0.0f, 40.0f});
+	context.registry.emplace<physics::Mass>(pursuer, 100.0f);
+	context.registry.emplace<spaceship::Thruster>(pursuer, spaceship::Thruster{2000.0f, 200.0f});
+	context.registry.emplace<spaceship::MoveTarget>(pursuer, target);
+	context.registry.emplace<spaceship::MaxSpeed>(pursuer, 50.0f);
+	context.registry.emplace<collision::CollisionBody>(pursuer, 2.0f);
+	context.registry.emplace<spaceship::AIMoveControl>(pursuer, spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE);
+
+	systems::AiMoveControl sysAiMoveControl;
+	sysAiMoveControl.update(context, 0.016f);
+
+	const auto *tRot = context.registry.try_get<spaceship::TargetRotation>(pursuer);
+	REQUIRE(tRot != nullptr);
+	const Vector3 fwd = getForwardVector(tRot->value);
+	CHECK((std::abs(fwd.x) > 0.15f || std::abs(fwd.y) > 0.15f));
+	CHECK(fwd.z < 0.96f);
 }
 
 

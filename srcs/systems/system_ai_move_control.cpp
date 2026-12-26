@@ -6,6 +6,7 @@
 #include "components/faction.hpp"
 #include "components/identity.hpp"
 #include "components/collision.hpp"
+#include "components/combat.hpp"
 #include "components/weapon.hpp"
 #include "components/warp.hpp"
 #include "utils/math_utils.hpp"
@@ -35,6 +36,7 @@ struct AlgorithmContext {
 	float shipRadius;
 	float maxSpeed;
 	const std::vector<ObstacleSphere> &obstacles;
+	bool isLowHp = false;
 };
 
 struct AlgorithmResult {
@@ -220,12 +222,36 @@ static AlgorithmResult obstacleAvoidancePursuitAlgorithm(const AlgorithmContext 
 	return AlgorithmResult{blendedDir, ctx.maxSpeed * align * avoidanceThrottle};
 }
 
+static AlgorithmResult applyPursuitObstacleAvoidance(
+	const AlgorithmContext &ctx,
+	const Vector3 &desiredDir,
+	float desiredSpeed,
+	float effectiveSpeed,
+	float currentSpeed
+) {
+	constexpr float LOOKAHEAD_TIME = 3.5f;
+	const float lookaheadDist = std::max(effectiveSpeed * LOOKAHEAD_TIME, 60.0f);
+	const Vector3 moveDir = (currentSpeed > 2.0f) ? Vector3Normalize(ctx.velocity) : getForwardVector(ctx.rotation);
+	const ObstacleThreat threat = evaluateObstacleThreats(ctx, desiredDir, moveDir, lookaheadDist, LOOKAHEAD_TIME);
+	if (!threat.found) {
+		return AlgorithmResult{desiredDir, desiredSpeed};
+	}
+	const float urgency = Clamp(1.0f - (threat.mostUrgentTime / LOOKAHEAD_TIME), 0.0f, 1.0f);
+	const float blendWeight = urgency * urgency * (3.0f - 2.0f * urgency);
+	const Vector3 blendedDir = Vector3Normalize(Vector3Lerp(desiredDir, threat.mostUrgentAvoidDir, blendWeight));
+	if (ctx.isLowHp) {
+		return AlgorithmResult{blendedDir, ctx.maxSpeed};
+	}
+	const float avoidedSpeed = std::max(desiredSpeed * (1.0f - 0.35f * urgency), ctx.maxSpeed * 0.5f * urgency);
+	return AlgorithmResult{blendedDir, Clamp(avoidedSpeed, 0.0f, ctx.maxSpeed)};
+}
+
 static AlgorithmResult pursuitAvoidanceAlgorithm(const AlgorithmContext &ctx) {
 	const float currentSpeed = Vector3Length(ctx.velocity);
 	const float effectiveSpeed = (currentSpeed > 1.0f) ? currentSpeed : ctx.maxSpeed;
 	const TargetKinematics k = computeTargetKinematics(ctx.position, ctx.velocity, ctx.targetPos, ctx.targetVel);
 	if (k.distance < 0.001f) {
-		return AlgorithmResult{getForwardVector(ctx.rotation), 0.0f};
+		return AlgorithmResult{getForwardVector(ctx.rotation), ctx.isLowHp ? ctx.maxSpeed : 0.0f};
 	}
 
 	// 1. Stable predictive lead direction
@@ -238,24 +264,26 @@ static AlgorithmResult pursuitAvoidanceAlgorithm(const AlgorithmContext &ctx) {
 		? ((k.distance - ctx.shipRadius - SAFE_DISTANCE) / k.closingSpeed)
 		: 999.0f;
 	Vector3 targetDir = leadDir;
-	if (timeToImpact < 1.6f && timeToImpact > 0.0f) {
+	if (timeToImpact < 1.6f) {
 		const Vector3 flybyDir = Vector3Normalize(k.dirToTarget * 0.4f + getUpVector(ctx.rotation) * 0.8f);
 		const float t = Clamp(1.0f - timeToImpact / 1.6f, 0.0f, 1.0f);
 		targetDir = Vector3Normalize(Vector3Lerp(leadDir, flybyDir, t * t * (3.0f - 2.0f * t)));
 	}
 
-	// 3. Continuous Firing Window Throttle (No State Machine)
-	const float alignment = Vector3DotProduct(getForwardVector(ctx.rotation), leadDir);
-	const float windowFactor = Clamp((alignment + 0.2f) / 1.2f, 0.25f, 1.0f);
+	// 3. Continuous Firing Window Throttle (bypassed at low HP to stay at full speed)
+	float finalSpeed = ctx.maxSpeed;
+	if (!ctx.isLowHp) {
+		const float alignment = Vector3DotProduct(getForwardVector(ctx.rotation), leadDir);
+		const float windowFactor = Clamp((alignment + 0.2f) / 1.2f, 0.25f, 1.0f);
+		constexpr float OPTIMAL_STANDOFF = 50.0f;
+		const float targetSpeed = Vector3Length(ctx.targetVel);
+		const float approachFactor = Clamp((k.distance - OPTIMAL_STANDOFF) / 100.0f, -0.5f, 1.0f);
+		const float pursuitSpeed = targetSpeed + (ctx.maxSpeed - targetSpeed) * approachFactor;
+		finalSpeed = Clamp(pursuitSpeed * windowFactor, 0.0f, ctx.maxSpeed);
+	}
 
-	// Continuous standoff pursuit: close distance when far, match target speed at 50m
-	constexpr float OPTIMAL_STANDOFF = 50.0f;
-	const float targetSpeed = Vector3Length(ctx.targetVel);
-	const float approachFactor = Clamp((k.distance - OPTIMAL_STANDOFF) / 100.0f, -0.5f, 1.0f);
-	const float pursuitSpeed = targetSpeed + (ctx.maxSpeed - targetSpeed) * approachFactor;
-
-	const float finalSpeed = Clamp(pursuitSpeed * windowFactor, 0.0f, ctx.maxSpeed);
-	return AlgorithmResult{targetDir, finalSpeed};
+	// 4. Asteroid & hull obstacle avoidance
+	return applyPursuitObstacleAvoidance(ctx, targetDir, finalSpeed, effectiveSpeed, currentSpeed);
 }
 
 static AlgorithmResult applyAlgorithm(
@@ -397,11 +425,14 @@ static void executeAiMovement(
 
 	const auto [targetPos, targetVel] = resolveTargetTransform(context, entity, target.entity, pos);
 
-	const auto [maxSpeedPtr, bodyPtr] = context.registry.try_get<spaceship::MaxSpeed, collision::CollisionBody>(entity);
+	const auto [maxSpeedPtr, bodyPtr, hpPtr] =
+		context.registry.try_get<const spaceship::MaxSpeed, const collision::CollisionBody, const combat::HP>(entity);
 	const float maxSpeed = (maxSpeedPtr != nullptr) ? maxSpeedPtr->value : 0.0f;
 	const float shipRad = (bodyPtr != nullptr) ? bodyPtr->radius : 1.0f;
+	constexpr float LOW_HP_THRESHOLD = 0.4f;
+	const bool isLowHp = (hpPtr != nullptr && hpPtr->maxValue > 0.0f && (hpPtr->value / hpPtr->maxValue) < LOW_HP_THRESHOLD);
 
-	const AlgorithmContext ctx{entity, target.entity, pos, rot, vel, targetPos, targetVel, shipRad, maxSpeed, obstacles};
+	const AlgorithmContext ctx{entity, target.entity, pos, rot, vel, targetPos, targetVel, shipRad, maxSpeed, obstacles, isLowHp};
 	const AlgorithmResult result = applyAlgorithm(algoType, ctx);
 
 	auto &tRot = context.registry.get_or_emplace<spaceship::TargetRotation>(entity);
