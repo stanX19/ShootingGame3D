@@ -105,6 +105,7 @@ public:
 	const config::Arena* getPrimaryBattleArena() const;
 	int COMBAT_DIST = 1000;
 	int UNIT_COUNT = 4;
+	int shipsPerPilot = 4;
 	float deathBodyLifespan = 0.35f;
 	float playerRespawnDelay = 3.0f;
 

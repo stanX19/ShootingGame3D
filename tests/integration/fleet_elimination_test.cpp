@@ -11,6 +11,7 @@
 #include "components/combat.hpp"
 #include "components/camera.hpp"
 #include "components/warp.hpp"
+#include <unordered_set>
 
 namespace {
 
@@ -53,8 +54,24 @@ TEST_CASE("BattleMatch: Roster generates procedural callsigns for any pilot coun
 	const match::Pilot *local = context.match.findLocalHumanPilot();
 	REQUIRE(local != nullptr);
 	CHECK(local->controlMode == match::ControlMode::HUMAN);
-	CHECK(local->reservesRemaining == match::DEFAULT_RESERVES_PER_PILOT);
+	CHECK(local->reservesRemaining == std::max(0, context.config.shipsPerPilot - 1));
 	CHECK_FALSE(local->name.empty());
+
+	// shipsPerPilot = 1 gives 0 reserves (sudden death)
+	context.config.shipsPerPilot = 1;
+	context.match.initFleetRoster(context.config);
+	REQUIRE(context.match.findLocalHumanPilot() != nullptr);
+	CHECK(context.match.findLocalHumanPilot()->reservesRemaining == 0);
+
+	// Verify unique non-empty handles even when roster exceeds the curated handle pool
+	context.config.UNIT_COUNT = 40;
+	context.match.initFleetRoster(context.config);
+	std::unordered_set<std::string> seenNames;
+	for (const auto &p : context.match.getPilots()) {
+		CHECK_FALSE(p.name.empty());
+		CHECK(seenNames.insert(p.name).second);
+	}
+	CHECK(seenNames.size() == context.match.getPilots().size());
 }
 
 TEST_CASE("BattleMatch: Human <-> AI switching swaps tags and preserves camera, lock, and perception", "[integration][fleet]") {
@@ -212,10 +229,11 @@ TEST_CASE("UnitSpawn: Per-pilot reserves deduct only on replacement and warp cou
 	const match::FactionFleetStatus redStart =
 		context.match.getFactionFleetStatus(context.registry, faction::FAC_RED);
 
+	const int expectedReservesPerPilot = std::max(0, context.config.shipsPerPilot - 1);
 	CHECK(blueStart.activeShips == context.config.UNIT_COUNT);
-	CHECK(blueStart.totalReserves == context.config.UNIT_COUNT * match::DEFAULT_RESERVES_PER_PILOT);
+	CHECK(blueStart.totalReserves == context.config.UNIT_COUNT * expectedReservesPerPilot);
 	CHECK(redStart.activeShips == context.config.UNIT_COUNT);
-	CHECK(redStart.totalReserves == context.config.UNIT_COUNT * match::DEFAULT_RESERVES_PER_PILOT);
+	CHECK(redStart.totalReserves == context.config.UNIT_COUNT * expectedReservesPerPilot);
 
 	match::Pilot *local = context.match.findLocalHumanPilot();
 	REQUIRE(local != nullptr);

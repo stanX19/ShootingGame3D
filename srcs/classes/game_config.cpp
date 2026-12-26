@@ -190,6 +190,7 @@ void GameConfig::initConstants() {
 	initArenas();
 	COMBAT_DIST = getInt("game.combatDist", 1000);
 	UNIT_COUNT = getInt("game.unitCount", 4);
+	shipsPerPilot = std::max(1, getInt("game.shipsPerPilot", 4));
 	deathBodyLifespan = getFloat("game.deathBodyLifespan", 0.35f);
 	playerRespawnDelay = getFloat("game.playerRespawnDelay", 3.0f);
 

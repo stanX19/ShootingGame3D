@@ -7,8 +7,49 @@
 #include "components/combat.hpp"
 #include <algorithm>
 #include <array>
+#include <numeric>
+#include <random>
 
 namespace {
+
+constexpr std::array<const char *, 60> BOT_HANDLES = {
+	"iamobama", "segs", "furina", "freedom", "wifi",
+	"WhiffKhalifa", "LeBronzeJames", "CtrlAltDefeat", "CarryPotter", "Trolldemort",
+	"PaidActor", "Plastic1", "Iron4", "RushB", "WKeyOnly",
+	"AltF4", "VACBanned", "RandomCrit", "Pootis", "NoAudio",
+	"Ping999", "LagSpike", "Error404", "AutoBalance", "TouchGrass",
+	"Uninstalled", "MomSaidPause", "MonitorOff", "LegallyBlind", "CerealKiller",
+	"YourMom", "WindowsUpdate", "LoadingScreen", "UnpaidIntern", "WetSocks",
+	"Glockamole", "ChrisPBacon", "SirLagsAlot", "ieatsoap", "Cardboard1",
+	"AFK", "Reconnecting", "TaxEvader", "NoobMaster69", "LeeroyJenkins",
+	"Gigachad", "Skibidi", "SussyBaka", "Gojo", "Goku",
+	"Faker", "Shrek", "Sans", "Kirby", "Miku",
+	"HuTao", "Raiden", "Vergil", "MasterChief", "WalterWhite"
+};
+
+constexpr std::array<const char *, 8> BOT_PREFIXES = {
+	"xX_", "pro_", "lil_", "ez_", "not_", "real_", "mr_", "dr_"
+};
+
+std::array<std::size_t, BOT_HANDLES.size()> makeShuffledHandleOrder() {
+	std::array<std::size_t, BOT_HANDLES.size()> order{};
+	std::iota(order.begin(), order.end(), 0);
+	std::mt19937 rng(std::random_device{}());
+	std::shuffle(order.begin(), order.end(), rng);
+	return order;
+}
+
+std::string nextBotHandle(const std::array<std::size_t, BOT_HANDLES.size()> &order, std::size_t &cursor) {
+	const std::size_t idx = cursor++;
+	if (idx < order.size()) {
+		return std::string(BOT_HANDLES[order[idx]]);
+	}
+	const std::size_t extra = idx - order.size();
+	const char *prefix = BOT_PREFIXES[extra % BOT_PREFIXES.size()];
+	const char *root = BOT_HANDLES[order[extra % order.size()]];
+	const std::size_t num = (extra / order.size()) + 1;
+	return std::string(prefix) + root + std::to_string(num);
+}
 
 std::vector<faction::FacVal> discoverRosterFactions(const GameConfig &config) {
 	std::vector<faction::FacVal> factions;
@@ -146,17 +187,23 @@ match::Outcome match::BattleMatch::getOutcomeForFaction(faction::FacVal faction)
 	return (winnerFaction == faction) ? match::Outcome::VICTORY : match::Outcome::DEFEAT;
 }
 
+void match::BattleMatch::initFleetRoster(const GameConfig &config) {
+	initFleetRoster(config, std::max(0, config.shipsPerPilot - 1));
+}
+
 void match::BattleMatch::initFleetRoster(const GameConfig &config, int reservesPerPilot) {
 	reset();
 	const int pilotsPerFaction = std::max(1, config.UNIT_COUNT);
 	const int reserves = std::max(0, reservesPerPilot);
 	const std::vector<faction::FacVal> factions = discoverRosterFactions(config);
+	const std::array<std::size_t, BOT_HANDLES.size()> handleOrder = makeShuffledHandleOrder();
+	std::size_t handleCursor = 0;
 
 	for (std::size_t facIdx = 0; facIdx < factions.size(); ++facIdx) {
 		const faction::FacVal fac = factions[facIdx];
 		for (int slot = 0; slot < pilotsPerFaction; ++slot) {
 			const bool isHuman = (facIdx == 0 && slot == 0);
-			const std::string callsign = std::string(match::factionLabel(fac)) + "-" + std::to_string(slot + 1);
+			const std::string callsign = isHuman ? "You" : nextBotHandle(handleOrder, handleCursor);
 			const match::ControlMode mode = isHuman ? match::ControlMode::HUMAN : match::ControlMode::AI;
 			const match::PilotId pid = addPilot(callsign, fac, mode, reserves);
 			m_localHumanPilotId = isHuman ? pid : m_localHumanPilotId;

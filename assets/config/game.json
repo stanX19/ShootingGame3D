@@ -27,6 +27,7 @@
 	],
 	"combatDist": 1750,
 	"unitCount": 4,
+	"shipsPerPilot": 2,
 	"deathBodyLifespan": 0.35,
 	"playerRespawnDelay": 3.0,
 	"killAttr": {

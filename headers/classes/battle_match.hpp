@@ -15,7 +15,6 @@ namespace match {
 	// Match-scoped participant handle (distinct from any future persistent account UID).
 	typedef uint32_t PilotId;
 	constexpr PilotId INVALID_PILOT_ID = 0;
-	constexpr int DEFAULT_RESERVES_PER_PILOT = 3;
 
 	enum class ControlMode : uint8_t {
 		HUMAN = 0,
@@ -75,7 +74,8 @@ namespace match {
 		void evaluateElimination(const entt::registry &registry, float gameTime);
 		Outcome getOutcomeForFaction(faction::FacVal faction) const;
 
-		void initFleetRoster(const GameConfig &config, int reservesPerPilot = DEFAULT_RESERVES_PER_PILOT);
+		void initFleetRoster(const GameConfig &config);
+		void initFleetRoster(const GameConfig &config, int reservesPerPilot);
 		PilotId addPilot(const std::string &name, faction::FacVal faction, ControlMode mode, int reserves);
 
 		void setLocalHumanPilotId(PilotId id);
