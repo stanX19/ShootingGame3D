@@ -6,8 +6,11 @@
 #include "components/camera.hpp"
 #include "components/combat.hpp"
 #include "utils/vector_rotation_utils.hpp"
+#include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <iostream>
+#include <vector>
 
 namespace {
 	entt::entity findClosestVisibleEntity(
@@ -65,11 +68,110 @@ namespace {
 			.fovy = 30.0f
 		};
 	}
+
+	std::vector<entt::entity> collectSpectatableShips(const GameContext &context, faction::FacVal preferredFaction) {
+		std::vector<entt::entity> preferred;
+		std::vector<entt::entity> fallback;
+		for (const auto &p : context.match.getPilots()) {
+			if (!context.registry.valid(p.ship)) {
+				continue;
+			}
+			if (p.faction == preferredFaction) {
+				preferred.push_back(p.ship);
+			} else {
+				fallback.push_back(p.ship);
+			}
+		}
+		return !preferred.empty() ? preferred : fallback;
+	}
+
+	int readSpectateCycleInput() {
+		if (IsKeyPressed(KEY_Q) || IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT))
+			return -1;
+		if (IsKeyPressed(KEY_E) || IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_TAB))
+			return 1;
+		return 0;
+	}
+}
+
+void systems::CameraFollowPlayer::cycleSpectateTarget(GameContext &context, int direction) {
+	const match::Pilot *localPilot = context.match.findLocalHumanPilot();
+	const faction::FacVal preferredFac = (localPilot != nullptr) ? localPilot->faction : faction::FAC_NONE;
+	const std::vector<entt::entity> candidates = collectSpectatableShips(context, preferredFac);
+	if (candidates.empty()) {
+		context.match.spectateTarget = entt::null;
+		return;
+	}
+
+	const auto it = std::find(candidates.begin(), candidates.end(), context.match.spectateTarget);
+	if (it == candidates.end()) {
+		context.match.spectateTarget = candidates.front();
+		return;
+	}
+	if (direction == 0) {
+		return;
+	}
+	const std::ptrdiff_t count = static_cast<std::ptrdiff_t>(candidates.size());
+	const std::ptrdiff_t idx = std::distance(candidates.begin(), it);
+	const std::ptrdiff_t nextIdx = ((idx + direction) % count + count) % count;
+	context.match.spectateTarget = candidates[static_cast<std::size_t>(nextIdx)];
+}
+
+void systems::CameraFollowPlayer::applySpectatorOrbitDelta(float deltaYaw, float deltaPitch, float deltaDistance) {
+	m_spectateYaw += deltaYaw;
+	m_spectatePitch = std::clamp(m_spectatePitch + deltaPitch, -1.35f, 1.35f);
+	m_spectateDistance = std::clamp(m_spectateDistance + deltaDistance, 15.0f, 250.0f);
+}
+
+void systems::CameraFollowPlayer::updateSpectatorCamera(GameContext &context, float dt) {
+	cycleSpectateTarget(context, readSpectateCycleInput());
+	if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) || IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
+		const Vector2 delta = GetMouseDelta();
+		applySpectatorOrbitDelta(-delta.x * 0.005f, delta.y * 0.005f, 0.0f);
+	}
+	const float wheel = GetMouseWheelMove();
+	if (wheel != 0.0f) {
+		applySpectatorOrbitDelta(0.0f, 0.0f, -wheel * 8.0f);
+	}
+
+	Vector3 focusPos = context.config.arena.bounds.getCenter();
+	float radiusScale = 1.0f;
+	const entt::entity target = context.match.spectateTarget;
+	if (target != entt::null && context.registry.valid(target)) {
+		const auto [posPtr, colBodyPtr] = context.registry.try_get<const physics::Position, const collision::CollisionBody>(target);
+		if (posPtr != nullptr) {
+			focusPos = posPtr->value;
+		}
+		if (colBodyPtr != nullptr) {
+			radiusScale = std::max(1.0f, colBodyPtr->radius);
+		}
+	}
+
+	const float orbitDist = m_spectateDistance * radiusScale;
+	const Vector3 offset{
+		orbitDist * std::cos(m_spectatePitch) * std::sin(m_spectateYaw),
+		orbitDist * std::sin(m_spectatePitch),
+		orbitDist * std::cos(m_spectatePitch) * std::cos(m_spectateYaw)
+	};
+	const float lerp = (dt <= 0.0f) ? 1.0f : (1.0f - std::exp(-10.0f * dt));
+	context.mainCamera.position = Vector3Lerp(context.mainCamera.position, focusPos + offset, lerp);
+	context.mainCamera.target = Vector3Lerp(context.mainCamera.target, focusPos, lerp);
+	context.mainCamera.up = Vector3Lerp(context.mainCamera.up, Vector3{0.0f, 1.0f, 0.0f}, lerp);
+	context.mainCamera.fovy = Lerp(context.mainCamera.fovy, 50.0f, lerp);
+	context.mainCamera.projection = CAMERA_PERSPECTIVE;
 }
 
 void systems::CameraFollowPlayer::update(GameContext &context, float dt) {
-	if (!context.registry.valid(context.currentPlayer))
+	if (!context.registry.valid(context.currentPlayer)) {
+		const match::Pilot *localPilot = context.match.findLocalHumanPilot();
+		if (localPilot != nullptr && (localPilot->reservesRemaining <= 0 || context.match.isOver())) {
+			updateSpectatorCamera(context, dt);
+			return;
+		}
+		context.match.spectateTarget = entt::null;
 		return;
+	}
+	context.match.spectateTarget = entt::null;
 
 	const auto [posPtr, rotPtr, colBodyPtr, cameraComp] =
 		context.registry.try_get<const physics::Position, const physics::Rotation, const collision::CollisionBody, camera::UnitCamera>(context.currentPlayer);
@@ -119,9 +221,9 @@ void systems::CameraFollowPlayer::update(GameContext &context, float dt) {
 	Vector3 desiredPosition = Vector3RotateByQuaternion(pov.positionOffset, rot.value) * scale + pos.value;
 	Vector3 desiredTarget = Vector3RotateByQuaternion(pov.targetOffset, rot.value) * scale + pos.value;
 	
-	float smoothing = unitCamera->lerpExp;
-	float lerp = 1.0f - std::exp(-smoothing * dt);
-	Vector3 up = getUpVector(rot);
+	const float smoothing = unitCamera->lerpExp;
+	const float lerp = (dt <= 0.0f) ? 1.0f : (1.0f - std::exp(-smoothing * dt));
+	const Vector3 up = getUpVector(rot);
 
 	camera.position = Vector3Lerp(camera.position, desiredPosition, lerp);
 	camera.target = Vector3Lerp(camera.target, desiredTarget, lerp);

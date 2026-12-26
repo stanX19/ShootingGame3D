@@ -45,6 +45,7 @@ void addPlayerControlTags(GameContext& context, entt::entity player) {
 	// Keep the player-control adapter idempotent so the spawn order cannot
 	// trigger EnTT's duplicate-component assertion.
 	context.registry.emplace_or_replace<weapon::AimTarget>(player);
+	context.registry.emplace_or_replace<spaceship::tag::PlayerControlledMove>(player);
 	context.registry.emplace<weapon::tag::AIControlledAim>(player);
 	context.registry.emplace<weapon::tag::PlayerControlledFire>(player);
 	context.registry.emplace<camera::UnitCamera>(player);
@@ -72,7 +73,7 @@ entt::entity spawnPlayer(GameContext& context) {
 	return player;
 }
 
-entt::entity spawnPlayer(GameContext& context, Vector3 pos) {
+entt::entity spawnPlayer(GameContext& context, Vector3 pos, faction::FacVal faction) {
 	const std::string unitId = selectedPlayerUnitId(context);
 	const auto& playerDefinition = context.config.units().get(unitId);
 	const std::size_t mountCount = context.config.spaceship().get(
@@ -80,9 +81,9 @@ entt::entity spawnPlayer(GameContext& context, Vector3 pos) {
 	).mounts.size();
 	unit::SpawnParams params;
 	params.position = pos;
-	params.faction = faction::FAC_BLUE;
+	params.faction = faction;
 	params.bodyColor = WHITE;
-	params.turretColor = SKYBLUE;
+	params.turretColor = (faction == faction::FAC_RED) ? RED : SKYBLUE;
 	params.rotation = vector3ToRotation(Vector3{0, 0, 1});
 	params.loadout = makePlayerLoadout(context, mountCount);
 	const unit::SpawnedUnit spawned =

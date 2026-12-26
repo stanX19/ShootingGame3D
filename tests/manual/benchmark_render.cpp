@@ -291,6 +291,9 @@ int main() {
 	weapon::utils::setUpRegistry(context);
 	event::utils::hookAllListeners(context);
 	spawnSunAndStars(context);
+	context.match.initFleetRoster(context.config, 100);
+	systems::UnitSpawn{}.deployInitialFleet(context);
+	context.match.setPilotControlMode(context.registry, context.match.getLocalHumanPilotId(), match::ControlMode::AI);
 
 	context.mainCamera.position = Vector3{ 0.0f, 600.0f, 1200.0f };
 	context.mainCamera.target = Vector3{ 0.0f, 0.0f, 0.0f };
@@ -347,7 +350,6 @@ int main() {
 		const bool isProfiling = (state == BenchmarkState::BENCHMARKING);
 
 		// --- Run Simulation Systems ---
-		systems::PlayerRespawn{}.update(context, dt);
 		systems::AiFindTarget{}.update(context, dt);
 		systems::AiMoveControl{}.update(context, dt);
 		systems::AiShootControl{}.update(context, dt);

@@ -142,6 +142,20 @@ namespace {
 		contributors.recordDamage(rootAttacker, damage, evt.context->gameTime);
 	}
 
+	void recordPilotDamageDealt(const event::CollisionEvent &evt, entt::entity victimId, entt::entity rootAttacker, float damage) {
+		if (damage <= 0.0f || victimId == rootAttacker)
+			return;
+		if (!evt.context->registry.all_of<identity::tag::Spaceship>(victimId))
+			return;
+		match::Pilot *attackerPilot = evt.context->match.findPilotByEntity(evt.context->registry, rootAttacker);
+		const match::Pilot *victimPilot = evt.context->match.findPilotByEntity(evt.context->registry, victimId);
+		if (attackerPilot == nullptr || victimPilot == nullptr)
+			return;
+		if (attackerPilot->faction == victimPilot->faction)
+			return;
+		attackerPilot->damageDealt += damage;
+	}
+
 	void tryReportPlayerDamage(
 		const event::CollisionEvent &evt,
 		const event::CollisionParty &victim,
@@ -202,6 +216,7 @@ namespace {
 		const auto *attackerOwner = evt.context->registry.try_get<identity::Owner>(killer.id);
 		const entt::entity rootAttacker = attackerOwner ? attackerOwner->root : killer.id;
 		recordAttackerContribution(evt, victim.id, rootAttacker, damage);
+		recordPilotDamageDealt(evt, victim.id, rootAttacker, damage);
 		tryReportPlayerDamage(evt, victim, rootAttacker, damage, isKill);
 
 		const bool isEnergy = registry.all_of<weapon::tag::Energy>(killer.id);

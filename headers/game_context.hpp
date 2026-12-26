@@ -9,6 +9,7 @@
 #include "classes/weapon_registry.hpp"
 #include "classes/hud_manager.hpp"
 #include "classes/faction_manager.hpp"
+#include "classes/battle_match.hpp"
 
 struct GameContext {
 	GameConfig config;
@@ -18,6 +19,7 @@ struct GameContext {
 	weapon::WeaponRegistry weaponRegistry;
 	HudManager hudManager;
 	faction::FactionManager factionManager;
+	match::BattleMatch match;
 	entt::registry templateReg;
 	entt::registry registry;
 	entt::dispatcher dispatcher;

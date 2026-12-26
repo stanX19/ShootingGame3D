@@ -21,13 +21,14 @@ public:
     PageTransition step(float dt);
 
 private:
+    void handleAutopilotToggle();
+
     GameContext &m_context;
     Renderer m_renderer;
     BattlefieldHUDRenderer m_hudRenderer;
 
     // Systems
     systems::PlayerMoveControl m_systemPlayerMoveControl;
-    systems::PlayerRespawn m_systemPlayerRespawn;
     systems::TargetPerception m_systemTargetPerception;
     systems::AiFindTarget m_systemAiFindTarget;
     systems::AiMoveControl m_systemAiMoveControl;

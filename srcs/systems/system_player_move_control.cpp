@@ -159,7 +159,7 @@ namespace {
 
 void systems::PlayerMoveControl::update(GameContext &context, float dt)
 {
-	if (!context.registry.all_of<physics::Rotation, physics::Velocity, spaceship::MaxSpeed, spaceship::Thruster, physics::Mass>(context.currentPlayer))
+	if (!context.registry.all_of<physics::Rotation, physics::Velocity, spaceship::MaxSpeed, spaceship::Thruster, physics::Mass, spaceship::tag::PlayerControlledMove>(context.currentPlayer))
 		return ;
 
 	if (context.registry.all_of<warp::Warp>(context.currentPlayer)) {

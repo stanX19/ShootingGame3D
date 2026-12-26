@@ -74,11 +74,7 @@ void addEnemyControlTags(GameContext& context, entt::entity entity) {
 	context.registry.emplace<spaceship::MoveTarget>(entity);
 	context.registry.emplace<weapon::tag::AIControlledAim>(entity);
 	context.registry.emplace<weapon::tag::AIControlledFire>(entity);
-	const auto* factionPtr = context.registry.try_get<faction::Faction>(entity);
-	const auto moveType = (factionPtr != nullptr && factionPtr->value == faction::FAC_RED)
-		? spaceship::AIMoveControl::Type::OBSTACLE_AVOIDANCE
-		: spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE;
-	context.registry.emplace<spaceship::AIMoveControl>(entity, moveType);
+	context.registry.emplace<spaceship::AIMoveControl>(entity, spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE);
 }
 
 unit::SpawnParams makeSpawnParams(

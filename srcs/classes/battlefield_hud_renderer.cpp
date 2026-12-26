@@ -96,6 +96,210 @@ static void drawSingleEntityHealthBar(
 	DrawRectangle(screen.x - HEALTH_BAR_WIDTH / 2, screen.y + HEALTH_BAR_HEIGHT + 1, HEALTH_BAR_WIDTH * shieldPct, HEALTH_BAR_HEIGHT, SKYBLUE);
 }
 
+struct SidePilotCounts {
+	int alive = 0;
+	int respawning = 0;
+	int eliminated = 0;
+};
+
+static SidePilotCounts countSidePilots(const GameContext &context, faction::FacVal allyFac, bool wantAlly) {
+	SidePilotCounts counts;
+	for (const auto &p : context.match.getPilots()) {
+		if ((p.faction == allyFac) != wantAlly)
+			continue;
+		if (context.registry.valid(p.ship))
+			counts.alive++;
+		else if (p.reservesRemaining > 0)
+			counts.respawning++;
+		else
+			counts.eliminated++;
+	}
+	return counts;
+}
+
+static void drawPilotPip(float cx, float cy, bool isAlive, bool hasReserves, Color teamColor) {
+	if (!isAlive && !hasReserves) {
+		DrawCircleLines(static_cast<int>(cx), static_cast<int>(cy), 4.5f, ColorAlpha(GRAY, 0.7f));
+		return;
+	}
+	const Color fill = isAlive ? teamColor : ColorAlpha(teamColor, 0.4f);
+	DrawTriangle(Vector2{cx, cy - 5.5f}, Vector2{cx - 4.5f, cy + 4.5f}, Vector2{cx + 4.5f, cy + 4.5f}, fill);
+}
+
+static void drawPilotRow(float startX, float stepX, float centerY, const SidePilotCounts &counts, Color teamColor) {
+	int slot = 0;
+	for (int i = 0; i < counts.alive; ++i, ++slot)
+		drawPilotPip(startX + stepX * slot, centerY, true, true, teamColor);
+	for (int i = 0; i < counts.respawning; ++i, ++slot)
+		drawPilotPip(startX + stepX * slot, centerY, false, true, teamColor);
+	for (int i = 0; i < counts.eliminated; ++i, ++slot)
+		drawPilotPip(startX + stepX * slot, centerY, false, false, teamColor);
+}
+
+static void drawFleetStatusBar(const GameContext &context) {
+	const auto &pilots = context.match.getPilots();
+	if (pilots.empty())
+		return;
+
+	const match::Pilot *localPilot = context.match.findLocalHumanPilot();
+	const faction::FacVal allyFac = (localPilot != nullptr) ? localPilot->faction : pilots.front().faction;
+	const SidePilotCounts allies = countSidePilots(context, allyFac, true);
+	const SidePilotCounts enemies = countSidePilots(context, allyFac, false);
+
+	int allyKills = 0;
+	for (const auto &pair : context.factionManager) {
+		if (pair.first != allyFac)
+			allyKills += pair.second.deaths;
+	}
+	const int enemyKills = context.factionManager.getFactionData(allyFac).deaths;
+
+	const int centerX = GetScreenWidth() / 2;
+	const int spacing = 20;
+	const int textSize = 24;
+	const int killsW = MeasureText("Kills", textSize);
+	const int killsX = centerX - killsW / 2;
+	char allyBuf[16];
+	char enemyBuf[16];
+	std::snprintf(allyBuf, sizeof(allyBuf), "%d", allyKills);
+	std::snprintf(enemyBuf, sizeof(enemyBuf), "%d", enemyKills);
+	const int allyW = MeasureText(allyBuf, textSize);
+	const int enemyW = MeasureText(enemyBuf, textSize);
+	const int allyX = killsX - spacing - allyW;
+	const int enemyX = killsX + killsW + spacing;
+
+	DrawText("Kills", killsX, 10, textSize, GRAY);
+	DrawText(allyBuf, allyX, 10, textSize, SKYBLUE);
+	DrawText(enemyBuf, enemyX, 10, textSize, ORANGE);
+
+	const float iconY = 10.0f + textSize * 0.5f;
+	drawPilotRow(static_cast<float>(allyX - 18), -16.0f, iconY, allies, SKYBLUE);
+	drawPilotRow(static_cast<float>(enemyX + enemyW + 18), 16.0f, iconY, enemies, ORANGE);
+
+	if (localPilot == nullptr)
+		return;
+	const bool isAutopilot = (localPilot->controlMode == match::ControlMode::AI);
+	const char *pilotStatus = isAutopilot
+		? TextFormat("Reserves: %d   AUTOPILOT [P]", localPilot->reservesRemaining)
+		: TextFormat("Reserves: %d", localPilot->reservesRemaining);
+	const Color statusColor = (isAutopilot || localPilot->reservesRemaining <= 0) ? ORANGE : GRAY;
+	DrawText(pilotStatus, centerX - MeasureText(pilotStatus, 16) / 2, 38, 16, statusColor);
+}
+
+static void drawRedeployPrompt(const GameContext &context) {
+	if (context.match.isOver() || context.registry.valid(context.currentPlayer))
+		return;
+	const match::Pilot *localPilot = context.match.findLocalHumanPilot();
+	if (localPilot == nullptr || localPilot->reservesRemaining <= 0)
+		return;
+
+	const float delay = context.config.playerRespawnDelay;
+	const float remaining = std::max(0.0f, delay - localPilot->respawnTimer);
+	const int centerX = GetScreenWidth() / 2;
+	const int centerY = GetScreenHeight() / 2;
+	const char *msg = TextFormat("Redeploying in %.1fs", remaining);
+	const char *sub = TextFormat("Reserves left: %d", localPilot->reservesRemaining);
+	DrawText(msg, centerX - MeasureText(msg, 24) / 2, centerY - 14, 24, ORANGE);
+	DrawText(sub, centerX - MeasureText(sub, 16) / 2, centerY + 16, 16, GRAY);
+}
+
+static void drawSpectatorBanner(const GameContext &context) {
+	if (context.match.isOver() || context.match.spectateTarget == entt::null)
+		return;
+	const std::string name = context.match.getEntityDisplayName(context.registry, context.match.spectateTarget, "Free Camera");
+	const int centerX = GetScreenWidth() / 2;
+	const int baseY = GetScreenHeight() - 62;
+	const char *title = TextFormat("Spectating %s", name.c_str());
+	const char *hint = "Q/E Switch   Drag Orbit   Scroll Zoom";
+	DrawText(title, centerX - MeasureText(title, 20) / 2, baseY, 20, SKYBLUE);
+	DrawText(hint, centerX - MeasureText(hint, 14) / 2, baseY + 26, 14, GRAY);
+}
+
+static void drawRightText(const char *text, int rightX, int y, int fontSize, Color color) {
+	DrawText(text, rightX - MeasureText(text, fontSize), y, fontSize, color);
+}
+
+static int drawResultTeamRows(
+	const std::vector<const match::Pilot *> &pilots,
+	match::PilotId localId,
+	int leftX,
+	int startY,
+	Color teamColor
+) {
+	int y = startY;
+	for (const match::Pilot *p : pilots) {
+		const bool isLocal = (p->id == localId);
+		const Color rowColor = isLocal ? WHITE : teamColor;
+		const char *label = isLocal ? TextFormat("> %s", p->name.c_str()) : TextFormat("  %s", p->name.c_str());
+		DrawText(label, leftX, y, 18, rowColor);
+		drawRightText(TextFormat("%d", p->kills), leftX + 220, y, 18, rowColor);
+		drawRightText(TextFormat("%d", p->deaths), leftX + 275, y, 18, rowColor);
+		drawRightText(TextFormat("%d", p->assists), leftX + 330, y, 18, rowColor);
+		drawRightText(TextFormat("%d", static_cast<int>(std::round(p->damageDealt))), leftX + 430, y, 18, rowColor);
+		y += 24;
+	}
+	return y;
+}
+
+static std::vector<const match::Pilot *> collectSortedTeamPilots(
+	const match::BattleMatch &matchState,
+	faction::FacVal allyFac,
+	bool wantAlly
+) {
+	std::vector<const match::Pilot *> result;
+	for (const auto &p : matchState.getPilots()) {
+		if ((p.faction == allyFac) == wantAlly)
+			result.push_back(&p);
+	}
+	std::sort(result.begin(), result.end(), [](const match::Pilot *a, const match::Pilot *b) {
+		if (a->kills != b->kills)
+			return a->kills > b->kills;
+		return a->damageDealt > b->damageDealt;
+	});
+	return result;
+}
+
+static void drawMatchResultBanner(const GameContext &context) {
+	if (!context.match.isOver())
+		return;
+	const auto &pilots = context.match.getPilots();
+	const match::Pilot *localPilot = context.match.findLocalHumanPilot();
+	const match::PilotId localId = context.match.getLocalHumanPilotId();
+	const faction::FacVal localFac = (localPilot != nullptr)
+		? localPilot->faction
+		: (pilots.empty() ? faction::FAC_NONE : pilots.front().faction);
+	const match::Outcome outcome = context.match.getOutcomeForFaction(localFac);
+	const char *headline = (outcome == match::Outcome::VICTORY) ? "VICTORY"
+		: ((outcome == match::Outcome::DEFEAT) ? "DEFEAT" : "DRAW");
+	const Color accent = (outcome == match::Outcome::VICTORY) ? SKYBLUE
+		: ((outcome == match::Outcome::DEFEAT) ? RED : ORANGE);
+
+	const std::vector<const match::Pilot *> allies = collectSortedTeamPilots(context.match, localFac, true);
+	const std::vector<const match::Pilot *> enemies = collectSortedTeamPilots(context.match, localFac, false);
+
+	const int screenW = GetScreenWidth();
+	const int screenH = GetScreenHeight();
+	DrawRectangle(0, 0, screenW, screenH, ColorAlpha(BLACK, 0.55f));
+
+	const int tableW = 430;
+	const int totalH = 140 + static_cast<int>(allies.size() + enemies.size()) * 24 + 14;
+	const int topY = std::max(64, (screenH - totalH) / 2);
+	const int leftX = (screenW - tableW) / 2;
+
+	DrawText(headline, screenW / 2 - MeasureText(headline, 48) / 2, topY, 48, accent);
+	const int headerY = topY + 64;
+	DrawText("  PILOT", leftX, headerY, 16, GRAY);
+	drawRightText("K", leftX + 220, headerY, 16, GRAY);
+	drawRightText("D", leftX + 275, headerY, 16, GRAY);
+	drawRightText("A", leftX + 330, headerY, 16, GRAY);
+	drawRightText("DMG", leftX + 430, headerY, 16, GRAY);
+	DrawLine(leftX, headerY + 22, leftX + tableW, headerY + 22, ColorAlpha(GRAY, 0.4f));
+
+	int y = drawResultTeamRows(allies, localId, leftX, headerY + 30, SKYBLUE);
+	y = drawResultTeamRows(enemies, localId, leftX, y + 12, ORANGE);
+	const char *prompt = "R Rematch     ESC Menu";
+	DrawText(prompt, screenW / 2 - MeasureText(prompt, 18) / 2, y + 20, 18, GRAY);
+}
+
 BattlefieldHUDRenderer::BattlefieldHUDRenderer(Camera3D &camera, GameContext &context)
     : m_camera(camera), m_context(context), m_currentDt(0.0f)
 {
@@ -117,19 +321,20 @@ void BattlefieldHUDRenderer::setDt(float dt)
 
 void BattlefieldHUDRenderer::drawHUD()
 {
-    drawHealthBars();
-    drawTargetable();
-
     if (!m_context.registry.valid(m_context.currentPlayer))
         return;
 
+    drawHealthBars();
+    drawTargetable();
     drawAimCircle();
     drawMainUIFrame();
     drawSpeedBar();
     // drawThrustBar();
     drawAmmoCircle();
     drawCrosshair();
-    drawCursorArrow();
+    if (m_context.registry.all_of<spaceship::tag::PlayerControlledMove>(m_context.currentPlayer)) {
+        drawCursorArrow();
+    }
     drawWarpStagingGuidance();
     drawCollisionWarning();
     drawMissileWarning();
@@ -139,10 +344,7 @@ void BattlefieldHUDRenderer::drawTexts()
 {
     DrawFPS(10, 10);
 
-    if (!m_context.registry.valid(m_context.currentPlayer))
-        return;
-
-    Color textColor = SKYBLUE;
+    const Color textColor = SKYBLUE;
     int totalEntities = 0;
     auto hittableView = m_context.registry.view<collision::CollisionBody, physics::Position, combat::HP>();
     for (auto entity : hittableView)
@@ -157,31 +359,13 @@ void BattlefieldHUDRenderer::drawTexts()
         DrawText("Move: W S or Right click", 10, 50, 20, textColor);
         DrawText("Turn: Arrows or Mouse cursor", 10, 70, 20, textColor);
         DrawText("Fire: Space or Left click", 10, 90, 20, textColor);
+        DrawText("Autopilot: P", 10, 110, 20, ORANGE);
     }
 
-    auto playerFacPtr = m_context.registry.try_get<faction::Faction>(m_context.currentPlayer);
-
-    if (playerFacPtr) {
-        int allyKill = std::accumulate(m_context.factionManager.begin(), m_context.factionManager.end(), 0, [&](int acc, const auto &pair) {
-            if (pair.first != playerFacPtr->value)
-                return acc + pair.second.deaths;
-            return acc;
-        });
-        int enemyKill = m_context.factionManager[playerFacPtr->value].deaths;
-        char buf[40];
-        float screenCenterX = GetScreenWidth() / 2.0f;
-        int spacing = 20;
-        int textSize = 24;
-        // int textSpacing = 50;
-        int textWidth = MeasureText("Kills", textSize);
-        DrawText("Kills", screenCenterX - textWidth / 2, 10, textSize, GRAY);
-        // DrawText("Allied", screenCenterX - MeasureText("Allied", textSize) - spacing - textSpacing, 10, textSize, SKYBLUE);
-        sprintf(buf, "%i", allyKill);
-        DrawText(buf, screenCenterX - MeasureText(buf, textSize) - spacing - textWidth / 2, 10, textSize, SKYBLUE);
-        // DrawText("Enemy", screenCenterX + spacing + textSpacing, 10, textSize, ORANGE);
-        sprintf(buf, "%i", enemyKill);
-        DrawText(buf, screenCenterX + spacing + textWidth / 2, 10, textSize, ORANGE);
-    }
+    drawFleetStatusBar(m_context);
+    drawRedeployPrompt(m_context);
+    drawSpectatorBanner(m_context);
+    drawMatchResultBanner(m_context);
 }
 
 void BattlefieldHUDRenderer::drawHealthBars()

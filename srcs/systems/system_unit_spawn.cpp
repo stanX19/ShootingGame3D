@@ -20,41 +20,46 @@ void systems::UnitSpawn::applyFactionTags(GameContext& context, entt::entity ent
 	}
 	auto* moveCtrl = context.registry.try_get<spaceship::AIMoveControl>(entity);
 	if (moveCtrl != nullptr) {
-		moveCtrl->value = (faction.value == faction::FAC_RED)
-			? spaceship::AIMoveControl::Type::OBSTACLE_AVOIDANCE
-			: spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE;
+		moveCtrl->value = spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE;
 	}
 }
 
 namespace {
 
-void spawnFactionUnits(GameContext& context, faction::Faction faction, Color bodyColor) {
-	auto view = context.registry.view<faction::Faction, identity::tag::Spaceship>();
-	int factionCount = 0;
-	for (auto entity : view) {
-		if (view.get<faction::Faction>(entity).value == faction.value) {
-			factionCount++;
-		}
-	}
-
-	const int reservedSlots = (faction.value == faction::FAC_BLUE && !context.registry.valid(context.currentPlayer)) ? 1 : 0;
-	const int toSpawn = std::max(0, context.config.UNIT_COUNT - factionCount - reservedSlots);
-	const config::Arena *spawnArena = context.config.getSpawnArena(faction);
+entt::entity launchPilotShip(GameContext &context, match::Pilot &pilotEntry) {
+	const faction::Faction factionVal{pilotEntry.faction};
+	const config::Arena *spawnArena = context.config.getSpawnArena(factionVal);
 	const config::Arena *battleArena = context.config.getPrimaryBattleArena();
 	const geometry::BBox baseBounds = (spawnArena != nullptr) ? spawnArena->bounds : context.config.arena.bounds;
 	const geometry::BBox destBounds = (battleArena != nullptr) ? battleArena->bounds : context.config.arena.bounds;
 
-	for (int i = 0; i < toSpawn; ++i) {
-		const Vector3 spawnPos = game_utils::randomPosInBox(baseBounds);
-		const entt::entity unit = spawnRandomUnit(context, spawnPos, faction);
-		systems::UnitSpawn::applyFactionTags(context, unit, faction, bodyColor);
-		context.registry.emplace<warp::WarpStaging>(unit, warp::WarpStaging{baseBounds, destBounds, 20.0f});
+	const bool isLocalHuman = (pilotEntry.id == context.match.getLocalHumanPilotId());
+	const bool usePlayerLoadout = isLocalHuman && !context.config.settings.spawnRandomUnitOnRespawn;
+	const Vector3 spawnPos = usePlayerLoadout ? baseBounds.getCenter() : game_utils::randomPosInBox(baseBounds);
 
-		const Vector3 toDest = destBounds.getCenter() - spawnPos;
-		const Vector3 fallbackAxis = (spawnArena != nullptr) ? spawnArena->battleAxis : context.config.arena.battleAxis;
-		const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : fallbackAxis;
-		context.registry.emplace_or_replace<physics::Rotation>(unit, vector3ToRotation(aimDir));
+	entt::entity ship = entt::null;
+	if (usePlayerLoadout) {
+		ship = spawnPlayer(context, spawnPos, pilotEntry.faction);
+	} else {
+		ship = spawnRandomUnit(context, spawnPos, factionVal);
+		const Color hullTint = (pilotEntry.faction == faction::FAC_BLUE) ? ColorLerp(WHITE, SKYBLUE, 0.1f) : WHITE;
+		systems::UnitSpawn::applyFactionTags(context, ship, factionVal, hullTint);
 	}
+
+	context.registry.emplace_or_replace<identity::PilotId>(ship, identity::PilotId{pilotEntry.id});
+	match::applyShipControlMode(context.registry, ship, pilotEntry.controlMode);
+	context.registry.emplace<warp::WarpStaging>(ship, warp::WarpStaging{baseBounds, destBounds, 20.0f});
+
+	const Vector3 toDest = destBounds.getCenter() - spawnPos;
+	const Vector3 fallbackAxis = (spawnArena != nullptr) ? spawnArena->battleAxis : context.config.arena.battleAxis;
+	const Vector3 aimDir = (Vector3LengthSqr(toDest) > 1e-4f) ? Vector3Normalize(toDest) : fallbackAxis;
+	context.registry.emplace_or_replace<physics::Rotation>(ship, vector3ToRotation(aimDir));
+
+	pilotEntry.ship = ship;
+	if (isLocalHuman) {
+		context.currentPlayer = ship;
+	}
+	return ship;
 }
 
 } // namespace
@@ -137,7 +142,42 @@ geometry::BBox systems::UnitSpawn::getFactionStagingBounds(const config::Arena &
 	};
 }
 
-void systems::UnitSpawn::update(GameContext& context, [[maybe_unused]] float dt) {
-	spawnFactionUnits(context, {faction::FAC_BLUE}, ColorLerp(WHITE, SKYBLUE, 0.1f));
-	spawnFactionUnits(context, {faction::FAC_RED}, WHITE);
+void systems::UnitSpawn::deployInitialFleet(GameContext &context) {
+	for (auto &pilotEntry : context.match.getPilots()) {
+		if (context.registry.valid(pilotEntry.ship)) {
+			continue;
+		}
+		launchPilotShip(context, pilotEntry);
+	}
+	context.match.start();
+}
+
+void systems::UnitSpawn::update(GameContext &context, float dt) {
+	if (context.match.empty()) {
+		return;
+	}
+
+	const float respawnDelay = context.config.playerRespawnDelay;
+	const bool matchOver = context.match.isOver();
+	const match::PilotId localId = context.match.getLocalHumanPilotId();
+	for (auto &pilotEntry : context.match.getPilots()) {
+		if (context.registry.valid(pilotEntry.ship)) {
+			pilotEntry.respawnTimer = 0.0f;
+			continue;
+		}
+		pilotEntry.ship = entt::null;
+		if (pilotEntry.id == localId) {
+			context.currentPlayer = entt::null;
+		}
+		if (matchOver || pilotEntry.reservesRemaining <= 0) {
+			continue;
+		}
+		pilotEntry.respawnTimer += dt;
+		if (pilotEntry.respawnTimer < respawnDelay) {
+			continue;
+		}
+		pilotEntry.respawnTimer = 0.0f;
+		pilotEntry.reservesRemaining -= 1;
+		launchPilotShip(context, pilotEntry);
+	}
 }

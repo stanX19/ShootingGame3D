@@ -17,8 +17,7 @@
 
 namespace {
 	enum SystemId : size_t {
-		SYS_PLAYER_RESPAWN = 0,
-		SYS_TARGET_PERCEPTION,
+		SYS_TARGET_PERCEPTION = 0,
 		SYS_AI_FIND_TARGET,
 		SYS_AI_MOVE_CONTROL,
 		SYS_AI_SHOOT_CONTROL,
@@ -114,7 +113,6 @@ namespace {
 	}
 
 	void initMetricNames(SystemMetric (&metrics)[SYS_COUNT]) {
-		metrics[SYS_PLAYER_RESPAWN].name = "playerRespawn";
 		metrics[SYS_TARGET_PERCEPTION].name = "targetPerception";
 		metrics[SYS_AI_FIND_TARGET].name = "aiFindTarget";
 		metrics[SYS_AI_MOVE_CONTROL].name = "aiMoveControl";
@@ -172,16 +170,6 @@ namespace {
 			metrics[i].sampleCount = 0;
 		}
 	}
-
-	void attachPlayerAutopilot(GameContext &context) {
-		if (!context.registry.valid(context.currentPlayer)) {
-			return;
-		}
-		context.registry.emplace_or_replace<spaceship::MoveTarget>(context.currentPlayer);
-		context.registry.emplace_or_replace<weapon::tag::AIControlledAim>(context.currentPlayer);
-		context.registry.emplace_or_replace<weapon::tag::AIControlledFire>(context.currentPlayer);
-		context.registry.emplace_or_replace<spaceship::AIMoveControl>(context.currentPlayer);
-	}
 }
 
 int main() {
@@ -215,7 +203,6 @@ int main() {
 
 	preload_utils::preloadAllGameAssets(context);
 
-	spawnPlayer(context);
 	spawnSunAndStars(context);
 
 	context.mainCamera.position = Vector3{ 0.0f, 1.0f, 4.0f };
@@ -224,13 +211,9 @@ int main() {
 	context.mainCamera.fovy = 45.0f;
 	context.mainCamera.projection = CAMERA_PERSPECTIVE;
 
-	// Attach autopilot to player ship
-	attachPlayerAutopilot(context);
-
 	Renderer renderer(context.mainCamera, context);
 	BattlefieldHUDRenderer hudRenderer(context.mainCamera, context);
 
-	systems::PlayerRespawn sysPlayerRespawn;
 	systems::TargetPerception sysTargetPerception;
 	systems::AiFindTarget sysAiFindTarget;
 	systems::AiMoveControl sysAiMoveControl;
@@ -267,6 +250,10 @@ int main() {
 	systems::HpCleanup sysHpCleanup;
 	systems::HpRegen sysHpRegen;
 	systems::UpdateTrails sysUpdateTrails;
+
+	context.match.initFleetRoster(context.config, 100);
+	sysUnitSpawn.deployInitialFleet(context);
+	context.match.setPilotControlMode(context.registry, context.match.getLocalHumanPilotId(), match::ControlMode::AI);
 
 	SystemMetric metrics[SYS_COUNT];
 	initMetricNames(metrics);
@@ -313,10 +300,6 @@ int main() {
 		const bool isProfiling = (state == BenchmarkState::BENCHMARKING);
 
 		// --- Frame Simulation Probes (O(1) inlined enum index, zero allocation) ---
-		runProfiled<SYS_PLAYER_RESPAWN>(metrics, isProfiling, [&]() { sysPlayerRespawn.update(context, dt); });
-		if (context.registry.valid(context.currentPlayer) && !context.registry.all_of<spaceship::AIMoveControl>(context.currentPlayer)) {
-			attachPlayerAutopilot(context);
-		}
 		runProfiled<SYS_TARGET_PERCEPTION>(metrics, isProfiling, [&]() { sysTargetPerception.update(context, dt); });
 		runProfiled<SYS_AI_FIND_TARGET>(metrics, isProfiling, [&]() { sysAiFindTarget.update(context, dt); });
 		runProfiled<SYS_AI_MOVE_CONTROL>(metrics, isProfiling, [&]() { sysAiMoveControl.update(context, dt); });

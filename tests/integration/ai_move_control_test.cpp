@@ -165,7 +165,7 @@ TEST_CASE("AiMoveControl: PURSUIT_AVOIDANCE brakes when target is stopped within
 	CHECK(speed < 3.0f);
 }
 
-TEST_CASE("AiMoveControl: Faction-specific AI move mode assignment", "[integration][ai]") {
+TEST_CASE("AiMoveControl: Both factions use unified pursuit avoidance mode", "[integration][ai]") {
 	GameContext context;
 	const entt::entity redEntity = context.registry.create();
 	context.registry.emplace<spaceship::AIMoveControl>(redEntity);
@@ -181,7 +181,7 @@ TEST_CASE("AiMoveControl: Faction-specific AI move mode assignment", "[integrati
 	REQUIRE(redMoveCtrl != nullptr);
 	REQUIRE(blueMoveCtrl != nullptr);
 
-	CHECK(redMoveCtrl->value == spaceship::AIMoveControl::Type::OBSTACLE_AVOIDANCE);
+	CHECK(redMoveCtrl->value == spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE);
 	CHECK(blueMoveCtrl->value == spaceship::AIMoveControl::Type::PURSUIT_AVOIDANCE);
 }
 

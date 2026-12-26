@@ -95,12 +95,12 @@ namespace {
 	}
 
 	bool tryHandlePlayerDeathToast(const event::KillEvent& evt, entt::entity effectiveKiller) {
-		if (evt.victim.id != evt.context->currentPlayer)
+		if (evt.context->currentPlayer == entt::null || evt.victim.id != evt.context->currentPlayer)
 			return false;
 
-		const identity::Name *killerName = evt.context->registry.try_get<identity::Name>(effectiveKiller);
-		const std::string message = (killerName && effectiveKiller != entt::null)
-			? ("Killed by " + killerName->value)
+		const std::string killerName = evt.context->match.getEntityDisplayName(evt.context->registry, effectiveKiller, "");
+		const std::string message = (!killerName.empty())
+			? ("Killed by " + killerName)
 			: "You have been killed";
 		evt.context->hudManager.addToastLeftLog(message, RED);
 		return true;
@@ -123,6 +123,8 @@ namespace {
 	}
 
 	void tryHandleKillAssistToast(const event::KillEvent& evt, entt::entity effectiveKiller, const std::string &victimName) {
+		if (evt.context->currentPlayer == entt::null)
+			return;
 		const auto *contributors = evt.context->registry.try_get<combat::DamageContributors>(evt.victim.id);
 		if (!contributors)
 			return;
@@ -143,21 +145,49 @@ namespace {
 		}
 	}
 
-	void handleKillToast(const event::KillEvent& evt) {
+	void recordPilotKillAndAssists(const event::KillEvent& evt, entt::entity effectiveKiller) {
+		if (!evt.context || !evt.context->registry.all_of<identity::tag::Spaceship>(evt.victim.id))
+			return;
+		match::Pilot *victimPilot = evt.context->match.findPilotByEntity(evt.context->registry, evt.victim.id);
+		if (victimPilot == nullptr)
+			return;
+		victimPilot->deaths += 1;
+
+		match::Pilot *killerPilot = evt.context->match.findPilotByEntity(evt.context->registry, effectiveKiller);
+		if (killerPilot != nullptr && killerPilot != victimPilot && killerPilot->faction != victimPilot->faction)
+			killerPilot->kills += 1;
+
+		const auto [contributors, hpPtr] =
+			evt.context->registry.try_get<const combat::DamageContributors, const combat::HP>(evt.victim.id);
+		if (contributors == nullptr)
+			return;
+		const float maxHp = (hpPtr != nullptr) ? hpPtr->maxValue : 0.0f;
+		const float totalDamage = contributors->getTotalDamage();
+		for (size_t i = 0; i < contributors->count; ++i) {
+			const auto &entry = contributors->entries[i];
+			if (entry.attacker == effectiveKiller)
+				continue;
+			if (!isEligibleForAssist(entry, maxHp, totalDamage, evt.context->gameTime, evt.context->config.killAttr))
+				continue;
+			match::Pilot *assistPilot = evt.context->match.findPilotByEntity(evt.context->registry, entry.attacker);
+			if (assistPilot != nullptr && assistPilot != killerPilot && assistPilot->faction != victimPilot->faction)
+				assistPilot->assists += 1;
+		}
+	}
+
+	void handleKillToast(const event::KillEvent& evt, entt::entity effectiveKiller) {
 		if (!evt.context)
 			return;
 
-		const entt::entity effectiveKiller = resolveEffectiveKiller(evt);
 		if (tryHandlePlayerDeathToast(evt, effectiveKiller))
 			return;
 
 		if (!evt.context->registry.all_of<identity::tag::Spaceship>(evt.victim.id))
 			return;
 
-		const identity::Name *victimNamePtr = evt.context->registry.try_get<identity::Name>(evt.victim.id);
-		const std::string victimName = victimNamePtr ? victimNamePtr->value : "Enemy";
+		const std::string victimName = evt.context->match.getEntityDisplayName(evt.context->registry, evt.victim.id, "Enemy");
 
-		if (effectiveKiller == evt.context->currentPlayer) {
+		if (evt.context->currentPlayer != entt::null && effectiveKiller == evt.context->currentPlayer) {
 			evt.context->hudManager.addToastLeftLog("Killed " + victimName, SKYBLUE);
 			return;
 		}
@@ -168,8 +198,10 @@ namespace {
 
 void event::Listener::handleKillEvent(const event::KillEvent& evt) {
 	tryEmitDeathSound(evt);
+	const entt::entity effectiveKiller = resolveEffectiveKiller(evt);
 	handleFactionDataUpdate(evt);
+	recordPilotKillAndAssists(evt, effectiveKiller);
 	handleScoreTransfer(evt);
 	handleVictimPhysics(evt);
-	handleKillToast(evt);
+	handleKillToast(evt, effectiveKiller);
 }

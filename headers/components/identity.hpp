@@ -1,6 +1,7 @@
 #ifndef COMPONENTS_IDENTITY_HPP
 #define COMPONENTS_IDENTITY_HPP
 
+#include <cstdint>
 #include <string>
 #include "includes.hpp"
 
@@ -12,6 +13,10 @@ namespace identity {
 
 	struct Owner {
 		entt::entity root = entt::null;
+	};
+
+	struct PilotId {
+		uint32_t value = 0;
 	};
 
 	namespace tag {

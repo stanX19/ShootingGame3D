@@ -39,6 +39,10 @@ namespace spaceship {
 		Type value = Type::PURSUIT_AVOIDANCE;
 	};
 
+	namespace tag {
+		struct PlayerControlledMove {};
+	} // namespace tag
+
 } // namespace spaceship
 
 #endif // COMPONENTS_SPACESHIP_HPP

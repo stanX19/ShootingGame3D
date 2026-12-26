@@ -5,7 +5,6 @@
 #include "systems/system_camera_follow_player.hpp"
 #include "systems/system_player_move_control.hpp"
 #include "systems/system_player_shoot_control.hpp"
-#include "systems/system_player_respawn.hpp"
 #include "systems/system_ai_move_control.hpp"
 #include "systems/system_ai_shoot_control.hpp"
 #include "systems/system_ai_find_target.hpp"

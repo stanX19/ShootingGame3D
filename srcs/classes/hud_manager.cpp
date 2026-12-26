@@ -142,20 +142,23 @@ ToastHandle HudManager::addToast(const ToastConfig &config) {
 	return ToastHandle{cfg.id};
 }
 
-void HudManager::updateToastText(ToastHandle handle, const std::string &newText) {
+bool HudManager::updateToastText(ToastHandle handle, const std::string &newText) {
 	if (!handle.isValid())
-		return;
+		return false;
+	bool found = false;
 	for (auto &req : m_toastRequests) {
 		if (req.id == handle.id) {
 			req.text = newText;
+			found = true;
 		}
 	}
 	for (auto &t : m_toasts) {
 		if (t.id == handle.id) {
 			t.text = newText;
-			return;
+			return true;
 		}
 	}
+	return found;
 }
 
 void HudManager::dismissToast(ToastHandle handle) {

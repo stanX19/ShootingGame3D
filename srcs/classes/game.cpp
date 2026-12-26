@@ -11,6 +11,25 @@ Game::Game(GameContext &context)
 
 Game::~Game() {}
 
+void Game::handleAutopilotToggle() {
+    if (m_context.match.isOver() || !IsKeyPressed(KEY_P)) {
+        return;
+    }
+    match::Pilot *localPilot = m_context.match.findLocalHumanPilot();
+    if (localPilot == nullptr) {
+        return;
+    }
+    const match::ControlMode nextMode = (localPilot->controlMode == match::ControlMode::HUMAN)
+        ? match::ControlMode::AI
+        : match::ControlMode::HUMAN;
+    m_context.match.setPilotControlMode(m_context.registry, localPilot->id, nextMode);
+    if (nextMode == match::ControlMode::AI) {
+        m_context.hudManager.addToastTopNotif("AUTOPILOT ENGAGED [P]", ToastPriority::HIGH, ORANGE);
+        return;
+    }
+    m_context.hudManager.addToastTopNotif("MANUAL CONTROL [P]", ToastPriority::HIGH, SKYBLUE);
+}
+
 void Game::reset() {
     m_context.registry.clear();
     weapon::utils::setUpRegistry(m_context);
@@ -18,18 +37,26 @@ void Game::reset() {
 
     preload_utils::preloadAllGameAssets(m_context);
 
-    spawnPlayer(m_context);
+    m_context.gameTime = 0.0f;
+    m_context.currentPlayer = entt::null;
+    m_context.factionManager.clear();
+    m_context.hudManager.reset();
+    m_context.match.initFleetRoster(m_context.config);
+
+    m_systemUnitSpawn.deployInitialFleet(m_context);
     spawnSunAndStars(m_context);
     spawnMapAsteroids(m_context);
     SetMousePosition(GetScreenWidth() / 2, GetScreenHeight() / 2);
-    m_context.factionManager.clear();
-    m_context.hudManager.reset();
     
     m_context.mainCamera.position = Vector3{ 0.0f, 1.0f, 4.0f };
     m_context.mainCamera.target = Vector3{ 0.0f, 0.0f, 0.0f };
     m_context.mainCamera.up = Vector3{ 0.0f, 1.0f, 0.0f };
     m_context.mainCamera.fovy = 45.0f;
     m_context.mainCamera.projection = CAMERA_PERSPECTIVE;
+
+    m_context.hudManager.setObservedEntity(m_context.currentPlayer);
+    m_systemCameraFollowPlayer.update(m_context, 0.0f);
+    m_context.hudManager.update(0.0f, m_context);
 
     m_context.soundManager.playImmediate(m_context.config, "sounds.gameStart", 0.25f);
 }
@@ -45,10 +72,10 @@ void Game::onExit() {
 PageTransition Game::update(float dt) {
     m_context.gameTime += dt;
     m_context.soundManager.updateMusic();
+    handleAutopilotToggle();
 
     // --- Update systems ---
     m_systemPlayerMoveControl.update(m_context, dt);
-    m_systemPlayerRespawn.update(m_context, dt);
     m_systemTargetPerception.update(m_context, dt);
     m_systemAiFindTarget.update(m_context, dt);
     m_systemAiMoveControl.update(m_context, dt);
@@ -80,16 +107,9 @@ PageTransition Game::update(float dt) {
     
     m_systemDetectEntityCollision.update(m_context, dt);
     m_context.dispatcher.update();
-    m_context.soundManager.update(m_context.mainCamera);
     m_systemSoundSfx.update(m_context, dt);
-
     m_systemEnergyShield.update(m_context, dt);
-    m_systemCameraFollowPlayer.update(m_context, dt);
-    m_systemHudWarning.update(m_context, dt);
-    m_context.hudManager.setObservedEntity(m_context.currentPlayer);
-    m_context.hudManager.update(dt, m_context);
 
-    m_systemUnitSpawn.update(m_context, dt);
     m_systemAsteroidRespawn.update(m_context, dt);
     m_systemEntityAnchorRelease.update(m_context, dt);
     m_systemEntityLifetime.update(m_context, dt);
@@ -97,6 +117,14 @@ PageTransition Game::update(float dt) {
     m_systemDelayedDamage.update(m_context, dt);
     m_systemHpCleanup.update(m_context, dt);
     m_systemHpRegen.update(m_context, dt);
+
+    m_systemUnitSpawn.update(m_context, dt);
+    m_context.match.evaluateElimination(m_context.registry, m_context.gameTime);
+    m_context.hudManager.setObservedEntity(m_context.currentPlayer);
+    m_systemCameraFollowPlayer.update(m_context, dt);
+    m_context.soundManager.update(m_context.mainCamera);
+    m_systemHudWarning.update(m_context, dt);
+    m_context.hudManager.update(dt, m_context);
 
     if (IsKeyPressed(KEY_ESCAPE)) {
         return PageTransition::change(EngineState::MENU);

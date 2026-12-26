@@ -191,6 +191,7 @@ void GameConfig::initConstants() {
 	COMBAT_DIST = getInt("game.combatDist", 1000);
 	UNIT_COUNT = getInt("game.unitCount", 4);
 	deathBodyLifespan = getFloat("game.deathBodyLifespan", 0.35f);
+	playerRespawnDelay = getFloat("game.playerRespawnDelay", 3.0f);
 
 	warp.speed = getFloat("game.warp.speed", 3500.0f);
 	warp.fov = getFloat("game.warp.fov", 75.0f);

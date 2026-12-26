@@ -78,7 +78,7 @@ public:
 	void reportImpact(entt::entity target, float damage, bool isEnergy = false);
 	void reportImpact(entt::entity target, float damage, Vector3 impactDir, bool isEnergy = false);
 	ToastHandle addToast(const ToastConfig &config);
-	void updateToastText(ToastHandle handle, const std::string &newText);
+	bool updateToastText(ToastHandle handle, const std::string &newText);
 	void dismissToast(ToastHandle handle);
 	void addToastLeftLog(const std::string &message, Color color = WHITE);
 	void addToastTopNotif(const std::string &message, ToastPriority priority = ToastPriority::HIGH, Color color = YELLOW);

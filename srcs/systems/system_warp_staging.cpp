@@ -23,8 +23,7 @@ void updateStagingToast(HudManager &hud, ToastHandle &toast, bool aligned) {
 		? "ACCELERATE TO WARP"
 		: "ALIGN SHIP WITH WARP VECTOR";
 	const Color col = aligned ? SKYBLUE : ORANGE;
-	if (toast.isValid()) {
-		hud.updateToastText(toast, prompt);
+	if (toast.isValid() && hud.updateToastText(toast, prompt)) {
 		return;
 	}
 	ToastConfig cfg;
@@ -146,6 +145,7 @@ Vector3 systems::WarpStagingSystem::calculateWarpDropPoint(
 
 void systems::WarpStagingSystem::update(GameContext &context, [[maybe_unused]] float dt) {
 	auto view = context.registry.view<const warp::WarpStaging, physics::Position, physics::Rotation, const physics::Velocity>();
+	bool playerStagingActive = false;
 	for (auto [entity, staging, pos, rot, vel] : view.each()) {
 		// 1. Evaluate current ship alignment against destination bounds
 		const Vector3 currentFwd = getForwardVector(rot.value);
@@ -154,18 +154,16 @@ void systems::WarpStagingSystem::update(GameContext &context, [[maybe_unused]] f
 		// 2. Constrain TargetRotation (or physical Rotation fallback)
 		applyRotationConstraint(context, entity, pos.value, staging.destinationBounds, aimCol, rot);
 
-		if (entity == context.currentPlayer) {
+		const bool showPlayerToast = (entity == context.currentPlayer)
+			&& context.registry.all_of<spaceship::tag::PlayerControlledMove>(entity);
+
+		const bool readyToLaunch = aimCol.isInside && Vector3Length(vel.value) >= staging.launchSpeed;
+		if (!readyToLaunch && showPlayerToast) {
 			updateStagingToast(context.hudManager, m_stagingToast, aimCol.isInside);
+			playerStagingActive = true;
 		}
-
-		const float speed = Vector3Length(vel.value);
-		if (!aimCol.isInside || speed < staging.launchSpeed) {
+		if (!readyToLaunch) {
 			continue;
-		}
-
-		if (entity == context.currentPlayer && m_stagingToast.isValid()) {
-			context.hudManager.dismissToast(m_stagingToast);
-			m_stagingToast.reset();
 		}
 
 		const float shipRadius = getShipRadius(context, entity);
@@ -173,5 +171,10 @@ void systems::WarpStagingSystem::update(GameContext &context, [[maybe_unused]] f
 			context, pos.value, currentFwd, staging.destinationBounds, shipRadius, staging.safeDistance, entity
 		);
 		launchWarp(context, entity, dest);
+	}
+
+	if (!playerStagingActive && m_stagingToast.isValid()) {
+		context.hudManager.dismissToast(m_stagingToast);
+		m_stagingToast.reset();
 	}
 }
