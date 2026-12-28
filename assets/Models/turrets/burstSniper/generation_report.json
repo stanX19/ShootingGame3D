@@ -1,10 +1,10 @@
 {
   "id": "burstSniper",
   "archetype": "burstSniper",
-  "vertexCount": 701,
-  "triangleCount": 738,
-  "boundingRadius": 7.82354,
+  "vertexCount": 6271,
+  "triangleCount": 5962,
+  "boundingRadius": 7.47296,
   "boundingHeight": 1,
-  "muzzlePosition": {"x": 0, "y": 0, "z": 7.81},
+  "muzzlePosition": {"x": 0, "y": 0, "z": 7.46},
   "pivotPosition": {"x": 0, "y": 0, "z": 0}
 }

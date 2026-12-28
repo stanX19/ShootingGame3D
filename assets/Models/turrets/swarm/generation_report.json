@@ -1,10 +1,10 @@
 {
   "id": "swarm",
   "archetype": "swarm",
-  "vertexCount": 759,
-  "triangleCount": 832,
-  "boundingRadius": 3.3735,
+  "vertexCount": 6971,
+  "triangleCount": 6568,
+  "boundingRadius": 3.28736,
   "boundingHeight": 1,
-  "muzzlePosition": {"x": 0, "y": 0, "z": 3.33},
+  "muzzlePosition": {"x": 0, "y": 0, "z": 3.24},
   "pivotPosition": {"x": 0, "y": 0, "z": 0}
 }

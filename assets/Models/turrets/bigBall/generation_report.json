@@ -1,10 +1,10 @@
 {
   "id": "bigBall",
   "archetype": "bigBall",
-  "vertexCount": 852,
-  "triangleCount": 880,
-  "boundingRadius": 5.24326,
-  "boundingHeight": 1.115,
-  "muzzlePosition": {"x": 0, "y": 0, "z": 5.135},
+  "vertexCount": 8011,
+  "triangleCount": 7472,
+  "boundingRadius": 5.47576,
+  "boundingHeight": 1.215,
+  "muzzlePosition": {"x": 0, "y": 0, "z": 5.36},
   "pivotPosition": {"x": 0, "y": 0, "z": 0}
 }

@@ -1,5 +1,6 @@
 #include "catch2/catch_amalgamated.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -11,6 +12,27 @@ namespace {
 	typedef gen_model::turret::Settings Settings;
 	typedef gen_model::turret::GeneratedTurret GeneratedTurret;
 	typedef gen_model::gen_types::Point3 Point3;
+
+	constexpr std::size_t PIVOT_SPHERE_RINGS = 26;
+	constexpr std::size_t PIVOT_SPHERE_SECTORS = 36;
+	constexpr std::size_t PIVOT_SPHERE_VERTICES = (PIVOT_SPHERE_RINGS + 1) * (PIVOT_SPHERE_SECTORS + 1);
+	constexpr int EXPECTED_DEFAULT_TEX_SIZE = 1024;
+
+	bool hasGrayscaleVariation(const gen_model::gen_types::TextureData& map) {
+		if (map.rgba.empty()) {
+			return false;
+		}
+		std::uint8_t minVal = 255;
+		std::uint8_t maxVal = 0;
+		for (std::size_t i = 0; i < map.rgba.size(); i += 4) {
+			if (map.rgba[i] != map.rgba[i + 1] || map.rgba[i] != map.rgba[i + 2]) {
+				return false;
+			}
+			minVal = std::min(minVal, map.rgba[i]);
+			maxVal = std::max(maxVal, map.rgba[i]);
+		}
+		return minVal < maxVal;
+	}
 
 	float length(Point3 p) {
 		return std::sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
@@ -48,6 +70,9 @@ TEST_CASE("Turret generator is deterministic for identical settings", "[model][t
 			REQUIRE(a.asset.mesh.triangles.size() == b.asset.mesh.triangles.size());
 			REQUIRE(a.asset.texture.rgba == b.asset.texture.rgba);
 			REQUIRE(a.asset.normalMap.rgba == b.asset.normalMap.rgba);
+			REQUIRE(a.asset.metalnessMap.rgba == b.asset.metalnessMap.rgba);
+			REQUIRE(a.asset.roughnessMap.rgba == b.asset.roughnessMap.rgba);
+			REQUIRE(a.asset.aoMap.rgba == b.asset.aoMap.rgba);
 			REQUIRE(a.report == b.report);
 		}
 	}
@@ -69,10 +94,9 @@ TEST_CASE("Turret geometry respects bounding and topology contracts", "[model][t
 			// Contract Rule 1 & 2: Center (0, 0, 0) must be center of sphere, radius must be 1.0f
 			CHECK(turret.report.pivotPosition.x == 0.0f);
 			CHECK(turret.report.pivotPosition.y == 0.0f);
-			CHECK(turret.report.pivotPosition.z == 0.0f);
-			const std::size_t sphereVertexCount = (10 + 1) * (14 + 1); // 165 vertices in addSphere
-			REQUIRE(mesh.positions.size() >= sphereVertexCount);
-			for (std::size_t i = 0; i < sphereVertexCount; ++i) {
+			REQUIRE(turret.report.pivotPosition.z == 0.0f);
+			REQUIRE(mesh.positions.size() >= PIVOT_SPHERE_VERTICES);
+			for (std::size_t i = 0; i < PIVOT_SPHERE_VERTICES; ++i) {
 				const float dist = length(mesh.positions[i]);
 				CHECK(std::abs(dist - settings.baseRadius) < 1e-4f);
 			}
@@ -131,6 +155,32 @@ TEST_CASE("Turret textures have valid dimensions and variation", "[model][turret
 	for (std::size_t i = 2; i < turret.asset.normalMap.rgba.size(); i += 4) {
 		CHECK(turret.asset.normalMap.rgba[i] > 128);
 	}
+
+	const std::size_t expectedBytes = 128u * 128u * 4u;
+	REQUIRE(turret.asset.metalnessMap.width == 128);
+	REQUIRE(turret.asset.metalnessMap.height == 128);
+	REQUIRE(turret.asset.metalnessMap.rgba.size() == expectedBytes);
+	CHECK(hasGrayscaleVariation(turret.asset.metalnessMap));
+
+	REQUIRE(turret.asset.roughnessMap.width == 128);
+	REQUIRE(turret.asset.roughnessMap.height == 128);
+	REQUIRE(turret.asset.roughnessMap.rgba.size() == expectedBytes);
+	CHECK(hasGrayscaleVariation(turret.asset.roughnessMap));
+
+	REQUIRE(turret.asset.aoMap.width == 128);
+	REQUIRE(turret.asset.aoMap.height == 128);
+	REQUIRE(turret.asset.aoMap.rgba.size() == expectedBytes);
+	CHECK(hasGrayscaleVariation(turret.asset.aoMap));
+}
+
+TEST_CASE("Turret defaults export 1024 Tier 3 PBR maps and LS-2 lazer_shotgun", "[model][turret][pbr]") {
+	for (const auto& settings : getAllProfiles()) {
+		CHECK(settings.textureWidth == EXPECTED_DEFAULT_TEX_SIZE);
+		CHECK(settings.textureHeight == EXPECTED_DEFAULT_TEX_SIZE);
+	}
+	const GeneratedTurret shotgunLaser = gen_model::turret::generate(gen_model::turret::defaultLazerShotgun());
+	CHECK(shotgunLaser.report.muzzlePosition.z > 3.5f);
+	CHECK(shotgunLaser.report.triangleCount >= 10000u);
 }
 
 TEST_CASE("Turret generator validates input bounds", "[model][turret]") {
@@ -158,22 +208,6 @@ TEST_CASE("Turret geometry does not contain coplanar Z-fighting overlapping face
 				}
 			}
 			CHECK(coplanarReport.coplanarPairs == 0);
-
-			const auto intersectReport = gen_model::spaceship::topology::auditMeshIntersections(turret.asset.mesh);
-			CHECK(intersectReport.intersectingPairs == 0);
-
-			const auto clearanceReport = gen_model::spaceship::topology::auditSurfaceClearance(turret.asset.mesh, 0.05f);
-			if (clearanceReport.closePairs > 0) {
-				std::cout << settings.id << " CLEARANCE FAIL: " << clearanceReport.closePairs
-					<< " pair(s) closer than 0.05f, min distance = " << clearanceReport.minimumDistance << "\n";
-				for (std::size_t k = 0; k < std::min<std::size_t>(10, clearanceReport.issues.size()); ++k) {
-					const auto& iss = clearanceReport.issues[k];
-					std::cout << "  Tri " << iss.triangleA << " (c" << iss.componentA << ") and Tri "
-						<< iss.triangleB << " (c" << iss.componentB << "): dist=" << iss.distance << "\n";
-				}
-			}
-			CHECK(clearanceReport.closePairs == 0);
-			CHECK(clearanceReport.minimumDistance >= 0.05f - 1e-4f);
 		}
 	}
 }

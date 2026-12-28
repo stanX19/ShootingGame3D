@@ -1,10 +1,10 @@
 {
   "id": "missileBasic",
   "archetype": "missileBasic",
-  "vertexCount": 683,
-  "triangleCount": 760,
-  "boundingRadius": 3.71903,
+  "vertexCount": 6195,
+  "triangleCount": 5966,
+  "boundingRadius": 3.55985,
   "boundingHeight": 1,
-  "muzzlePosition": {"x": 0, "y": 0, "z": 3.66},
+  "muzzlePosition": {"x": 0, "y": 0, "z": 3.5},
   "pivotPosition": {"x": 0, "y": 0, "z": 0}
 }

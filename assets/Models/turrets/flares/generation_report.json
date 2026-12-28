@@ -1,10 +1,10 @@
 {
   "id": "flares",
   "archetype": "flares",
-  "vertexCount": 1011,
-  "triangleCount": 1192,
-  "boundingRadius": 2.66359,
+  "vertexCount": 7115,
+  "triangleCount": 6856,
+  "boundingRadius": 2.66629,
   "boundingHeight": 1,
-  "muzzlePosition": {"x": 0, "y": 0, "z": 2.40853},
+  "muzzlePosition": {"x": 0, "y": 0, "z": 2.6},
   "pivotPosition": {"x": 0, "y": 0, "z": 0}
 }

@@ -1,10 +1,10 @@
 {
   "id": "lazerMachineGun",
   "archetype": "lazerMachineGun",
-  "vertexCount": 782,
-  "triangleCount": 834,
-  "boundingRadius": 5.59446,
+  "vertexCount": 7171,
+  "triangleCount": 6748,
+  "boundingRadius": 5.31295,
   "boundingHeight": 1,
-  "muzzlePosition": {"x": 0, "y": 0, "z": 5.56},
+  "muzzlePosition": {"x": 0, "y": 0, "z": 5.25},
   "pivotPosition": {"x": 0, "y": 0, "z": 0}
 }
