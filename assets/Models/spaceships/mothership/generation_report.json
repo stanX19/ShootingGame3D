@@ -8,8 +8,8 @@
     "maximumRadius": 8.61694622039795,
     "minimum": {
       "x": -7.980999946594238,
-      "y": -3.3348517417907715,
-      "z": -4.834621906280518
+      "y": -2.8104517459869385,
+      "z": -4.711999893188477
     }
   },
   "design": {
@@ -135,7 +135,7 @@
       "directBlister": true,
       "facingErrorDegrees": 0.0,
       "id": "mount_4",
-      "minimumClearance": 0.646045982837677,
+      "minimumClearance": 0.6469643712043762,
       "parentCollisionClearance": 6.504299640655518,
       "resolvedForward": {
         "x": 0.0,
@@ -156,7 +156,7 @@
       "directBlister": true,
       "facingErrorDegrees": 0.0,
       "id": "mount_5",
-      "minimumClearance": 0.646045982837677,
+      "minimumClearance": 0.6469643712043762,
       "parentCollisionClearance": 6.504299640655518,
       "resolvedForward": {
         "x": 0.0,
@@ -177,7 +177,7 @@
       "directBlister": true,
       "facingErrorDegrees": 0.0,
       "id": "mount_6",
-      "minimumClearance": 0.6427509784698486,
+      "minimumClearance": 0.6469643712043762,
       "parentCollisionClearance": 7.215831756591797,
       "resolvedForward": {
         "x": 0.0,
@@ -198,7 +198,7 @@
       "directBlister": true,
       "facingErrorDegrees": 0.0,
       "id": "mount_7",
-      "minimumClearance": 0.6427509784698486,
+      "minimumClearance": 0.6469643712043762,
       "parentCollisionClearance": 7.215831756591797,
       "resolvedForward": {
         "x": 0.0,
@@ -507,6 +507,6 @@
     "reactorShields": 1,
     "serviceAccessPanels": 1
   },
-  "triangles": 4148,
-  "vertices": 2188
+  "triangles": 4340,
+  "vertices": 2284
 }

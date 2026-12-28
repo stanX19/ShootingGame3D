@@ -736,3 +736,96 @@ TEST_CASE("steep side armor triangles retain non-collapsed UV span", "[unit][gen
 	REQUIRE(steepCount > 0);
 	REQUIRE(goodSpanCount == steepCount);
 }
+
+TEST_CASE("basic ship keeps wing blisters seated under resolved mounts", "[unit][gen_model][mount_nozzle]")
+{
+	Settings settings;
+	for (const Settings& candidate : catalog()) {
+		if (candidate.id == "basic") {
+			settings = candidate;
+			break;
+		}
+	}
+	REQUIRE_FALSE(settings.id.empty());
+	settings.textureWidth = 32;
+	settings.textureHeight = 32;
+	const auto generated = gen_model::spaceship::generate(settings);
+	REQUIRE(generated.resolvedMounts.size() == 2u);
+	for (const auto& mount : generated.resolvedMounts) {
+		float minVertexDist = 100.0f;
+		for (const Point3& pos : generated.asset.mesh.positions)
+			minVertexDist = std::min(minVertexDist, length(pos - mount.position));
+		CAPTURE(mount.id, minVertexDist, mount.turretRadius);
+		CHECK(minVertexDist <= mount.turretRadius + 0.05f);
+	}
+}
+
+TEST_CASE("mothership ventral sponsons clear lower turret spheres", "[unit][gen_model][mount_nozzle]")
+{
+	Settings settings;
+	for (const Settings& candidate : catalog()) {
+		if (candidate.id == "mothership") {
+			settings = candidate;
+			break;
+		}
+	}
+	REQUIRE_FALSE(settings.id.empty());
+	settings.textureWidth = 32;
+	settings.textureHeight = 32;
+	const auto generated = gen_model::spaceship::generate(settings);
+	const auto& mesh = generated.asset.mesh;
+	for (const auto& mount : generated.resolvedMounts) {
+		float minDist = 100.0f;
+		for (const auto& tri : mesh.triangles) {
+			const Point3& a = mesh.positions[static_cast<std::size_t>(tri.positionIndices[0])];
+			const Point3& b = mesh.positions[static_cast<std::size_t>(tri.positionIndices[1])];
+			const Point3& c = mesh.positions[static_cast<std::size_t>(tri.positionIndices[2])];
+			const Point3 center = (a + b + c) * (1.0f / 3.0f);
+			minDist = std::min(minDist, length(center - mount.position));
+			minDist = std::min(minDist, length(a - mount.position));
+			minDist = std::min(minDist, length(b - mount.position));
+			minDist = std::min(minDist, length(c - mount.position));
+		}
+		CAPTURE(mount.id, minDist, mount.turretRadius);
+		CHECK(minDist >= mount.turretRadius - 0.03f);
+	}
+}
+
+TEST_CASE("engine nozzle shrouds cover nozzles without floating aft rings", "[unit][gen_model][mount_nozzle]")
+{
+	for (const std::string targetId : {"basic", "player"}) {
+		Settings settings;
+		for (const Settings& candidate : catalog()) {
+			if (candidate.id == targetId) {
+				settings = candidate;
+				break;
+			}
+		}
+		REQUIRE_FALSE(settings.id.empty());
+		settings.textureWidth = 32;
+		settings.textureHeight = 32;
+		const auto generated = gen_model::spaceship::generate(settings);
+		for (const auto& engine : generated.resolvedEngines) {
+			const float nacelleRearZ = engine.center.z - engine.length * 0.5f;
+			const float rearZ = nacelleRearZ - engine.nozzleDepth;
+			const float radialLimit = engine.radius * 1.6f;
+			const float shroudMinRadius = engine.radius * 0.72f;
+			float rearmostZ = 100.0f;
+			int midNozzleShroudVertices = 0;
+			for (const Point3& pos : generated.asset.mesh.positions) {
+				const float dx = pos.x - engine.center.x;
+				const float dy = pos.y - engine.center.y;
+				const float radial = std::sqrt(dx * dx + dy * dy);
+				if (radial > radialLimit)
+					continue;
+				if (pos.z < nacelleRearZ + 0.02f)
+					rearmostZ = std::min(rearmostZ, pos.z);
+				if (radial >= shroudMinRadius && pos.z >= rearZ - 0.01f && pos.z <= nacelleRearZ - 0.02f)
+					++midNozzleShroudVertices;
+			}
+			CAPTURE(targetId, rearZ, nacelleRearZ, rearmostZ, midNozzleShroudVertices);
+			CHECK(rearmostZ >= rearZ - engine.radius * 0.08f);
+			CHECK(midNozzleShroudVertices > 0);
+		}
+	}
+}

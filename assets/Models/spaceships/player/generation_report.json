@@ -9,7 +9,7 @@
     "minimum": {
       "x": -3.7109999656677246,
       "y": -0.6520000100135803,
-      "z": -2.9690375328063965
+      "z": -2.7404799461364746
     }
   },
   "design": {
@@ -281,6 +281,6 @@
     "reactorShields": 1,
     "serviceAccessPanels": 1
   },
-  "triangles": 5468,
-  "vertices": 2778
+  "triangles": 5564,
+  "vertices": 2826
 }

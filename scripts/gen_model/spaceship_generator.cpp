@@ -1302,21 +1302,25 @@ namespace {
 		const gen_model::spaceship::EngineSettings& engine,
 		int nozzleCells
 	) {
-		const float rearZ = engine.center.z - engine.length * 0.5f - engine.nozzleDepth;
+		const float nacelleRearZ = engine.center.z - engine.length * 0.5f;
+		const float rearZ = nacelleRearZ - engine.nozzleDepth;
 		const float r = engine.radius;
 		const int segments = std::clamp(settings.cylinderSegments, 8, 16);
-		const int collarSegments = [&]() {
+		const int rawCollarSegments = [&]() {
 			switch (settings.design.propulsionLayout) {
 				case PropulsionLayout::SpineCluster: return 8;
-				case PropulsionLayout::TwinBoom: return 10;
+				case PropulsionLayout::TwinBoom: return 12;
 				case PropulsionLayout::WingNacelles: return 16;
 				case PropulsionLayout::DistributedAft: return 12;
 				case PropulsionLayout::CapitalSideBlocks: return 8;
-				case PropulsionLayout::CentralCluster: return 10;
+				case PropulsionLayout::CentralCluster: return 12;
 				case PropulsionLayout::Auto:
 				default: return segments;
 			}
 		}();
+		// Keep nozzle segment count a multiple of 4 so alternating high/low
+		// ribs remain strictly left/right symmetric across the X=0 plane.
+		const int collarSegments = std::max(8, (rawCollarSegments + 3) / 4 * 4);
 		float maximumCollarRadius = std::numeric_limits<float>::max();
 		for (const auto& other : settings.engines) {
 			if (&other == &engine)
@@ -1331,118 +1335,166 @@ namespace {
 					lateralDistance * 0.49f
 				);
 		}
-		int collarIndex = 0;
-		const auto collar = [&](float radiusScale, float depthScale, Surface surface, [[maybe_unused]] float zOffset = 0.0f) {
-			const int index = collarIndex++;
-			// When paired engine pods are closer than one pod radius, the inner
-			// collar has no independent structural room. The outer retention ring
-			// already carries the throat; suppressing this nested ring prevents two
-			// coplanar annular skins from occupying the same tight engine bay.
-			if (surface == Surface::Engine
-				&& (maximumCollarRadius < r * 0.90f || nozzleCells > 1))
-				return;
-			const float depth = std::max(engine.nozzleDepth * depthScale, r * 0.07f);
-			const float stepZ = static_cast<float>(index) * std::max(r * 0.18f, 0.045f);
-			const float centerZ = rearZ - depth * 0.55f - stepZ;
-			const float collarRadiusLimit = surface == Surface::Engine
-				? maximumCollarRadius * 0.78f
-				: maximumCollarRadius;
-			const float outerRadius = std::min(
-				r * radiusScale,
-				collarRadiusLimit
-			);
+		// Emit a closed 4-station pleated fighter-jet exhaust nozzle:
+		//   front shoulder (/) embedded inside the nacelle body (zero daylight gap)
+		//   -> ribbed barrel (| ||| |) with alternating high/low turkey-feather flutes
+		//   -> converging exhaust cone (\ ||| /) hugging the exhaust cells at rearZ.
+		struct NozzleStation {
+			float z;
+			float outerRx;
+			float outerRy;
+			float innerRx;
+			float innerRy;
+			float ribDepth;
+		};
+		const auto emitTaperedNozzleCone = [&](float barrelScaleX, float barrelScaleY) {
+			constexpr float FRONT_STATION_FRAC = 0.24f;
+			constexpr float MID_FRONT_FRAC = 0.10f;
+			constexpr float MID_REAR_NOZZLE_FRAC = 0.10f;
+			constexpr float FRONT_SHOULDER_SCALE = 0.88f;
+			constexpr float REAR_WALL_FRAC = 0.055f;
+			constexpr float MIN_REAR_OUTER_FRAC = 0.82f;
+			constexpr float MIN_BARREL_STEP_X = 0.08f;
+			constexpr float MIN_BARREL_STEP_Y = 0.05f;
+			constexpr float FRONT_INNER_X_FRAC = 0.72f;
+			constexpr float FRONT_INNER_Y_FRAC = 0.52f;
+			constexpr float BARREL_RIB_FRAC = 0.055f;
+			constexpr float REAR_RIB_FRAC = 0.030f;
+			constexpr float MIN_WALL_THICKNESS_FRAC = 0.015f;
 			const float segmentFactor = std::cos(PI / static_cast<float>(collarSegments));
 			const float openingRadius = exhaustApertureRadius(engine, nozzleCells) / segmentFactor + r * 0.005f;
-			// A collar is a hollow structural ring, never a capped disk.  Its clear
-			// inner throat is larger than every nozzle cell envelope, so the exhaust
-			// aperture remains visibly open and the topology stays closed by annular
-			// front/rear faces rather than a surface across the hole.
-			if (outerRadius <= openingRadius + r * 0.01f)
-				return;
-			const float innerRadius = std::max(
-				openingRadius,
-				std::min(outerRadius * 0.76f, outerRadius - r * 0.02f)
+			const float minWall = r * MIN_WALL_THICKNESS_FRAC;
+			const float rearOuter = std::min(
+				std::max(openingRadius + r * REAR_WALL_FRAC, r * MIN_REAR_OUTER_FRAC),
+				maximumCollarRadius
 			);
-			if (innerRadius >= outerRadius - EPSILON)
+			if (rearOuter <= openingRadius + r * 0.01f)
 				return;
+			const float barrelOuterRx = std::min(
+				std::max(r * barrelScaleX, rearOuter + r * MIN_BARREL_STEP_X),
+				maximumCollarRadius
+			);
+			const float barrelOuterRy = std::min(
+				std::max(r * barrelScaleY, rearOuter + r * MIN_BARREL_STEP_Y),
+				maximumCollarRadius
+			);
+			const float frontOuterRx = std::min(
+				std::max(rearOuter, barrelOuterRx * FRONT_SHOULDER_SCALE),
+				barrelOuterRx
+			);
+			const float frontOuterRy = std::min(
+				std::max(rearOuter * 0.86f, barrelOuterRy * FRONT_SHOULDER_SCALE),
+				barrelOuterRy
+			);
+			const float frontInnerRx = std::max(
+				minWall,
+				std::min(r * FRONT_INNER_X_FRAC, frontOuterRx - minWall)
+			);
+			const float frontInnerRy = std::max(
+				minWall,
+				std::min(r * FRONT_INNER_Y_FRAC, frontOuterRy - minWall)
+			);
+			const float rearInner = std::min(openingRadius, rearOuter - r * 0.01f);
+			const float barrelRib = std::max(
+				0.0f,
+				std::min(r * BARREL_RIB_FRAC, std::min(barrelOuterRx, barrelOuterRy) - rearInner - minWall)
+			);
+			const float rearRib = std::max(
+				0.0f,
+				std::min(r * REAR_RIB_FRAC, rearOuter - rearInner - minWall)
+			);
+			const float frontZ = nacelleRearZ + engine.length * FRONT_STATION_FRAC;
+			const float midFrontZ = nacelleRearZ + engine.length * MID_FRONT_FRAC;
+			const float midRearZ = nacelleRearZ - engine.nozzleDepth * MID_REAR_NOZZLE_FRAC;
+			const float barrelInnerRx = std::max(rearInner, std::min(barrelOuterRx - barrelRib - minWall, rearInner));
+			const float barrelInnerRy = std::max(rearInner, std::min(barrelOuterRy - barrelRib - minWall, rearInner));
+			const std::array<NozzleStation, 4> stations{
+				NozzleStation{frontZ, frontOuterRx, frontOuterRy, frontInnerRx, frontInnerRy, 0.0f},
+				NozzleStation{midFrontZ, barrelOuterRx, barrelOuterRy, frontInnerRx, frontInnerRy, barrelRib},
+				NozzleStation{midRearZ, barrelOuterRx, barrelOuterRy, barrelInnerRx, barrelInnerRy, barrelRib},
+				NozzleStation{rearZ, rearOuter, rearOuter, rearInner, rearInner, rearRib}
+			};
+			const auto ringPoint = [&](float rx, float ry, float z, float cosine, float sine) {
+				return Point3{
+					engine.center.x + cosine * rx,
+					engine.center.y + sine * ry,
+					z
+				};
+			};
+			const auto ribScale = [&](const NozzleStation& station, int segmentIndex) {
+				return ((segmentIndex % collarSegments) % 2 == 0) ? 0.0f : station.ribDepth;
+			};
+			for (std::size_t sIdx = 0u; sIdx + 1u < stations.size(); ++sIdx) {
+				const NozzleStation& front = stations[sIdx];
+				const NozzleStation& back = stations[sIdx + 1u];
+				for (int segment = 0; segment < collarSegments; ++segment) {
+					const int nextSeg = segment + 1;
+					const float angle = 2.0f * PI * static_cast<float>(segment)
+						/ static_cast<float>(collarSegments);
+					const float nextAngle = 2.0f * PI * static_cast<float>(nextSeg)
+						/ static_cast<float>(collarSegments);
+					const float c0 = std::cos(angle);
+					const float s0 = std::sin(angle);
+					const float c1 = std::cos(nextAngle);
+					const float s1 = std::sin(nextAngle);
+					const float fRib0 = ribScale(front, segment);
+					const float fRib1 = ribScale(front, nextSeg);
+					const float bRib0 = ribScale(back, segment);
+					const float bRib1 = ribScale(back, nextSeg);
+					const Point3 radial{c0, s0, 0.0f};
+					builder.addQuad(
+						ringPoint(back.outerRx - bRib0, back.outerRy - bRib0, back.z, c0, s0),
+						ringPoint(front.outerRx - fRib0, front.outerRy - fRib0, front.z, c0, s0),
+						ringPoint(front.outerRx - fRib1, front.outerRy - fRib1, front.z, c1, s1),
+						ringPoint(back.outerRx - bRib1, back.outerRy - bRib1, back.z, c1, s1),
+						radial, Surface::Structure
+					);
+					builder.addQuad(
+						ringPoint(back.innerRx, back.innerRy, back.z, c1, s1),
+						ringPoint(front.innerRx, front.innerRy, front.z, c1, s1),
+						ringPoint(front.innerRx, front.innerRy, front.z, c0, s0),
+						ringPoint(back.innerRx, back.innerRy, back.z, c0, s0),
+						radial * -1.0f, Surface::Structure
+					);
+				}
+			}
+			const NozzleStation& front = stations.front();
+			const NozzleStation& back = stations.back();
 			for (int segment = 0; segment < collarSegments; ++segment) {
+				const int nextSeg = segment + 1;
 				const float angle = 2.0f * PI * static_cast<float>(segment)
 					/ static_cast<float>(collarSegments);
-				const float nextAngle = 2.0f * PI * static_cast<float>(segment + 1)
+				const float nextAngle = 2.0f * PI * static_cast<float>(nextSeg)
 					/ static_cast<float>(collarSegments);
-				const float cosine = std::cos(angle);
-				const float sine = std::sin(angle);
-				const float nextCosine = std::cos(nextAngle);
-				const float nextSine = std::sin(nextAngle);
-				const float rear = centerZ - depth * 0.5f;
-				const float front = centerZ + depth * 0.5f;
-				const Point3 outerRear{
-					engine.center.x + cosine * outerRadius,
-					engine.center.y + sine * outerRadius,
-					rear
-				};
-				const Point3 outerFront{
-					engine.center.x + cosine * outerRadius,
-					engine.center.y + sine * outerRadius,
-					front
-				};
-				const Point3 outerRearNext{
-					engine.center.x + nextCosine * outerRadius,
-					engine.center.y + nextSine * outerRadius,
-					rear
-				};
-				const Point3 outerFrontNext{
-					engine.center.x + nextCosine * outerRadius,
-					engine.center.y + nextSine * outerRadius,
-					front
-				};
-				const Point3 innerRear{
-					engine.center.x + cosine * innerRadius,
-					engine.center.y + sine * innerRadius,
-					rear
-				};
-				const Point3 innerFront{
-					engine.center.x + cosine * innerRadius,
-					engine.center.y + sine * innerRadius,
-					front
-				};
-				const Point3 innerRearNext{
-					engine.center.x + nextCosine * innerRadius,
-					engine.center.y + nextSine * innerRadius,
-					rear
-				};
-				const Point3 innerFrontNext{
-					engine.center.x + nextCosine * innerRadius,
-					engine.center.y + nextSine * innerRadius,
-					front
-				};
-				const Point3 radial{cosine, sine, 0.0f};
+				const float c0 = std::cos(angle);
+				const float s0 = std::sin(angle);
+				const float c1 = std::cos(nextAngle);
+				const float s1 = std::sin(nextAngle);
+				const float bRib0 = ribScale(back, segment);
+				const float bRib1 = ribScale(back, nextSeg);
 				builder.addQuad(
-					outerRear, outerFront, outerFrontNext, outerRearNext,
-					radial, surface
+					ringPoint(back.outerRx - bRib1, back.outerRy - bRib1, back.z, c1, s1),
+					ringPoint(back.outerRx - bRib0, back.outerRy - bRib0, back.z, c0, s0),
+					ringPoint(back.innerRx, back.innerRy, back.z, c0, s0),
+					ringPoint(back.innerRx, back.innerRy, back.z, c1, s1),
+					{0.0f, 0.0f, -1.0f}, Surface::Structure
 				);
 				builder.addQuad(
-					innerRearNext, innerFrontNext, innerFront, innerRear,
-					radial * -1.0f, surface
-				);
-				builder.addQuad(
-					outerRearNext, outerRear, innerRear, innerRearNext,
-					{0.0f, 0.0f, -1.0f}, surface
-				);
-				builder.addQuad(
-					outerFront, outerFrontNext, innerFrontNext, innerFront,
-					{0.0f, 0.0f, 1.0f}, surface
+					ringPoint(front.outerRx, front.outerRy, front.z, c0, s0),
+					ringPoint(front.outerRx, front.outerRy, front.z, c1, s1),
+					ringPoint(front.innerRx, front.innerRy, front.z, c1, s1),
+					ringPoint(front.innerRx, front.innerRy, front.z, c0, s0),
+					{0.0f, 0.0f, 1.0f}, Surface::Structure
 				);
 			}
 		};
 
 		// The nozzle cells are the thrust hardware; the architecture-specific
-		// collars and shrouds below make the rear read as a maintained machine
-		// instead of the same cylinder repeated on every hull grammar.
+		// V-shaped nozzle cones below seal seamlessly onto the nacelle body and
+		// converge back around the exposed nozzle cylinders to rearZ.
 		switch (settings.design.propulsionLayout) {
 			case PropulsionLayout::CentralCluster:
-				collar(1.08f, 0.32f, Surface::Structure, 0.18f);
-				collar(0.86f, 0.16f, Surface::Engine, 0.56f);
+				emitTaperedNozzleCone(1.04f, 0.92f);
 				if (std::abs(engine.center.x) <= EPSILON) {
 					builder.addTaperedBeam(
 						{engine.center.x, engine.center.y + r * 0.92f, rearZ + r * 0.18f},
@@ -1455,28 +1507,25 @@ namespace {
 				}
 				break;
 			case PropulsionLayout::SpineCluster:
-				collar(1.16f, 0.22f, Surface::Structure, 0.12f);
-				collar(0.76f, 0.26f, Surface::Engine, 0.52f);
+				emitTaperedNozzleCone(1.06f, 0.94f);
 				builder.addBox(
-					{engine.center.x, engine.center.y + r * 0.96f, rearZ + r * 0.05f},
+					{engine.center.x, engine.center.y + r * 0.98f, rearZ + r * 0.52f},
 					{r * 0.34f, r * 0.22f, r * 0.42f},
 					Surface::Structure
 				);
 				break;
 			case PropulsionLayout::TwinBoom:
-				collar(1.18f, 0.18f, Surface::Structure, 0.10f);
-				collar(0.72f, 0.30f, Surface::Engine, 0.52f);
+				emitTaperedNozzleCone(1.06f, 0.94f);
 				for (const float side : {-1.0f, 1.0f}) {
 					builder.addBox(
-						{engine.center.x + side * r * 0.92f, engine.center.y, rearZ + r * 0.18f},
+						{engine.center.x + side * r * 0.92f, engine.center.y, rearZ + r * 0.52f},
 						{r * 0.20f, r * 1.42f, r * 0.34f},
 						Surface::Structure
 					);
 				}
 				break;
 			case PropulsionLayout::WingNacelles:
-				collar(1.24f, 0.24f, Surface::Structure, 0.12f);
-				collar(0.74f, 0.32f, Surface::Engine, 0.55f);
+				emitTaperedNozzleCone(1.08f, 0.96f);
 				for (const float side : {-1.0f, 1.0f}) {
 					// The wing-side thrust brace begins ahead of the nozzle throat.
 					// Starting it at the rear station made its diagonal section dip
@@ -1497,8 +1546,7 @@ namespace {
 				}
 				break;
 			case PropulsionLayout::DistributedAft:
-				collar(1.28f, 0.26f, Surface::Structure, 0.10f);
-				collar(0.68f, 0.34f, Surface::Engine, 0.56f);
+				emitTaperedNozzleCone(1.10f, 0.98f);
 				builder.addBox(
 					// This ventral service pod must clear the nozzle circle, not just
 					// the nozzle centre.  Its upper edge was close enough to bridge
@@ -1509,8 +1557,7 @@ namespace {
 				);
 				break;
 			case PropulsionLayout::CapitalSideBlocks:
-				collar(1.36f, 0.30f, Surface::Structure, 0.08f);
-				collar(0.78f, 0.38f, Surface::Engine, 0.58f);
+				emitTaperedNozzleCone(1.12f, 1.00f);
 				builder.addBox(
 					// Keep the service block above the full nozzle-cell envelope.  The
 					// capital side pod is broad enough that a box centered only 0.78r
@@ -1522,16 +1569,9 @@ namespace {
 				break;
 			case PropulsionLayout::Auto:
 			default:
-				collar(1.12f, 0.22f, Surface::Structure, 0.12f);
-				collar(0.78f, 0.30f, Surface::Engine, 0.54f);
+				emitTaperedNozzleCone(1.04f, 0.92f);
 				break;
 		}
-
-		// A multi-cell pod gets a thin rear retention ring.  This is intentionally
-		// smaller than the shroud so every nozzle aperture remains visible.
-		if (nozzleCells > 1
-			&& maximumCollarRadius >= r * 0.90f)
-			collar(0.92f, 0.10f, Surface::Structure, 0.84f);
 	}
 
 	void addAftMachineryEnvelope(
@@ -2131,12 +2171,13 @@ namespace {
 		);
 		const Point3 tangentDelta = apexDelta - normal * normalHeight;
 		const Point3 boundaryCenter = snappedBase - normal * embed;
-		const std::array<float, 4> normalizedRadii{1.0f, 0.78f, 0.52f, 0.27f};
+		constexpr std::array<float, 5> BLISTER_RADII{1.0f, 0.88f, 0.68f, 0.46f, 0.26f};
+		constexpr float BLISTER_PROFILE_POWER = 1.35f;
 		const int segments = std::clamp(settings.cylinderSegments, 12, 20);
 		std::vector<std::vector<Point3>> rings;
-		rings.reserve(normalizedRadii.size());
-		for (const float radius : normalizedRadii) {
-			const float profile = std::pow(1.0f - radius * radius, 3.0f);
+		rings.reserve(BLISTER_RADII.size());
+		for (const float radius : BLISTER_RADII) {
+			const float profile = std::pow(1.0f - radius * radius, BLISTER_PROFILE_POWER);
 			const Point3 center = boundaryCenter + tangentDelta * profile
 				+ normal * ((normalHeight + embed) * profile);
 			std::vector<Point3> ring;

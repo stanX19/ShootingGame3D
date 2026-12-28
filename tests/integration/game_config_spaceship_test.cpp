@@ -38,7 +38,7 @@ TEST_CASE("GameConfig loads spaceship roots into typed definitions", "[integrati
 	const auto& terminator = config.spaceship().get("terminator");
 	CHECK(terminator.mounts.size() == 32);
 	CHECK(terminator.engines.size() == 6);
-	CHECK(terminator.modelRadius == Catch::Approx(8.6744432449f));
+	CHECK(terminator.modelRadius == Catch::Approx(8.3918533325f));
 
 	const auto& interceptor = config.spaceship().get("interceptor_quad");
 	CHECK(interceptor.mounts.size() == 4);

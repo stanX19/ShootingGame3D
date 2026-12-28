@@ -344,11 +344,16 @@ namespace {
 				const float rootBottom = dorsal
 					? rootShoulder
 					: -rootDeckTop;
-				const float tipTop = rail.socketContactY;
-				const float tipBottom = tipTop - std::max(
+				const float tipThickness = std::max(
 					rail.height * 1.15f,
 					settings.armorDepth * 1.8f
 				);
+				const float tipTop = dorsal
+					? rail.socketContactY
+					: rail.socketContactY + tipThickness;
+				const float tipBottom = dorsal
+					? rail.socketContactY - tipThickness
+					: rail.socketContactY;
 				addCarrierSponsonFairing(
 					builder,
 					{root.x, 0.0f, rootZ},

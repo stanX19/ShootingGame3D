@@ -868,6 +868,40 @@ namespace {
 		taggedMesh.tags = std::move(tags);
 	}
 
+	bool componentFullyInsideComponent(
+		const TriangleComponent& inner,
+		const TriangleComponent& outer,
+		const gen_model::spaceship::detail::TaggedMesh& taggedMesh
+	) {
+		std::unordered_set<int> checked;
+		checked.reserve(inner.triangles.size() * 3u);
+		for (const std::size_t triangleIndex : inner.triangles) {
+			const auto& triangle = taggedMesh.mesh.triangles[triangleIndex];
+			for (const int positionIndex : triangle.positionIndices) {
+				if (!checked.emplace(positionIndex).second)
+					continue;
+				if (!pointInsideComponent(
+					taggedMesh.mesh.positions[static_cast<std::size_t>(positionIndex)],
+					outer,
+					taggedMesh
+				))
+					return false;
+			}
+		}
+		return !checked.empty();
+	}
+
+	bool componentHasSocket(
+		const TriangleComponent& component,
+		const gen_model::spaceship::detail::TaggedMesh& taggedMesh
+	) {
+		for (const std::size_t triangleIndex : component.triangles) {
+			if (taggedMesh.tags[triangleIndex].socket)
+				return true;
+		}
+		return false;
+	}
+
 	void removeBuriedRenderFaces(
 		gen_model::spaceship::detail::TaggedMesh& taggedMesh
 	) {
@@ -886,6 +920,10 @@ namespace {
 				continue;
 			const float componentVolume = component.bounds.volume();
 			const auto componentCenter = (component.bounds.minimum + component.bounds.maximum) * 0.5f;
+			// Require every vertex of a socket/blister to be enclosed so protruding
+			// wing hardpoints are never deleted just because their midpoint sits
+			// inside the wing/airframe shell.
+			const bool isSocket = componentHasSocket(component, taggedMesh);
 			bool fullyBuried = false;
 			for (std::size_t otherIndex = 0; otherIndex < components.size(); ++otherIndex) {
 				if (otherIndex == componentIndex)
@@ -895,7 +933,10 @@ namespace {
 					|| other.bounds.volume() <= componentVolume * 1.0001f
 					|| !other.bounds.contains(component.bounds, 0.0001f))
 					continue;
-				if (pointInsideComponent(componentCenter, other, taggedMesh)) {
+				const bool buried = isSocket
+					? componentFullyInsideComponent(component, other, taggedMesh)
+					: pointInsideComponent(componentCenter, other, taggedMesh);
+				if (buried) {
 					fullyBuried = true;
 					break;
 				}
