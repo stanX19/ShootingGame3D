@@ -64,7 +64,7 @@ COLLISION_MAIN_OBJ := $(COLLISION_OBJDIR)/main.o
 COLLISION_LIB := $(BUILD_DIR)/libgen_collision.a
 COLLISION_BIN := $(COLLISION_OBJDIR)/gen_collision
 
-.PHONY: all gen_model gen_model_lib gen_spaceships gen_turrets gen_explosion gen_collision gen_collision_lib clean
+.PHONY: all gen_model gen_model_lib gen_spaceships gen_turrets gen_explosion gen_skyboxes gen_collision gen_collision_lib clean
 
 all: gen_model
 
@@ -80,6 +80,10 @@ gen_turrets: $(TURRET_BIN)
 
 gen_explosion: $(EXPLOSION_BIN)
 	@cd "$(ROOT_DIR)" && "$(EXPLOSION_BIN)"
+
+SKYBOX_ARGS ?= --count 10 --seed 1337 --out ../scratch/model-qc/skybox
+gen_skyboxes:
+	@cd "$(ROOT_DIR)" && "$(PYTHON)" scripts/gen_skybox/gen_skybox.py $(SKYBOX_ARGS)
 
 gen_model_lib: $(GEN_MODEL_LIB)
 

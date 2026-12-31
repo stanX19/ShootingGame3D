@@ -1,5 +1,47 @@
+#include <algorithm>
+#include <filesystem>
+#include <vector>
+
+#include "rlgl.h"
 #include "entities.hpp"
 #include "utils.hpp"
+
+namespace {
+	const char *const DEFAULT_SKYBOX_PATH = "assets/Models/space/inside_galaxy_skybox_hdri_360_panorama.glb";
+	const char *const SKYBOX_DIR = "assets/Models/skybox";
+
+	bool isSupportedSkyboxModel(const std::filesystem::path &path) {
+		const std::string ext = path.extension().string();
+		return ext == ".obj" || ext == ".glb";
+	}
+
+	std::string pickRandomSkyboxModel(const std::string &dirPath) {
+		if (!std::filesystem::exists(dirPath) || !std::filesystem::is_directory(dirPath)) {
+			return DEFAULT_SKYBOX_PATH;
+		}
+		std::vector<std::string> candidates;
+		for (const auto &entry : std::filesystem::directory_iterator(dirPath)) {
+			if (entry.is_regular_file() && isSupportedSkyboxModel(entry.path())) {
+				candidates.push_back(entry.path().string());
+				continue;
+			}
+			if (!entry.is_directory()) {
+				continue;
+			}
+			for (const auto &sub : std::filesystem::directory_iterator(entry.path())) {
+				if (sub.is_regular_file() && isSupportedSkyboxModel(sub.path())) {
+					candidates.push_back(sub.path().string());
+				}
+			}
+		}
+		if (candidates.empty()) {
+			return DEFAULT_SKYBOX_PATH;
+		}
+		std::sort(candidates.begin(), candidates.end());
+		const int pick = GetRandomValue(0, static_cast<int>(candidates.size()) - 1);
+		return candidates[static_cast<std::size_t>(pick)];
+	}
+}
 
 
 void spawnSunAndStars(GameContext &context, int numStars) {
@@ -31,16 +73,36 @@ void spawnSunAndStars(GameContext &context, int numStars) {
 	(void)numStars;
 
 	// space
-	t_model_id spaceModel = context.modelManager.loadModel("assets/Models/space/inside_galaxy_skybox_hdri_360_panorama.glb");
-	context.modelManager.prepareModelTexture(spaceModel, MATERIAL_MAP_EMISSION);
+	const std::string skyboxPath = pickRandomSkyboxModel(SKYBOX_DIR);
+	t_model_id spaceModel = context.modelManager.loadModel(skyboxPath);
 	Model &model = context.modelManager.getModel(spaceModel);
-	model.materials[0].maps[MATERIAL_MAP_ALBEDO].texture = model.materials[1].maps[MATERIAL_MAP_EMISSION].texture;
-	model.materials[0].maps[MATERIAL_MAP_ALBEDO].color = WHITE;
-	model.materials[1].maps[MATERIAL_MAP_ALBEDO].texture = model.materials[1].maps[MATERIAL_MAP_EMISSION].texture;
-	model.materials[1].maps[MATERIAL_MAP_ALBEDO].color = WHITE;
+	const unsigned int defaultTexId = rlGetTextureIdDefault();
+	if (model.materialCount > 1
+		&& model.materials != nullptr
+		&& model.materials[0].maps != nullptr
+		&& model.materials[1].maps != nullptr
+		&& model.materials[0].maps[MATERIAL_MAP_ALBEDO].texture.id == defaultTexId
+		&& model.materials[1].maps[MATERIAL_MAP_EMISSION].texture.id > 0
+		&& model.materials[1].maps[MATERIAL_MAP_EMISSION].texture.id != defaultTexId) {
+		context.modelManager.prepareModelTexture(spaceModel, MATERIAL_MAP_EMISSION);
+		const Texture2D emissionTex = model.materials[1].maps[MATERIAL_MAP_EMISSION].texture;
+		model.materials[0].maps[MATERIAL_MAP_ALBEDO].texture = emissionTex;
+		model.materials[0].maps[MATERIAL_MAP_ALBEDO].color = WHITE;
+		model.materials[1].maps[MATERIAL_MAP_ALBEDO].texture = emissionTex;
+		model.materials[1].maps[MATERIAL_MAP_ALBEDO].color = WHITE;
+	}
+	for (int i = 0; i < model.materialCount; ++i) {
+		if (model.materials[i].maps == nullptr) {
+			continue;
+		}
+		Texture2D &albedoTex = model.materials[i].maps[MATERIAL_MAP_ALBEDO].texture;
+		if (albedoTex.id > 0 && albedoTex.id != defaultTexId) {
+			SetTextureWrap(albedoTex, TEXTURE_WRAP_REPEAT);
+		}
+	}
 
 	entt::entity space = context.registry.create();
 	context.registry.emplace<physics::Position>(space);
-	context.registry.emplace<render::RenderBody>(space, render::RenderBody{spaceModel, ColorAlpha(WHITE, 0.5), 100.0f, Vector3Zeros, randomRotation()});
+	context.registry.emplace<render::RenderBody>(space, render::RenderBody{spaceModel, ColorAlpha(WHITE, 1.0f), 100.0f, Vector3Zeros, randomRotation()});
 	context.registry.emplace<render::tag::SkyBox>(space);
 }

@@ -1,0 +1,478 @@
+{
+  "masterSeed": 1337,
+  "count": 10,
+  "width": 8192,
+  "height": 4096,
+  "exposureScale": 0.48,
+  "saturation": 0.62,
+  "skyboxes": [
+    {
+      "id": "skybox_01_milky_way_amber_cobalt_546777",
+      "file": "skybox_01_milky_way_amber_cobalt_546777/skybox_01_milky_way_amber_cobalt_546777.png",
+      "obj": "skybox_01_milky_way_amber_cobalt_546777/skybox_01_milky_way_amber_cobalt_546777.obj",
+      "mtl": "skybox_01_milky_way_amber_cobalt_546777/skybox_01_milky_way_amber_cobalt_546777.mtl",
+      "seed": 546777,
+      "palette": "amber_cobalt",
+      "archetype": "milky_way",
+      "width": 8192,
+      "height": 4096,
+      "exposureScale": 0.48,
+      "saturation": 0.62,
+      "sha256": "36e75a702cf6713e0f7eb89b7839fafd3a1c5a3ed963454aac4b62cebb8e611c",
+      "heroDir": [
+        0.3943,
+        -0.3852,
+        0.8344
+      ],
+      "galNormal": [
+        0.507,
+        0.827,
+        0.243
+      ],
+      "audit": {
+        "meanRgb": [
+          4.15,
+          3.61,
+          5.35
+        ],
+        "meanLuma": 3.85,
+        "seamDiff": 0.444,
+        "turnDeltaRgb": 5.48,
+        "blackspotPct": 0.0018,
+        "passed": true,
+        "adj01": 0.502,
+        "adjMid": 0.559
+      },
+      "galaxyDir": [
+        -0.2962,
+        0.3118,
+        -0.9028
+      ],
+      "galaxyArms": 2,
+      "pocketCount": 2,
+      "blackHoleDir": null
+    },
+    {
+      "id": "skybox_02_nebula_pillars_ember_indigo_878222",
+      "file": "skybox_02_nebula_pillars_ember_indigo_878222/skybox_02_nebula_pillars_ember_indigo_878222.png",
+      "obj": "skybox_02_nebula_pillars_ember_indigo_878222/skybox_02_nebula_pillars_ember_indigo_878222.obj",
+      "mtl": "skybox_02_nebula_pillars_ember_indigo_878222/skybox_02_nebula_pillars_ember_indigo_878222.mtl",
+      "seed": 878222,
+      "palette": "ember_indigo",
+      "archetype": "nebula_pillars",
+      "width": 8192,
+      "height": 4096,
+      "exposureScale": 0.48,
+      "saturation": 0.62,
+      "sha256": "ae99b84e0269cf2c7c5e85b4c81bc3034649e04130fe0b309b16951efba612a6",
+      "heroDir": [
+        -0.6185,
+        -0.2397,
+        -0.7484
+      ],
+      "galNormal": [
+        -0.0688,
+        0.9529,
+        -0.2955
+      ],
+      "audit": {
+        "meanRgb": [
+          2.93,
+          2.55,
+          4.16
+        ],
+        "meanLuma": 2.75,
+        "seamDiff": 0.464,
+        "turnDeltaRgb": 4.17,
+        "blackspotPct": 0.0014,
+        "passed": true,
+        "adj01": 0.462,
+        "adjMid": 0.403
+      },
+      "galaxyDir": [
+        0.4091,
+        -0.0956,
+        0.9074
+      ],
+      "galaxyArms": 3,
+      "pocketCount": 2,
+      "blackHoleDir": null
+    },
+    {
+      "id": "skybox_03_supernova_shell_crimson_cyan_727278",
+      "file": "skybox_03_supernova_shell_crimson_cyan_727278/skybox_03_supernova_shell_crimson_cyan_727278.png",
+      "obj": "skybox_03_supernova_shell_crimson_cyan_727278/skybox_03_supernova_shell_crimson_cyan_727278.obj",
+      "mtl": "skybox_03_supernova_shell_crimson_cyan_727278/skybox_03_supernova_shell_crimson_cyan_727278.mtl",
+      "seed": 727278,
+      "palette": "crimson_cyan",
+      "archetype": "supernova_shell",
+      "width": 8192,
+      "height": 4096,
+      "exposureScale": 0.48,
+      "saturation": 0.62,
+      "sha256": "865d6b5714248793a3a61ec2d5bc6455e63746a2d685b6962593236d6eb12870",
+      "heroDir": [
+        -0.031,
+        -0.3972,
+        -0.9172
+      ],
+      "galNormal": [
+        0.1296,
+        0.9525,
+        -0.2755
+      ],
+      "audit": {
+        "meanRgb": [
+          5.11,
+          5.47,
+          7.56
+        ],
+        "meanLuma": 5.54,
+        "seamDiff": 0.511,
+        "turnDeltaRgb": 2.5,
+        "blackspotPct": 0.0016,
+        "passed": false,
+        "adj01": 0.634,
+        "adjMid": 0.552
+      },
+      "galaxyDir": [
+        0.1671,
+        0.4671,
+        0.8683
+      ],
+      "galaxyArms": 3,
+      "pocketCount": 2,
+      "blackHoleDir": null
+    },
+    {
+      "id": "skybox_04_black_hole_gold_violet_186342",
+      "file": "skybox_04_black_hole_gold_violet_186342/skybox_04_black_hole_gold_violet_186342.png",
+      "obj": "skybox_04_black_hole_gold_violet_186342/skybox_04_black_hole_gold_violet_186342.obj",
+      "mtl": "skybox_04_black_hole_gold_violet_186342/skybox_04_black_hole_gold_violet_186342.mtl",
+      "seed": 186342,
+      "palette": "gold_violet",
+      "archetype": "black_hole",
+      "width": 8192,
+      "height": 4096,
+      "exposureScale": 0.48,
+      "saturation": 0.62,
+      "sha256": "c5f671352583b2e56b952b3c96416bffaf220da383567ea6c49abcdbce4be1a2",
+      "heroDir": [
+        0.8245,
+        -0.3604,
+        0.4362
+      ],
+      "galNormal": [
+        0.4758,
+        0.8788,
+        -0.0356
+      ],
+      "audit": {
+        "meanRgb": [
+          8.19,
+          4.01,
+          8.56
+        ],
+        "meanLuma": 5.23,
+        "seamDiff": 0.483,
+        "turnDeltaRgb": 7.19,
+        "blackspotPct": 0.0014,
+        "passed": true,
+        "adj01": 0.53,
+        "adjMid": 0.54
+      },
+      "galaxyDir": [
+        -0.9706,
+        0.0992,
+        -0.2192
+      ],
+      "galaxyArms": 3,
+      "pocketCount": 2,
+      "blackHoleDir": [
+        0.8245,
+        -0.3604,
+        0.4362
+      ]
+    },
+    {
+      "id": "skybox_05_milky_way_magenta_teal_540664",
+      "file": "skybox_05_milky_way_magenta_teal_540664/skybox_05_milky_way_magenta_teal_540664.png",
+      "obj": "skybox_05_milky_way_magenta_teal_540664/skybox_05_milky_way_magenta_teal_540664.obj",
+      "mtl": "skybox_05_milky_way_magenta_teal_540664/skybox_05_milky_way_magenta_teal_540664.mtl",
+      "seed": 540664,
+      "palette": "magenta_teal",
+      "archetype": "milky_way",
+      "width": 8192,
+      "height": 4096,
+      "exposureScale": 0.48,
+      "saturation": 0.62,
+      "sha256": "c3fd7ed2be733086b08abf5f41260c90dc112b5b9a21fe21fd3aa9660d21de22",
+      "heroDir": [
+        0.889,
+        -0.3729,
+        0.2659
+      ],
+      "galNormal": [
+        0.4548,
+        0.8839,
+        0.109
+      ],
+      "audit": {
+        "meanRgb": [
+          4.68,
+          3.87,
+          6.8
+        ],
+        "meanLuma": 4.25,
+        "seamDiff": 0.55,
+        "turnDeltaRgb": 8.97,
+        "blackspotPct": 0.0012,
+        "passed": true,
+        "adj01": 0.526,
+        "adjMid": 0.321
+      },
+      "galaxyDir": [
+        -0.752,
+        0.6542,
+        -0.0813
+      ],
+      "galaxyArms": 2,
+      "pocketCount": 2,
+      "blackHoleDir": null
+    },
+    {
+      "id": "skybox_06_nebula_pillars_coral_sapphire_920978",
+      "file": "skybox_06_nebula_pillars_coral_sapphire_920978/skybox_06_nebula_pillars_coral_sapphire_920978.png",
+      "obj": "skybox_06_nebula_pillars_coral_sapphire_920978/skybox_06_nebula_pillars_coral_sapphire_920978.obj",
+      "mtl": "skybox_06_nebula_pillars_coral_sapphire_920978/skybox_06_nebula_pillars_coral_sapphire_920978.mtl",
+      "seed": 920978,
+      "palette": "coral_sapphire",
+      "archetype": "nebula_pillars",
+      "width": 8192,
+      "height": 4096,
+      "exposureScale": 0.48,
+      "saturation": 0.62,
+      "sha256": "cf0871230137c777c935acc1400e133fb7e05c90179463bd455940bf4d1285d0",
+      "heroDir": [
+        0.3545,
+        0.6092,
+        -0.7094
+      ],
+      "galNormal": [
+        -0.4714,
+        0.8241,
+        0.314
+      ],
+      "audit": {
+        "meanRgb": [
+          4.24,
+          2.43,
+          4.97
+        ],
+        "meanLuma": 3.0,
+        "seamDiff": 0.548,
+        "turnDeltaRgb": 6.37,
+        "blackspotPct": 0.0029,
+        "passed": true,
+        "adj01": 0.573,
+        "adjMid": 0.493
+      },
+      "galaxyDir": [
+        -0.445,
+        -0.5053,
+        0.7394
+      ],
+      "galaxyArms": 2,
+      "pocketCount": 2,
+      "blackHoleDir": null
+    },
+    {
+      "id": "skybox_07_supernova_shell_copper_glacial_392132",
+      "file": "skybox_07_supernova_shell_copper_glacial_392132/skybox_07_supernova_shell_copper_glacial_392132.png",
+      "obj": "skybox_07_supernova_shell_copper_glacial_392132/skybox_07_supernova_shell_copper_glacial_392132.obj",
+      "mtl": "skybox_07_supernova_shell_copper_glacial_392132/skybox_07_supernova_shell_copper_glacial_392132.mtl",
+      "seed": 392132,
+      "palette": "copper_glacial",
+      "archetype": "supernova_shell",
+      "width": 8192,
+      "height": 4096,
+      "exposureScale": 0.48,
+      "saturation": 0.62,
+      "sha256": "b3e32780179f6f710679100adc639d6b7f35e577e61538c8edd042c7f76306e4",
+      "heroDir": [
+        -0.9538,
+        -0.0681,
+        0.2926
+      ],
+      "galNormal": [
+        -0.0656,
+        0.8966,
+        0.4379
+      ],
+      "audit": {
+        "meanRgb": [
+          3.92,
+          4.03,
+          5.53
+        ],
+        "meanLuma": 4.11,
+        "seamDiff": 0.783,
+        "turnDeltaRgb": 12.14,
+        "blackspotPct": 0.0017,
+        "passed": true,
+        "adj01": 0.5,
+        "adjMid": 0.432
+      },
+      "galaxyDir": [
+        0.8145,
+        -0.1154,
+        -0.5685
+      ],
+      "galaxyArms": 2,
+      "pocketCount": 2,
+      "blackHoleDir": null
+    },
+    {
+      "id": "skybox_08_black_hole_amethyst_emerald_946618",
+      "file": "skybox_08_black_hole_amethyst_emerald_946618/skybox_08_black_hole_amethyst_emerald_946618.png",
+      "obj": "skybox_08_black_hole_amethyst_emerald_946618/skybox_08_black_hole_amethyst_emerald_946618.obj",
+      "mtl": "skybox_08_black_hole_amethyst_emerald_946618/skybox_08_black_hole_amethyst_emerald_946618.mtl",
+      "seed": 946618,
+      "palette": "amethyst_emerald",
+      "archetype": "black_hole",
+      "width": 8192,
+      "height": 4096,
+      "exposureScale": 0.48,
+      "saturation": 0.62,
+      "sha256": "4fa4037ecd00b640ade566981f80744fe34797c22b42bd7e525007f9e8fbffae",
+      "heroDir": [
+        -0.3737,
+        -0.4157,
+        0.8292
+      ],
+      "galNormal": [
+        -0.4344,
+        0.8416,
+        0.3209
+      ],
+      "audit": {
+        "meanRgb": [
+          2.38,
+          3.58,
+          6.6
+        ],
+        "meanLuma": 3.54,
+        "seamDiff": 0.363,
+        "turnDeltaRgb": 2.04,
+        "blackspotPct": 0.0013,
+        "passed": true,
+        "adj01": 0.368,
+        "adjMid": 0.545
+      },
+      "galaxyDir": [
+        0.3945,
+        0.519,
+        -0.7583
+      ],
+      "galaxyArms": 2,
+      "pocketCount": 2,
+      "blackHoleDir": [
+        -0.3737,
+        -0.4157,
+        0.8292
+      ]
+    },
+    {
+      "id": "skybox_09_nebula_pillars_scarlet_obsidian_290215",
+      "file": "skybox_09_nebula_pillars_scarlet_obsidian_290215/skybox_09_nebula_pillars_scarlet_obsidian_290215.png",
+      "obj": "skybox_09_nebula_pillars_scarlet_obsidian_290215/skybox_09_nebula_pillars_scarlet_obsidian_290215.obj",
+      "mtl": "skybox_09_nebula_pillars_scarlet_obsidian_290215/skybox_09_nebula_pillars_scarlet_obsidian_290215.mtl",
+      "seed": 290215,
+      "palette": "scarlet_obsidian",
+      "archetype": "nebula_pillars",
+      "width": 8192,
+      "height": 4096,
+      "exposureScale": 0.48,
+      "saturation": 0.62,
+      "sha256": "75504018ce2257012940c66736981c1052796a871149970068fd5cbf5479de7f",
+      "heroDir": [
+        0.6883,
+        -0.215,
+        -0.6928
+      ],
+      "galNormal": [
+        -0.1654,
+        0.8933,
+        -0.418
+      ],
+      "audit": {
+        "meanRgb": [
+          4.43,
+          1.6,
+          2.63
+        ],
+        "meanLuma": 2.28,
+        "seamDiff": 0.473,
+        "turnDeltaRgb": 3.39,
+        "blackspotPct": 0.0017,
+        "passed": true,
+        "adj01": 0.451,
+        "adjMid": 0.349
+      },
+      "galaxyDir": [
+        -0.6006,
+        0.0338,
+        0.7988
+      ],
+      "galaxyArms": 3,
+      "pocketCount": 3,
+      "blackHoleDir": null
+    },
+    {
+      "id": "skybox_10_milky_way_cerulean_peach_874632",
+      "file": "skybox_10_milky_way_cerulean_peach_874632/skybox_10_milky_way_cerulean_peach_874632.png",
+      "obj": "skybox_10_milky_way_cerulean_peach_874632/skybox_10_milky_way_cerulean_peach_874632.obj",
+      "mtl": "skybox_10_milky_way_cerulean_peach_874632/skybox_10_milky_way_cerulean_peach_874632.mtl",
+      "seed": 874632,
+      "palette": "cerulean_peach",
+      "archetype": "milky_way",
+      "width": 8192,
+      "height": 4096,
+      "exposureScale": 0.48,
+      "saturation": 0.62,
+      "sha256": "a40132edc10eeebf74515c26c86bee6ae05129cde7c705cbeabe7406825a6a95",
+      "heroDir": [
+        0.2945,
+        -0.0663,
+        -0.9533
+      ],
+      "galNormal": [
+        -0.2742,
+        0.9234,
+        -0.2687
+      ],
+      "audit": {
+        "meanRgb": [
+          4.56,
+          4.62,
+          8.19
+        ],
+        "meanLuma": 4.86,
+        "seamDiff": 0.548,
+        "turnDeltaRgb": 8.32,
+        "blackspotPct": 0.0008,
+        "passed": true,
+        "adj01": 0.532,
+        "adjMid": 0.544
+      },
+      "galaxyDir": [
+        -0.5143,
+        0.1409,
+        0.846
+      ],
+      "galaxyArms": 3,
+      "pocketCount": 2,
+      "blackHoleDir": null
+    }
+  ]
+}
