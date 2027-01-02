@@ -44,6 +44,10 @@ GEN_MODEL_CORE_SRCS := \
 	$(GEN_MODEL_DIR)/spaceship_config.cpp \
 	$(GEN_MODEL_DIR)/turret_generator.cpp \
 	$(GEN_MODEL_DIR)/explosion_generator.cpp \
+	$(GEN_MODEL_DIR)/skybox_noise.cpp \
+	$(GEN_MODEL_DIR)/skybox_palettes.cpp \
+	$(GEN_MODEL_DIR)/skybox_features.cpp \
+	$(GEN_MODEL_DIR)/skybox_generator.cpp \
 	$(GEN_MODEL_DIR)/asset_writer.cpp
 GEN_MODEL_CORE_OBJS := $(patsubst $(GEN_MODEL_DIR)/%.cpp,$(GEN_MODEL_OBJDIR)/%.o,$(GEN_MODEL_CORE_SRCS))
 GEN_MODEL_MAIN_OBJ := $(GEN_MODEL_OBJDIR)/main.o
@@ -55,6 +59,8 @@ TURRET_MAIN_OBJ := $(GEN_MODEL_OBJDIR)/turret_main.o
 TURRET_BIN := $(GEN_MODEL_OBJDIR)/gen_turrets
 EXPLOSION_MAIN_OBJ := $(GEN_MODEL_OBJDIR)/explosion_main.o
 EXPLOSION_BIN := $(GEN_MODEL_OBJDIR)/gen_explosion
+SKYBOX_MAIN_OBJ := $(GEN_MODEL_OBJDIR)/skybox_main.o
+SKYBOX_BIN := $(GEN_MODEL_OBJDIR)/gen_skyboxes
 
 COLLISION_CORE_SRCS := \
 	$(COLLISION_DIR)/model_importer.cpp \
@@ -82,8 +88,8 @@ gen_explosion: $(EXPLOSION_BIN)
 	@cd "$(ROOT_DIR)" && "$(EXPLOSION_BIN)"
 
 SKYBOX_ARGS ?= --count 10 --seed 1337 --out ../scratch/model-qc/skybox
-gen_skyboxes:
-	@cd "$(ROOT_DIR)" && "$(PYTHON)" scripts/gen_skybox/gen_skybox.py $(SKYBOX_ARGS)
+gen_skyboxes: $(SKYBOX_BIN)
+	@cd "$(ROOT_DIR)" && "$(SKYBOX_BIN)" $(SKYBOX_ARGS)
 
 gen_model_lib: $(GEN_MODEL_LIB)
 
@@ -114,8 +120,13 @@ $(TURRET_BIN): $(TURRET_MAIN_OBJ) $(GEN_MODEL_LIB) | $(GEN_MODEL_OBJDIR)
 $(EXPLOSION_BIN): $(EXPLOSION_MAIN_OBJ) $(GEN_MODEL_LIB) | $(GEN_MODEL_OBJDIR)
 	$(CC) $(CFLAGS) $(EXPLOSION_MAIN_OBJ) $(GEN_MODEL_LIB) $(LFLAGS) -o $@
 
+$(SKYBOX_BIN): $(SKYBOX_MAIN_OBJ) $(GEN_MODEL_LIB) | $(GEN_MODEL_OBJDIR)
+	$(CC) $(CFLAGS) $(SKYBOX_MAIN_OBJ) $(GEN_MODEL_LIB) $(LFLAGS) -o $@
+
 $(COLLISION_BIN): $(COLLISION_MAIN_OBJ) $(COLLISION_LIB) | $(COLLISION_OBJDIR)
 	$(CC) $(CFLAGS) $(COLLISION_MAIN_OBJ) $(COLLISION_LIB) -o $@
+
+$(GEN_MODEL_OBJDIR)/skybox_%.o: CFLAGS += -O2
 
 $(GEN_MODEL_OBJDIR)/%.o: $(GEN_MODEL_DIR)/%.cpp | $(GEN_MODEL_OBJDIR)
 	$(CC) $(CFLAGS) $(GEN_MODEL_IFLAGS) -c $< -o $@
@@ -130,4 +141,4 @@ clean:
 	@$(RM) $(BUILD_DIR)
 
 -include $(GEN_MODEL_CORE_OBJS:.o=.d) $(GEN_MODEL_MAIN_OBJ:.o=.d) $(SPACESHIP_MAIN_OBJ:.o=.d) $(TURRET_MAIN_OBJ:.o=.d) \
-	$(COLLISION_CORE_OBJS:.o=.d) $(COLLISION_MAIN_OBJ:.o=.d)
+	$(EXPLOSION_MAIN_OBJ:.o=.d) $(SKYBOX_MAIN_OBJ:.o=.d) $(COLLISION_CORE_OBJS:.o=.d) $(COLLISION_MAIN_OBJ:.o=.d)

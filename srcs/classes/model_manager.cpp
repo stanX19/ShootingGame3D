@@ -43,6 +43,7 @@ namespace {
 			prepareTexture(material.maps[MATERIAL_MAP_NORMAL].texture);
 			prepareTexture(material.maps[MATERIAL_MAP_ROUGHNESS].texture);
 			prepareTexture(material.maps[MATERIAL_MAP_OCCLUSION].texture);
+			prepareTexture(material.maps[MATERIAL_MAP_EMISSION].texture);
 		}
 	}
 
@@ -292,11 +293,6 @@ t_model_id ModelManager::createTriangle(float rad, float angle1, float angle2, f
 	Vector3 p2 = { r * cosf(angle2), r * sinf(angle2), 0.0f };
 	Vector3 p3 = { r * cosf(angle3), r * sinf(angle3), 0.0f };
 	return createTriangle(p1, p2, p3);
-}
-
-t_model_id ModelManager::createExplosion()
-{
-	return loadModel("assets/Models/explosion/explosion.obj");
 }
 
 Model &ModelManager::getModel(t_model_id id)

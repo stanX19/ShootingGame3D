@@ -1,8 +1,0 @@
-# Procedural skybox material
-newmtl skybox_04_black_hole_gold_violet_186342
-Ka 1.000 1.000 1.000
-Kd 1.000 1.000 1.000
-Ks 0.000 0.000 0.000
-d 1.0
-illum 0
-map_Kd skybox_04_black_hole_gold_violet_186342.png

@@ -12,7 +12,8 @@ namespace gen_model {
 			const gen_types::MeshData& mesh,
 			const std::filesystem::path& path,
 			const std::string& modelName,
-			bool flipTextureV
+			bool flipTextureV,
+			bool smoothShading
 		) {
 			std::ofstream output(path);
 			if (!output) {
@@ -32,7 +33,7 @@ namespace gen_model {
 				output << "vn " << normal.x << ' ' << normal.y << ' ' << normal.z << "\n";
 			}
 			output << "usemtl " << modelName << "\n";
-			output << "s off\n";
+			output << (smoothShading ? "s 1\n" : "s off\n");
 			for (const auto& triangle : mesh.triangles) {
 				output << "f";
 				for (int corner = 0; corner < 3; ++corner) {
@@ -67,13 +68,50 @@ namespace gen_model {
 			}
 		}
 
+		void writeUnlitMtl(const std::filesystem::path& path, const std::string& modelName) {
+			std::ofstream output(path);
+			if (!output) {
+				throw std::runtime_error("Unable to write MTL: " + path.string());
+			}
+			output << "# Procedural skybox material\n"
+					<< "newmtl " << modelName << "\n"
+					<< "Ka 1.000 1.000 1.000\n"
+					<< "Kd 1.000 1.000 1.000\n"
+					<< "Ks 0.000 0.000 0.000\n"
+					<< "d 1.0\n"
+					<< "illum 0\n"
+					<< "map_Kd " << modelName << ".png\n";
+			if (!output) {
+				throw std::runtime_error("Unable to finish MTL: " + path.string());
+			}
+		}
+
+		void validateTextureBuffer(const gen_types::TextureData& texture, const char* label) {
+			if (texture.channels != 3 && texture.channels != 4) {
+				throw std::invalid_argument(std::string(label) + " channels must be 3 (RGB) or 4 (RGBA)");
+			}
+			if (texture.width <= 0 || texture.height <= 0) {
+				throw std::invalid_argument(std::string(label) + " dimensions must be positive");
+			}
+			const std::size_t expectedSize = static_cast<std::size_t>(texture.width)
+				* static_cast<std::size_t>(texture.height)
+				* static_cast<std::size_t>(texture.channels);
+			if (texture.rgba.size() != expectedSize) {
+				throw std::invalid_argument(std::string(label) + " buffer size does not match width * height * channels");
+			}
+		}
+
 		void writePng(const gen_types::TextureData& texture, const std::filesystem::path& path) {
+			validateTextureBuffer(texture, "Texture");
+			const int pixelFormat = (texture.channels == 3)
+				? PIXELFORMAT_UNCOMPRESSED_R8G8B8
+				: PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
 			Image image{
 				static_cast<void*>(const_cast<std::uint8_t*>(texture.rgba.data())),
 				texture.width,
 				texture.height,
 				1,
-				PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
+				pixelFormat
 			};
 			if (!ExportImage(image, path.string().c_str())) {
 				throw std::runtime_error("Unable to write PNG: " + path.string());
@@ -85,10 +123,9 @@ namespace gen_model {
 			const gen_types::TextureData& albedo,
 			const char* label
 		) {
-			if (map.width != albedo.width || map.height != albedo.height || map.width <= 0 || map.height <= 0
-				|| map.rgba.size() != static_cast<std::size_t>(map.width)
-					* static_cast<std::size_t>(map.height) * 4) {
-				throw std::invalid_argument(std::string(label) + " must match the albedo dimensions and RGBA buffer");
+			validateTextureBuffer(map, label);
+			if (map.width != albedo.width || map.height != albedo.height) {
+				throw std::invalid_argument(std::string(label) + " must match the albedo dimensions");
 			}
 		}
 
@@ -121,7 +158,7 @@ namespace gen_model {
 			if (basename.empty()) {
 				throw std::invalid_argument("Model asset basename cannot be empty");
 			}
-			writeObj(asset.mesh, outputDirectory / (basename + ".obj"), basename, flipTextureV);
+			writeObj(asset.mesh, outputDirectory / (basename + ".obj"), basename, flipTextureV, false);
 			writeMtl(outputDirectory / (basename + ".mtl"), basename, hasEmissionMap);
 			writePng(asset.texture, outputDirectory / (basename + ".png"));
 			writePng(asset.normalMap, outputDirectory / (basename + "_normal.png"));
@@ -198,5 +235,26 @@ namespace gen_model {
 
 	void writeAsteroidAssets(const gen_types::AssetData& asset, const std::filesystem::path& outputDirectory, const std::string& basename) {
 		writeModelAssets(asset, outputDirectory, basename);
+	}
+
+	void writeTexturePng(const gen_types::TextureData& texture, const std::filesystem::path& path) {
+		if (!path.parent_path().empty()) {
+			std::filesystem::create_directories(path.parent_path());
+		}
+		writePng(texture, path);
+	}
+
+	void writeSkyboxAssets(const gen_types::AssetData& asset, const std::filesystem::path& outputDirectory, const std::string& basename) {
+		if (asset.mesh.positions.empty() || asset.mesh.triangles.empty() || asset.texture.rgba.empty()) {
+			throw std::invalid_argument("Cannot write an empty skybox asset");
+		}
+		if (basename.empty()) {
+			throw std::invalid_argument("Skybox asset basename cannot be empty");
+		}
+		validateTextureBuffer(asset.texture, "Skybox texture");
+		std::filesystem::create_directories(outputDirectory);
+		writeObj(asset.mesh, outputDirectory / (basename + ".obj"), basename, true, true);
+		writeUnlitMtl(outputDirectory / (basename + ".mtl"), basename);
+		writePng(asset.texture, outputDirectory / (basename + ".png"));
 	}
 } // namespace gen_model

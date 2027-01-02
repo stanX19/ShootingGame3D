@@ -35,7 +35,8 @@ namespace
 		if (startRadius < 0.0f || finalRadius <= startRadius || lifespan <= 0.0f)
 			return;
 
-		t_model_id explosionModel = context.modelManager.createExplosion();
+		const std::string explosionPath = context.config.getString("models.explosion", "assets/Models/explosion/explosion.obj");
+		const t_model_id explosionModel = context.modelManager.loadModel(explosionPath);
 		const float expansion = (finalRadius - startRadius) / lifespan;
 		const float renderStartRadius = std::min(finalRadius, std::max(startRadius, MIN_RENDER_RADIUS));
 

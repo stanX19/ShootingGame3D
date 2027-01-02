@@ -45,5 +45,9 @@ void preload_utils::preloadAllGameAssets(GameContext &context)
 	context.modelManager.loadModel("assets/Models/shield/spherical_hex_force_field.glb", 0.01f);
 
 	// 5. Preload explosion model
-	context.modelManager.createExplosion();
+	const std::string explosionPath = context.config.getString(
+		"models.explosion",
+		"assets/Models/explosion/explosion.obj"
+	);
+	context.modelManager.loadModel(explosionPath);
 }

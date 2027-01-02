@@ -1,13 +1,12 @@
 #include <algorithm>
 #include <filesystem>
+#include <stdexcept>
 #include <vector>
 
-#include "rlgl.h"
 #include "entities.hpp"
 #include "utils.hpp"
 
 namespace {
-	const char *const DEFAULT_SKYBOX_PATH = "assets/Models/space/inside_galaxy_skybox_hdri_360_panorama.glb";
 	const char *const SKYBOX_DIR = "assets/Models/skybox";
 
 	bool isSupportedSkyboxModel(const std::filesystem::path &path) {
@@ -17,7 +16,7 @@ namespace {
 
 	std::string pickRandomSkyboxModel(const std::string &dirPath) {
 		if (!std::filesystem::exists(dirPath) || !std::filesystem::is_directory(dirPath)) {
-			return DEFAULT_SKYBOX_PATH;
+			throw std::runtime_error("Skybox directory does not exist: " + dirPath);
 		}
 		std::vector<std::string> candidates;
 		for (const auto &entry : std::filesystem::directory_iterator(dirPath)) {
@@ -35,7 +34,7 @@ namespace {
 			}
 		}
 		if (candidates.empty()) {
-			return DEFAULT_SKYBOX_PATH;
+			throw std::runtime_error("No skybox model found in directory: " + dirPath);
 		}
 		std::sort(candidates.begin(), candidates.end());
 		const int pick = GetRandomValue(0, static_cast<int>(candidates.size()) - 1);
@@ -74,33 +73,7 @@ void spawnSunAndStars(GameContext &context, int numStars) {
 
 	// space
 	const std::string skyboxPath = pickRandomSkyboxModel(SKYBOX_DIR);
-	t_model_id spaceModel = context.modelManager.loadModel(skyboxPath);
-	Model &model = context.modelManager.getModel(spaceModel);
-	const unsigned int defaultTexId = rlGetTextureIdDefault();
-	if (model.materialCount > 1
-		&& model.materials != nullptr
-		&& model.materials[0].maps != nullptr
-		&& model.materials[1].maps != nullptr
-		&& model.materials[0].maps[MATERIAL_MAP_ALBEDO].texture.id == defaultTexId
-		&& model.materials[1].maps[MATERIAL_MAP_EMISSION].texture.id > 0
-		&& model.materials[1].maps[MATERIAL_MAP_EMISSION].texture.id != defaultTexId) {
-		context.modelManager.prepareModelTexture(spaceModel, MATERIAL_MAP_EMISSION);
-		const Texture2D emissionTex = model.materials[1].maps[MATERIAL_MAP_EMISSION].texture;
-		model.materials[0].maps[MATERIAL_MAP_ALBEDO].texture = emissionTex;
-		model.materials[0].maps[MATERIAL_MAP_ALBEDO].color = WHITE;
-		model.materials[1].maps[MATERIAL_MAP_ALBEDO].texture = emissionTex;
-		model.materials[1].maps[MATERIAL_MAP_ALBEDO].color = WHITE;
-	}
-	for (int i = 0; i < model.materialCount; ++i) {
-		if (model.materials[i].maps == nullptr) {
-			continue;
-		}
-		Texture2D &albedoTex = model.materials[i].maps[MATERIAL_MAP_ALBEDO].texture;
-		if (albedoTex.id > 0 && albedoTex.id != defaultTexId) {
-			SetTextureWrap(albedoTex, TEXTURE_WRAP_REPEAT);
-		}
-	}
-
+	const t_model_id spaceModel = context.modelManager.loadModel(skyboxPath);
 	entt::entity space = context.registry.create();
 	context.registry.emplace<physics::Position>(space);
 	context.registry.emplace<render::RenderBody>(space, render::RenderBody{spaceModel, ColorAlpha(WHITE, 1.0f), 100.0f, Vector3Zeros, randomRotation()});

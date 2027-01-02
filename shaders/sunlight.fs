@@ -5,6 +5,7 @@ in vec3 fragLocalPos;
 in vec2 fragTexCoord;
 in vec3 fragNormal;
 in vec3 fragLightDir;
+in vec4 fragColor;
 
 out vec4 finalColor;
 
@@ -15,6 +16,7 @@ uniform sampler2D texture1;
 uniform sampler2D texture2;
 uniform sampler2D roughnessMap;
 uniform sampler2D aoMap;
+uniform sampler2D emissionMap;
 uniform sampler2D envMap;
 uniform float envMaxMip;
 uniform vec3 viewPos;
@@ -27,6 +29,7 @@ uniform int pbrEnabled;
 uniform float metalnessValue;
 uniform float roughnessValue;
 uniform int hasEmissionMap;
+uniform vec3 emissiveColor;
 uniform int hasEnvMap;
 uniform int isShaded;
 uniform float glowIntensity;
@@ -167,7 +170,7 @@ vec3 evaluatePbrLite(vec3 baseSrgb, vec3 norm, vec3 lightDir) {
 
 void main() {
 	vec4 texelColor = texture(texture0, fragTexCoord);
-	vec4 baseColor = texelColor * colDiffuse;
+	vec4 baseColor = texelColor * colDiffuse * fragColor;
 
 	vec3 rgb = baseColor.rgb;
 	if (isShaded == 1) {
@@ -184,10 +187,12 @@ void main() {
 		}
 	}
 
-	float emission = glowIntensity;
-	if (hasEmissionMap == 1 && pbrEnabled == 0) {
-		emission = max(emission, texture(texture1, fragTexCoord).r);
+	vec3 emissive = vec3(0.0);
+	if (hasEmissionMap == 1) {
+		emissive = texture(emissionMap, fragTexCoord).rgb * emissiveColor;
 	}
+	rgb += emissive;
+	float emission = max(glowIntensity, max(emissive.r, max(emissive.g, emissive.b)));
 
 	finalColor = vec4(rgb, emission);
 }

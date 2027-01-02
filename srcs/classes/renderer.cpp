@@ -110,6 +110,7 @@ static void initPbrShaderLocs(Shader &shader, int normalMapAvailableLoc, auto &l
 	{
 		shader.locs[SHADER_LOC_MAP_ROUGHNESS] = GetShaderLocation(shader, "roughnessMap");
 		shader.locs[SHADER_LOC_MAP_OCCLUSION] = GetShaderLocation(shader, "aoMap");
+		shader.locs[SHADER_LOC_MAP_EMISSION] = GetShaderLocation(shader, "emissionMap");
 	}
 	locs.normalMapAvailable = normalMapAvailableLoc;
 	locs.metalnessMapAvailable = GetShaderLocation(shader, "metalnessMapAvailable");
@@ -118,6 +119,8 @@ static void initPbrShaderLocs(Shader &shader, int normalMapAvailableLoc, auto &l
 	locs.pbrEnabled = GetShaderLocation(shader, "pbrEnabled");
 	locs.metalnessValue = GetShaderLocation(shader, "metalnessValue");
 	locs.roughnessValue = GetShaderLocation(shader, "roughnessValue");
+	locs.hasEmissionMap = GetShaderLocation(shader, "hasEmissionMap");
+	locs.emissiveColor = GetShaderLocation(shader, "emissiveColor");
 	locs.viewPos = GetShaderLocation(shader, "viewPos");
 	locs.envMap = GetShaderLocation(shader, "envMap");
 	locs.envMaxMip = GetShaderLocation(shader, "envMaxMip");
@@ -150,6 +153,15 @@ void Renderer::setupShaderUniforms()
 		m_instGlowIntensityLoc = GetShaderLocation(m_instancedLightedShader, "glowIntensity");
 		SetShaderValue(m_instancedLightedShader, m_instLightPosLoc, &lightPos, SHADER_UNIFORM_VEC3);
 		SetShaderValue(m_instancedLightedShader, m_instLightColorLoc, &lightColor, SHADER_UNIFORM_VEC3);
+	}
+
+	if (m_skyboxShader.id > 0 && m_skyboxShader.id != rlGetShaderIdDefault())
+	{
+		if (m_skyboxShader.locs != nullptr)
+			m_skyboxShader.locs[SHADER_LOC_MAP_EMISSION] = GetShaderLocation(m_skyboxShader, "emissionMap");
+		m_skyboxHasAlbedoMapLoc = GetShaderLocation(m_skyboxShader, "hasAlbedoMap");
+		m_skyboxHasEmissionMapLoc = GetShaderLocation(m_skyboxShader, "hasEmissionMap");
+		m_skyboxEmissiveColorLoc = GetShaderLocation(m_skyboxShader, "emissiveColor");
 	}
 
 	if (m_bloomShader.id > 0)
@@ -338,6 +350,16 @@ void Renderer::handleLightSource()
 	}
 }
 
+static Color multiplyTint(Color base, Color tint)
+{
+	return Color{
+		static_cast<unsigned char>((static_cast<int>(base.r) * static_cast<int>(tint.r)) / 255),
+		static_cast<unsigned char>((static_cast<int>(base.g) * static_cast<int>(tint.g)) / 255),
+		static_cast<unsigned char>((static_cast<int>(base.b) * static_cast<int>(tint.b)) / 255),
+		static_cast<unsigned char>((static_cast<int>(base.a) * static_cast<int>(tint.a)) / 255)
+	};
+}
+
 static bool hasMaterialTexture(const Material &material, int mapType, unsigned int defaultTexId)
 {
 	if (material.maps == nullptr)
@@ -359,13 +381,17 @@ static void bindMaterialPbrUniforms(
 	const bool hasMetal = isShaded && allowMetalness && hasMaterialTexture(material, MATERIAL_MAP_METALNESS, defaultTexId);
 	const bool hasRough = isShaded && hasMaterialTexture(material, MATERIAL_MAP_ROUGHNESS, defaultTexId);
 	const bool hasAo = isShaded && hasMaterialTexture(material, MATERIAL_MAP_OCCLUSION, defaultTexId);
+	const bool hasEmission = hasMaterialTexture(material, MATERIAL_MAP_EMISSION, defaultTexId);
 	const int normalVal = hasNormal ? 1 : 0;
 	const int metalVal = hasMetal ? 1 : 0;
 	const int roughVal = hasRough ? 1 : 0;
 	const int aoVal = hasAo ? 1 : 0;
+	const int emissionVal = hasEmission ? 1 : 0;
 	const int pbrVal = (hasMetal || hasRough || hasAo) ? 1 : 0;
 	const float metalScalar = hasMetal ? material.maps[MATERIAL_MAP_METALNESS].value : 0.0f;
 	const float roughScalar = hasRough ? material.maps[MATERIAL_MAP_ROUGHNESS].value : DEFAULT_ROUGHNESS_FALLBACK;
+	const Color emCol = hasEmission ? material.maps[MATERIAL_MAP_EMISSION].color : BLACK;
+	const Vector3 emissiveRgb = {emCol.r / 255.0f, emCol.g / 255.0f, emCol.b / 255.0f};
 	SetShaderValue(shader, locs.normalMapAvailable, &normalVal, SHADER_UNIFORM_INT);
 	SetShaderValue(shader, locs.metalnessMapAvailable, &metalVal, SHADER_UNIFORM_INT);
 	SetShaderValue(shader, locs.roughnessMapAvailable, &roughVal, SHADER_UNIFORM_INT);
@@ -373,6 +399,8 @@ static void bindMaterialPbrUniforms(
 	SetShaderValue(shader, locs.pbrEnabled, &pbrVal, SHADER_UNIFORM_INT);
 	SetShaderValue(shader, locs.metalnessValue, &metalScalar, SHADER_UNIFORM_FLOAT);
 	SetShaderValue(shader, locs.roughnessValue, &roughScalar, SHADER_UNIFORM_FLOAT);
+	SetShaderValue(shader, locs.hasEmissionMap, &emissionVal, SHADER_UNIFORM_INT);
+	SetShaderValue(shader, locs.emissiveColor, &emissiveRgb, SHADER_UNIFORM_VEC3);
 }
 
 static void bindShaderEnvironment(
@@ -428,22 +456,37 @@ void Renderer::drawEntityModel(const physics::Position &pos, const render::Rende
 	const int shadedVal = isShaded ? 1 : 0;
 	SetShaderValue(m_lightedShader, m_isShadedLoc, &shadedVal, SHADER_UNIFORM_INT);
 	SetShaderValue(m_lightedShader, m_glowIntensityLoc, &glowIntensity, SHADER_UNIFORM_FLOAT);
-	if (model.materialCount > 0 && model.materials != nullptr) {
-		const bool allowMetalness = m_context.modelManager.allowsStandardMetalness(body.modelID);
-		bindMaterialPbrUniforms(m_lightedShader, m_pbrLocs, model.materials[0], isShaded, allowMetalness);
+	const bool allowMetalness = m_context.modelManager.allowsStandardMetalness(body.modelID);
+	if (model.materials == nullptr || model.meshMaterial == nullptr) {
+		return;
 	}
 	for (int i = 0; i < model.materialCount; i++) {
 		model.materials[i].shader = m_lightedShader;
 	}
 
-	Vector3 axis;
-	float angle;
-	QuaternionToAxisAngle(body.rotation, &axis, &angle);
-
 	const float shrink = 1.0f;
 	const Vector3 renderScale = body.scale * Vector3{shrink, shrink, strech.strech};
 	const Vector3 position = pos.value + Vector3RotateByQuaternion(body.translation, body.rotation) + strech.dir * (-renderScale.z);
-	DrawModelEx(model, position, axis, angle * RAD2DEG, renderScale, body.color);
+	const Matrix mat = MatrixMultiply(
+		MatrixScale(renderScale.x, renderScale.y, renderScale.z),
+		MatrixMultiply(
+			QuaternionToMatrix(QuaternionNormalize(body.rotation)),
+			MatrixTranslate(position.x, position.y, position.z)
+		)
+	);
+	const Matrix finalMat = MatrixMultiply(model.transform, mat);
+	for (int m = 0; m < model.meshCount; m++) {
+		Material &matSlot = model.materials[model.meshMaterial[m]];
+		const Color origColor = (matSlot.maps != nullptr) ? matSlot.maps[MATERIAL_MAP_DIFFUSE].color : WHITE;
+		if (matSlot.maps != nullptr) {
+			matSlot.maps[MATERIAL_MAP_DIFFUSE].color = multiplyTint(origColor, body.color);
+		}
+		bindMaterialPbrUniforms(m_lightedShader, m_pbrLocs, matSlot, isShaded, allowMetalness);
+		DrawMesh(model.meshes[m], matSlot, finalMat);
+		if (matSlot.maps != nullptr) {
+			matSlot.maps[MATERIAL_MAP_DIFFUSE].color = origColor;
+		}
+	}
 }
 
 void Renderer::drawEntitiesBatched()
@@ -675,6 +718,44 @@ void Renderer::drawEntitiesWithShader()
 	}
 }
 
+static void drawSkyboxMeshes(
+	const Shader &skyboxShader,
+	Model &model,
+	const physics::Position &pos,
+	const render::RenderBody &body,
+	int hasAlbedoLoc,
+	int hasEmissionLoc,
+	int emissiveColorLoc,
+	unsigned int defaultTexId
+) {
+	const Matrix worldMat = MatrixMultiply(
+		MatrixScale(body.scale.x, body.scale.y, body.scale.z),
+		MatrixMultiply(
+			QuaternionToMatrix(QuaternionNormalize(body.rotation)),
+			MatrixTranslate(pos.value.x, pos.value.y, pos.value.z)
+		)
+	);
+	const Matrix finalMat = MatrixMultiply(model.transform, worldMat);
+	for (int m = 0; m < model.meshCount; m++) {
+		Material &matSlot = model.materials[model.meshMaterial[m]];
+		const Color origColor = (matSlot.maps != nullptr) ? matSlot.maps[MATERIAL_MAP_DIFFUSE].color : WHITE;
+		if (matSlot.maps != nullptr) {
+			matSlot.maps[MATERIAL_MAP_DIFFUSE].color = multiplyTint(origColor, body.color);
+		}
+		const int hasAlbedo = hasMaterialTexture(matSlot, MATERIAL_MAP_DIFFUSE, defaultTexId) ? 1 : 0;
+		const int hasEmission = hasMaterialTexture(matSlot, MATERIAL_MAP_EMISSION, defaultTexId) ? 1 : 0;
+		const Color emCol = (hasEmission == 1) ? matSlot.maps[MATERIAL_MAP_EMISSION].color : BLACK;
+		const Vector3 emissiveRgb = {emCol.r / 255.0f, emCol.g / 255.0f, emCol.b / 255.0f};
+		SetShaderValue(skyboxShader, hasAlbedoLoc, &hasAlbedo, SHADER_UNIFORM_INT);
+		SetShaderValue(skyboxShader, hasEmissionLoc, &hasEmission, SHADER_UNIFORM_INT);
+		SetShaderValue(skyboxShader, emissiveColorLoc, &emissiveRgb, SHADER_UNIFORM_VEC3);
+		DrawMesh(model.meshes[m], matSlot, finalMat);
+		if (matSlot.maps != nullptr) {
+			matSlot.maps[MATERIAL_MAP_DIFFUSE].color = origColor;
+		}
+	}
+}
+
 Renderer::SkyEnvironment Renderer::drawEntitiesWithSkyboxShader()
 {
 	SkyEnvironment skyEnv{};
@@ -695,25 +776,29 @@ Renderer::SkyEnvironment Renderer::drawEntitiesWithSkyboxShader()
 		const physics::Position &pos = view.get<physics::Position>(entity);
 		const render::RenderBody &body = view.get<render::RenderBody>(entity);
 		Model &model = m_context.modelManager.getModel(body.modelID);
+		if (model.materials == nullptr || model.meshMaterial == nullptr)
+			continue;
 		for (int i = 0; i < model.materialCount; i++) {
 			model.materials[i].shader = m_skyboxShader;
 			if (skyEnv.textureId != 0 || model.materials[i].maps == nullptr)
 				continue;
-			const Texture2D &tex = model.materials[i].maps[MATERIAL_MAP_DIFFUSE].texture;
-			if (tex.id > 0 && tex.id != defaultTexId) {
-				skyEnv.textureId = tex.id;
-				skyEnv.maxMip = static_cast<float>(std::max(0, tex.mipmaps - 1));
-				Matrix worldRot = MatrixMultiply(model.transform, QuaternionToMatrix(QuaternionNormalize(body.rotation)));
-				worldRot.m12 = 0.0f;
-				worldRot.m13 = 0.0f;
-				worldRot.m14 = 0.0f;
-				skyEnv.invRotation = MatrixInvert(worldRot);
-			}
+			const bool hasDiff = hasMaterialTexture(model.materials[i], MATERIAL_MAP_DIFFUSE, defaultTexId);
+			const int envSlot = hasDiff ? MATERIAL_MAP_DIFFUSE : MATERIAL_MAP_EMISSION;
+			if (!hasDiff && !hasMaterialTexture(model.materials[i], MATERIAL_MAP_EMISSION, defaultTexId))
+				continue;
+			const Texture2D &tex = model.materials[i].maps[envSlot].texture;
+			skyEnv.textureId = tex.id;
+			skyEnv.maxMip = static_cast<float>(std::max(0, tex.mipmaps - 1));
+			Matrix worldRot = MatrixMultiply(model.transform, QuaternionToMatrix(QuaternionNormalize(body.rotation)));
+			worldRot.m12 = 0.0f;
+			worldRot.m13 = 0.0f;
+			worldRot.m14 = 0.0f;
+			skyEnv.invRotation = MatrixInvert(worldRot);
 		}
-		Vector3 axis;
-		float angle;
-		QuaternionToAxisAngle(body.rotation, &axis, &angle);
-		DrawModelEx(model, pos.value, axis, angle * RAD2DEG, body.scale, body.color);
+		drawSkyboxMeshes(
+			m_skyboxShader, model, pos, body,
+			m_skyboxHasAlbedoMapLoc, m_skyboxHasEmissionMapLoc, m_skyboxEmissiveColorLoc, defaultTexId
+		);
 	}
 
 	rlEnableBackfaceCulling();

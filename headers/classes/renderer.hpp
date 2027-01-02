@@ -53,6 +53,9 @@ private:
 	int m_ambientStrengthLoc = 0;
 	int m_normalMapAvailableLoc = 0;
 	int m_instancedNormalMapAvailableLoc = 0;
+	int m_skyboxHasAlbedoMapLoc = -1;
+	int m_skyboxHasEmissionMapLoc = -1;
+	int m_skyboxEmissiveColorLoc = -1;
 	Frustum m_currentFrustum;
 
 	struct PbrShaderLocs {
@@ -63,6 +66,8 @@ private:
 		int pbrEnabled = -1;
 		int metalnessValue = -1;
 		int roughnessValue = -1;
+		int hasEmissionMap = -1;
+		int emissiveColor = -1;
 		int viewPos = -1;
 		int envMap = -1;
 		int envMaxMip = -1;

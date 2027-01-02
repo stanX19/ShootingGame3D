@@ -13,6 +13,8 @@ namespace gen_model {
 	void writeTurretAssets(const gen_types::AssetData& asset, const std::filesystem::path& outputDirectory, const std::string& basename);
 	void writeAsteroidAssets(const gen_types::AssetData& asset, const std::filesystem::path& outputDirectory);
 	void writeAsteroidAssets(const gen_types::AssetData& asset, const std::filesystem::path& outputDirectory, const std::string& basename);
+	void writeTexturePng(const gen_types::TextureData& texture, const std::filesystem::path& path);
+	void writeSkyboxAssets(const gen_types::AssetData& asset, const std::filesystem::path& outputDirectory, const std::string& basename);
 } // namespace gen_model
 
 #endif // GEN_MODEL_ASSET_WRITER_HPP

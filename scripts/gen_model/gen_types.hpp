@@ -44,6 +44,7 @@ namespace gen_model::gen_types {
 		int width = 0;
 		int height = 0;
 		std::vector<std::uint8_t> rgba;
+		int channels = 4; // 3 = RGB (R8G8B8), 4 = RGBA (R8G8B8A8)
 	};
 
 	struct AssetData {
