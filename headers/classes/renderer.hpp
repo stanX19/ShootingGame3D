@@ -109,14 +109,13 @@ private:
 	void updateFrustum();
 	void updateRenderTarget();
 	StrechDat getStrech(entt::entity entity) const;
+	StrechDat getStrech(entt::entity entity, const physics::Position &pos) const;
 	bool isEntityVisible(entt::entity entity, const physics::Position &pos, const render::RenderBody &body, StrechDat &strech) const;
 	void drawEntityModel(const physics::Position &pos, const render::RenderBody &body, StrechDat strech = {1.0f, {0,0,0}}, bool isShaded = false, float glowIntensity = 0.0f);
 	void drawTrails();
 	void drawEntitiesBatched();
 	void drawTransparentEntities();
-	void drawEntitiesWithShader();
 	SkyEnvironment drawEntitiesWithSkyboxShader();
-	void drawEntitiesWithoutShader();
 	void drawBoundaryWarning();
 	void drawEnergyShield();
 	void handleLightSource();

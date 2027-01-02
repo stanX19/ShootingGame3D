@@ -205,7 +205,7 @@ void Renderer::updateRenderTarget()
 
 bool Renderer::isEntityVisible(entt::entity entity, const physics::Position &pos, const render::RenderBody &body, StrechDat &strech) const
 {
-	strech = getStrech(entity);
+	strech = getStrech(entity, pos);
 	const float baseRadius = m_context.modelManager.getModelRadius(body.modelID);
 	const float maxScale = std::max({body.scale.x, body.scale.y, body.scale.z, 0.01f});
 	const float translationLen = Vector3Length(body.translation);
@@ -350,6 +350,27 @@ void Renderer::handleLightSource()
 	}
 }
 
+static Matrix buildWorldMatrix(const Vector3 &position, const Quaternion &rotation, const Vector3 &scale)
+{
+	return MatrixMultiply(
+		MatrixScale(scale.x, scale.y, scale.z),
+		MatrixMultiply(
+			QuaternionToMatrix(QuaternionNormalize(rotation)),
+			MatrixTranslate(position.x, position.y, position.z)
+		)
+	);
+}
+
+static float resolveGlowIntensity(const entt::registry &registry, entt::entity entity)
+{
+	const auto *glow = registry.try_get<render::Glowing>(entity);
+	if (glow != nullptr)
+		return glow->intensity;
+	if (registry.all_of<render::tag::Glowing>(entity))
+		return 1.0f;
+	return 0.0f;
+}
+
 static Color multiplyTint(Color base, Color tint)
 {
 	return Color{
@@ -440,14 +461,21 @@ void Renderer::bindEnvironmentUniforms(const SkyEnvironment &skyEnv) const
 	);
 }
 
-Renderer::StrechDat Renderer::getStrech(entt::entity entity) const {
+Renderer::StrechDat Renderer::getStrech(entt::entity entity, const physics::Position &pos) const {
 	StrechDat result = {1.0f, {0, 0, 0}};
-	auto [pos, strechComp] = m_context.registry.try_get<physics::Position, render::ModelStrech>(entity);
-	if (!pos || !strechComp)
+	const auto *strechComp = m_context.registry.try_get<render::ModelStrech>(entity);
+	if (strechComp == nullptr)
 		return result;
-	result.dir = Vector3Normalize(pos->value - pos->prevValue);
-	result.strech = std::max(1.0f, Vector3Distance(pos->value, pos->prevValue) * strechComp->scale);
+	result.dir = Vector3Normalize(pos.value - pos.prevValue);
+	result.strech = std::max(1.0f, Vector3Distance(pos.value, pos.prevValue) * strechComp->scale);
 	return result;
+}
+
+Renderer::StrechDat Renderer::getStrech(entt::entity entity) const {
+	const auto *pos = m_context.registry.try_get<physics::Position>(entity);
+	if (pos == nullptr)
+		return {1.0f, {0, 0, 0}};
+	return getStrech(entity, *pos);
 }
 
 void Renderer::drawEntityModel(const physics::Position &pos, const render::RenderBody &body, StrechDat strech, bool isShaded, float glowIntensity)
@@ -467,14 +495,7 @@ void Renderer::drawEntityModel(const physics::Position &pos, const render::Rende
 	const float shrink = 1.0f;
 	const Vector3 renderScale = body.scale * Vector3{shrink, shrink, strech.strech};
 	const Vector3 position = pos.value + Vector3RotateByQuaternion(body.translation, body.rotation) + strech.dir * (-renderScale.z);
-	const Matrix mat = MatrixMultiply(
-		MatrixScale(renderScale.x, renderScale.y, renderScale.z),
-		MatrixMultiply(
-			QuaternionToMatrix(QuaternionNormalize(body.rotation)),
-			MatrixTranslate(position.x, position.y, position.z)
-		)
-	);
-	const Matrix finalMat = MatrixMultiply(model.transform, mat);
+	const Matrix finalMat = MatrixMultiply(model.transform, buildWorldMatrix(position, body.rotation, renderScale));
 	for (int m = 0; m < model.meshCount; m++) {
 		Material &matSlot = model.materials[model.meshMaterial[m]];
 		const Color origColor = (matSlot.maps != nullptr) ? matSlot.maps[MATERIAL_MAP_DIFFUSE].color : WHITE;
@@ -503,28 +524,12 @@ void Renderer::drawEntitiesBatched()
 	{
 		const physics::Position &pos = view.get<physics::Position>(entity);
 		const render::RenderBody &body = view.get<render::RenderBody>(entity);
-		StrechDat strech{1.0f, {0.0f, 0.0f, 0.0f}};
-		const auto *strechComp = m_context.registry.try_get<render::ModelStrech>(entity);
-		if (strechComp != nullptr) {
-			strech.dir = Vector3Normalize(pos.value - pos.prevValue);
-			strech.strech = std::max(1.0f, Vector3Distance(pos.value, pos.prevValue) * strechComp->scale);
-		}
-
-		const float baseRadius = m_context.modelManager.getModelRadius(body.modelID);
-		const float maxScale = std::max({body.scale.x, body.scale.y, body.scale.z, 0.01f});
-		const float translationLen = Vector3Length(body.translation);
-		const float effectiveRadius = baseRadius * maxScale + translationLen + (strech.strech > 1.0f ? strech.strech * maxScale : 0.0f);
-		if (!m_currentFrustum.isSphereInside(pos.value, effectiveRadius))
+		StrechDat strech{};
+		if (!isEntityVisible(entity, pos, body, strech))
 			continue;
 
 		const bool isShaded = m_context.registry.all_of<render::tag::Shaded>(entity);
-		float glowIntensity = 0.0f;
-		const auto *glow = m_context.registry.try_get<render::Glowing>(entity);
-		if (glow != nullptr) {
-			glowIntensity = glow->intensity;
-		} else if (m_context.registry.all_of<render::tag::Glowing>(entity)) {
-			glowIntensity = 1.0f;
-		}
+		const float glowIntensity = resolveGlowIntensity(m_context.registry, entity);
 		const uint32_t glowQuant = static_cast<uint32_t>(std::clamp(glowIntensity, 0.0f, 1.0f) * 255.0f);
 
 		if (body.modelID >= m_modelBatches.size()) {
@@ -555,14 +560,7 @@ void Renderer::drawEntitiesBatched()
 		const Vector3 renderScale = body.scale * Vector3{shrink, shrink, strech.strech};
 		const Vector3 position = pos.value + Vector3RotateByQuaternion(body.translation, body.rotation) + strech.dir * (-renderScale.z);
 
-		const Matrix mat = MatrixMultiply(
-			MatrixScale(renderScale.x, renderScale.y, renderScale.z),
-			MatrixMultiply(
-				QuaternionToMatrix(QuaternionNormalize(body.rotation)),
-				MatrixTranslate(position.x, position.y, position.z)
-			)
-		);
-		targetGroup->transforms.push_back(mat);
+		targetGroup->transforms.push_back(buildWorldMatrix(position, body.rotation, renderScale));
 	}
 
 	for (size_t modelId = 0; modelId < m_modelBatches.size(); ++modelId)
@@ -647,75 +645,15 @@ void Renderer::drawTransparentEntities()
 	{
 		const physics::Position &pos = view.get<physics::Position>(entity);
 		const render::RenderBody &body = view.get<render::RenderBody>(entity);
-		StrechDat strech{1.0f, {0.0f, 0.0f, 0.0f}};
-		const auto *strechComp = m_context.registry.try_get<render::ModelStrech>(entity);
-		if (strechComp != nullptr) {
-			strech.dir = Vector3Normalize(pos.value - pos.prevValue);
-			strech.strech = std::max(1.0f, Vector3Distance(pos.value, pos.prevValue) * strechComp->scale);
-		}
-
-		const float baseRadius = m_context.modelManager.getModelRadius(body.modelID);
-		const float maxScale = std::max({body.scale.x, body.scale.y, body.scale.z, 0.01f});
-		const float translationLen = Vector3Length(body.translation);
-		const float effectiveRadius = baseRadius * maxScale + translationLen + (strech.strech > 1.0f ? strech.strech * maxScale : 0.0f);
-		if (!m_currentFrustum.isSphereInside(pos.value, effectiveRadius))
+		StrechDat strech{};
+		if (!isEntityVisible(entity, pos, body, strech))
 			continue;
 
-		float glowIntensity = 0.0f;
-		const auto *glow = m_context.registry.try_get<render::Glowing>(entity);
-		if (glow != nullptr) {
-			glowIntensity = glow->intensity;
-		} else if (m_context.registry.all_of<render::tag::Glowing>(entity)) {
-			glowIntensity = 1.0f;
-		}
+		const float glowIntensity = resolveGlowIntensity(m_context.registry, entity);
 		const bool isShaded = m_context.registry.all_of<render::tag::Shaded>(entity);
 		drawEntityModel(pos, body, strech, isShaded, glowIntensity);
 	}
 	rlEnableDepthMask();
-}
-
-void Renderer::drawEntitiesWithoutShader()
-{
-	auto view = m_context.registry.view<physics::Position, render::RenderBody>(entt::exclude<render::tag::Shaded, render::tag::SkyBox>);
-
-	for (auto entity : view)
-	{
-		const physics::Position &pos = view.get<physics::Position>(entity);
-		const render::RenderBody &body = view.get<render::RenderBody>(entity);
-		StrechDat strech;
-		if (!isEntityVisible(entity, pos, body, strech))
-			continue;
-
-		Model &model = m_context.modelManager.getModel(body.modelID);
-		for (int i = 0; i < model.materialCount; i++) {
-			model.materials[i].shader = m_defaultShader;
-		}
-		drawEntityModel(pos, body, strech);
-	}
-}
-
-void Renderer::drawEntitiesWithShader()
-{
-	auto view = m_context.registry.view<physics::Position, render::RenderBody, render::tag::Shaded>();
-	for (auto entity : view)
-	{
-		const physics::Position &pos = view.get<physics::Position>(entity);
-		const render::RenderBody &body = view.get<render::RenderBody>(entity);
-		StrechDat strech;
-		if (!isEntityVisible(entity, pos, body, strech))
-			continue;
-
-		Model &model = m_context.modelManager.getModel(body.modelID);
-		bool hasNormalMap = false;
-		for (int i = 0; i < model.materialCount; i++) {
-			model.materials[i].shader = m_lightedShader;
-			if (model.materials[i].maps != nullptr && model.materials[i].maps[MATERIAL_MAP_NORMAL].texture.id > 0)
-				hasNormalMap = true;
-		}
-		const int normalMapAvailable = hasNormalMap ? 1 : 0;
-		SetShaderValue(m_lightedShader, m_normalMapAvailableLoc, &normalMapAvailable, SHADER_UNIFORM_INT);
-		drawEntityModel(pos, body, strech, true, 0.0f);
-	}
 }
 
 static void drawSkyboxMeshes(
@@ -728,14 +666,7 @@ static void drawSkyboxMeshes(
 	int emissiveColorLoc,
 	unsigned int defaultTexId
 ) {
-	const Matrix worldMat = MatrixMultiply(
-		MatrixScale(body.scale.x, body.scale.y, body.scale.z),
-		MatrixMultiply(
-			QuaternionToMatrix(QuaternionNormalize(body.rotation)),
-			MatrixTranslate(pos.value.x, pos.value.y, pos.value.z)
-		)
-	);
-	const Matrix finalMat = MatrixMultiply(model.transform, worldMat);
+	const Matrix finalMat = MatrixMultiply(model.transform, buildWorldMatrix(pos.value, body.rotation, body.scale));
 	for (int m = 0; m < model.meshCount; m++) {
 		Material &matSlot = model.materials[model.meshMaterial[m]];
 		const Color origColor = (matSlot.maps != nullptr) ? matSlot.maps[MATERIAL_MAP_DIFFUSE].color : WHITE;

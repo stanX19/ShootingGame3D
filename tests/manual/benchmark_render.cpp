@@ -90,8 +90,8 @@ namespace {
 		metrics[PROBE_BEGIN_MODE_3D].name = "BeginMode3D + updateFrustum";
 		metrics[PROBE_LIGHT_SOURCE].name = "handleLightSource";
 		metrics[PROBE_CULLING_OVERHEAD].name = "CPU Frustum Sphere Tests (isEntityVisible)";
-		metrics[PROBE_UNSHADED_ENTITIES].name = "drawEntitiesWithoutShader (DrawModelEx calls)";
-		metrics[PROBE_SHADED_ENTITIES].name = "drawEntitiesWithShader (DrawModelEx calls)";
+		metrics[PROBE_UNSHADED_ENTITIES].name = "unshaded entities (drawEntityModel calls)";
+		metrics[PROBE_SHADED_ENTITIES].name = "shaded entities (drawEntityModel calls)";
 		metrics[PROBE_BOUNDARY_WARNING].name = "drawBoundaryWarning";
 		metrics[PROBE_ENERGY_SHIELD].name = "drawEnergyShield";
 		metrics[PROBE_DEBUG_DRAW].name = "drawDebug";
